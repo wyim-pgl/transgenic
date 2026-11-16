@@ -1,0 +1,18 @@
+{
+ "cache": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/obs_cache/train_v1",
+ "corpus": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/corpus/b5_full_b6_v1.db",
+ "evidence": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/merged/b6_v1/evidence_c0.db",
+ "freeze": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/corpus/freeze.json",
+ "references": {
+  "Athaliana": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Athaliana_167_TAIR10.fa",
+  "Bdistachyon": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Bdistachyon_314_v3.0.fa",
+  "Gmax": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Gmax_880_v6.0.fa",
+  "Osativa": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Osativa_323_v7.0.fa",
+  "Ppatens": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Ppatens_318_v3.fa",
+  "Ptrichocarpa": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Ptrichocarpa_533_v4.0.fa",
+  "Sbicolor": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Sbicolor_730_v5.0.fa",
+  "Sitalica": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Sitalica_312_v2.fa",
+  "Vvinifera": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Vvinifera_T2T_ref.fa"
+ },
+ "roles": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/source_v18/data/manifests/DATASET_ROLES.b6_v1.tsv"
+}

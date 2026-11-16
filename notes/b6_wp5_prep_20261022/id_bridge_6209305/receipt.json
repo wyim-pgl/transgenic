@@ -1,0 +1,34 @@
+{
+ "schema": "wp5_id_bridge_receipt_v1",
+ "species": "Athaliana",
+ "database": {
+  "path": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/db/b5_full_a40_v1.db",
+  "freeze_path": "/home/pgl/scratch1/wyim/transgenic_data/b5/a40_20260905_v1/merged/b5_full_a40_v1.db",
+  "bytes": 23534252032,
+  "sha256": "6840c93fd0b999e09b8dc2897adca1f4dbae36f2ef0f8fcc10ee66371295e222"
+ },
+ "freeze_record": {
+  "path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/source_v28/data/freeze/b5_full_a40_v1.freeze.json",
+  "sha256": "22b91675ff70cd4e490bbbb9a44cc807a626f9d32df66370a81e6033f69fb90d"
+ },
+ "panel": {
+  "path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/source_v28/revision/protocols/b6_panels_v1.tsv",
+  "sha256": "79367154bbf922fd0554285cb6cb47ae3d3c866b145aa1f51ead4f47b00cd243",
+  "pilot_loci": 300
+ },
+ "query": "SELECT gene_id, gene_id_original, chromosome, start0, end0 FROM gene_key_map WHERE species_id = ? AND list_contains(?, gene_id) ORDER BY gene_id",
+ "query_params": [
+  "Athaliana",
+  "<300 pilot gene ids, sorted>"
+ ],
+ "row_count": 300,
+ "duckdb_version": "1.5.5",
+ "memory_limit": "4GB",
+ "source_commit": "5dd0b43",
+ "output": {
+  "path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/wp5_id_bridge_6209305/panel_reference_id_map.tsv",
+  "sha256": "7df6c20f2f49c27dba20788004c742a6a84358a961145830ad25a5be5739da7b",
+  "rows": 300
+ },
+ "pin_instruction": "set wp5_evaluate.PANEL_REFERENCE_ID_MAP_SHA256 to output.sha256 after review"
+}

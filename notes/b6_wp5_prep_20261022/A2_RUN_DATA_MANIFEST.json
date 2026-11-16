@@ -1,0 +1,918 @@
+{
+ "schema": "a2-run-data-manifest-v1",
+ "built_by": "notes/b6_wp5_prep_20261022/make_a2_run_data_manifest.py",
+ "answer": {
+  "B6": "trained on the real 9-species corpus with real evidence tracks (EST/ONT/PacBio/protein) ON",
+  "C2": "same corpus, same labels, same data order and recipe; evidence tracks zeroed and chains masked (evidence-OFF control). B6 - C2 measures the effect of evidence.",
+  "config_difference_B6_vs_C2": [
+   "arm"
+  ],
+  "data_order_identical_on_shared_epochs": true
+ },
+ "runs": {
+  "B6": {
+   "run_dir_deltaai": "/work/nvme/bilv/wcyim/transgenic/runs/b6_a2_bridge/B6",
+   "run_config_sha256": "e28b3ed6a66c7a5eac26f93c175d910e88aef728f0b8b4399d6e7d86d88b3de0",
+   "arm_preset": {
+    "tracks": "draw",
+    "chains": "draw",
+    "budget": "full",
+    "dataset_arm": "B6",
+    "evidence": "on"
+   },
+   "jobs": [
+    {
+     "job": 3459748,
+     "span": "4099->8199",
+     "state": "COMPLETED 0:0",
+     "elapsed": "23:46:17",
+     "gpu_h": 95.09
+    },
+    {
+     "job": 3480041,
+     "span": "8199->16398",
+     "state": "COMPLETED 0:0",
+     "elapsed": "1-21:35:27",
+     "gpu_h": 182.36
+    }
+   ],
+   "data_order": [
+    {
+     "epoch": 2,
+     "n_rows": 196774,
+     "first1000_sha256": "21aba02916dda348de746ebece9546923f2ff2c6369c28d42e9c451d193c2208"
+    },
+    {
+     "epoch": 3,
+     "n_rows": 196774,
+     "first1000_sha256": "fee43c5d690833bf9a13a2f224d1a9079fce06f5ee3da30e0ea775f542bfddb6"
+    },
+    {
+     "epoch": 4,
+     "n_rows": 196774,
+     "first1000_sha256": "63dbad92333342ba4bfc8b56cf4c1c9f42a5fcc7e76d08f80eb719e5fa3f08a9"
+    },
+    {
+     "epoch": 5,
+     "n_rows": 196774,
+     "first1000_sha256": "1a0c6c8917ec3d8b67b0804aecf544afbed3aa49146e1ab42ea744d9f296de86"
+    },
+    {
+     "epoch": 6,
+     "n_rows": 196774,
+     "first1000_sha256": "cad193dff0ab16f506d2a35d788953e435e4c379cc438e37d2d07b2f52248e08"
+    },
+    {
+     "epoch": 7,
+     "n_rows": 196774,
+     "first1000_sha256": "bdb253a4844d2436f30da3df36d006adfdd02e3b639d4c3ab709389d1c487dd4"
+    },
+    {
+     "epoch": 8,
+     "n_rows": 196774,
+     "first1000_sha256": "25d2aa3ae336b6bd91f36c32cf290b7822454948f0c0c82ae45650ba44afcd41"
+    }
+   ]
+  },
+  "C2": {
+   "run_dir_deltaai": "/work/nvme/bilv/wcyim/transgenic/runs/b6_a2_bridge/C2",
+   "run_config_sha256": "201b339791579c9692e0316f6585badf71d5646825c8c3fe636b923205c254bd",
+   "arm_preset": {
+    "tracks": "zero",
+    "chains": "masked",
+    "budget": "full",
+    "dataset_arm": "C2",
+    "evidence": "off"
+   },
+   "jobs": [
+    {
+     "job": 3469437,
+     "span": "4099->8199",
+     "state": "COMPLETED 0:0",
+     "elapsed": "23:51:51",
+     "gpu_h": 95.46
+    }
+   ],
+   "data_order": [
+    {
+     "epoch": 2,
+     "n_rows": 196774,
+     "first1000_sha256": "21aba02916dda348de746ebece9546923f2ff2c6369c28d42e9c451d193c2208"
+    },
+    {
+     "epoch": 3,
+     "n_rows": 196774,
+     "first1000_sha256": "fee43c5d690833bf9a13a2f224d1a9079fce06f5ee3da30e0ea775f542bfddb6"
+    },
+    {
+     "epoch": 4,
+     "n_rows": 196774,
+     "first1000_sha256": "63dbad92333342ba4bfc8b56cf4c1c9f42a5fcc7e76d08f80eb719e5fa3f08a9"
+    }
+   ]
+  }
+ },
+ "shared_inputs": {
+  "verify_record": {
+   "path_deltaai": "/work/nvme/bilv/wcyim/transgenic/b6_prep_20260925/bindings/train_v1.deltaai.verify_record.json",
+   "sha256": "a977d04e6fd3d491adf4899d1f68cf317cf1960d27c1fe12c72941923daeb0e7",
+   "record_sha256": "56d4849e7118616ea50420f07c07557280aa6758d651e3ad68ef381433a1982b",
+   "note": "written by the verify_inputs job, which re-hashed every input inside a job"
+  },
+  "bindings_deltaai": {
+   "path": "/work/nvme/bilv/wcyim/transgenic/b6_prep_20260925/bindings/train_v1.deltaai.json",
+   "sha256": "64e7fa926ecbcc74062f9cff9c3978f3bdd9de461029fd4b32dd78ee9e08eab3",
+   "paths": {
+    "cache": "/work/b6_prep_20260925/obs_cache/train_v1",
+    "corpus": "/work/b6_prep_20260925/corpus/b5_full_b6_v1.db",
+    "evidence": "/hdd_prep/merged/b6_v1/evidence_c0.db",
+    "freeze": "/work/b6_prep_20260925/corpus/freeze.json",
+    "references": {
+     "Athaliana": "/work/genomes/Athaliana_167_TAIR10.fa",
+     "Bdistachyon": "/work/genomes/Bdistachyon_314_v3.0.fa",
+     "Gmax": "/work/genomes/Gmax_880_v6.0.fa",
+     "Osativa": "/work/genomes/Osativa_323_v7.0.fa",
+     "Ppatens": "/work/genomes/Ppatens_318_v3.fa",
+     "Ptrichocarpa": "/work/genomes/Ptrichocarpa_533_v4.0.fa",
+     "Sbicolor": "/work/genomes/Sbicolor_730_v5.0.fa",
+     "Sitalica": "/work/genomes/Sitalica_312_v2.fa",
+     "Vvinifera": "/work/genomes/Vvinifera_T2T_ref.fa"
+    },
+    "roles": "/work/b6_prep_20260925/source_v18/data/manifests/DATASET_ROLES.b6_v1.tsv"
+   }
+  },
+  "bindings_pronghorn": {
+   "sha256": "685f6ec539d2563e675f64d264ffa2c02e45aeb3432599a1b4cbdf718b7ed6c6",
+   "paths": {
+    "cache": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/obs_cache/train_v1",
+    "corpus": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/corpus/b5_full_b6_v1.db",
+    "evidence": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/merged/b6_v1/evidence_c0.db",
+    "freeze": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/corpus/freeze.json",
+    "references": {
+     "Athaliana": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Athaliana_167_TAIR10.fa",
+     "Bdistachyon": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Bdistachyon_314_v3.0.fa",
+     "Gmax": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Gmax_880_v6.0.fa",
+     "Osativa": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Osativa_323_v7.0.fa",
+     "Ppatens": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Ppatens_318_v3.fa",
+     "Ptrichocarpa": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Ptrichocarpa_533_v4.0.fa",
+     "Sbicolor": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Sbicolor_730_v5.0.fa",
+     "Sitalica": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Sitalica_312_v2.fa",
+     "Vvinifera": "/data/gpfs/assoc/pgl/data/Transgenic/training_input/genomes/Vvinifera_T2T_ref.fa"
+    },
+    "roles": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/source_v18/data/manifests/DATASET_ROLES.b6_v1.tsv"
+   }
+  },
+  "sha256": {
+   "corpus_sha256": "6583b1b202c4c5b93b88f893e6c15f267a5ec54f0c2db675b29466071f15111c",
+   "evidence_sha256": "22af410fb061c0323f0f6fac34fcd5442a7adfad897cf030586bd4330e01f98e",
+   "cache_manifest_sha256": "11b4c757c46d062490aa8d54534d0b3f865ce3577cf064ae738ceded09f42718",
+   "roles_sha256": "36aa934d29759e1594f098bd74b4a43225a64a77f9673b373e99a8db5f2f09f7",
+   "base_sha256": "6840c93fd0b999e09b8dc2897adca1f4dbae36f2ef0f8fcc10ee66371295e222",
+   "chain_spec_sha256": "e7d35fdd7e61b10e8badb2c19f46c93de155076f33d5000fcac43879753f36ae",
+   "track_spec_sha256": "eed2758079d61456aa5b588596059c264da26691f34a5e03adb67c0e2185a593",
+   "aug_spec_sha256": "42cc22a056a70c062fcfb6c60fbf41537c4906eb86be43d2d46d3137263bfdf7"
+  },
+  "freeze_sha256": "302f6bbb53c39e937056a58d805688a6e000141b4d786af151f2da3502227801",
+  "reference_sha256": {
+   "Athaliana": "63d56962ccbbdcc974950e5ccdc3e1d3d37a665f7161f658edcd3d19e9c63973",
+   "Bdistachyon": "95b797c18290952d730cbb6e0a94ef0dbb4a3c6ea0e4b986459d14d06e1ad6d0",
+   "Gmax": "fdc8c5db423929d9a959505284c21d82e9834ee90679636a786c26d13525ee2b",
+   "Osativa": "db8b7efb4df6ae33195143f3444b8816917441e1b964d150663ceeb2249506c4",
+   "Ppatens": "6946bf40939b1b4302e76e413300394e901ae0a562f629bef8edfa0bde47fcd8",
+   "Ptrichocarpa": "6504fbe7e1c4bcb64add2e3718a61c26821993fa13c2ca99ed176b997558464d",
+   "Sbicolor": "70de7265e636201371b831baeb7dd7c7680503de42e65291cbaa0cd62ed685bb",
+   "Sitalica": "e95c37173f26fbf8aa51723a2bf18f1bf6e1ce44129f42a57ebb904595f31ac1",
+   "Vvinifera": "15818cefc6df225baa84da3c9861891060a0f7bdc40f9c142a5123d474b96b0e"
+  },
+  "interval_manifest_sha256": {
+   "Athaliana": "30500fb9ab760247f03b03e2e8bf3b1ad8b9625a342800770f36095d0967ec0e",
+   "Bdistachyon": "f53b92bac931a7ad67e5907f0bfc29c99398a9b02f6f30863117f23744fdd1d8",
+   "Gmax": "9d106e24e1f83a64d054253d397cdf5945456fa5f94afe3bc60e786ca5714873",
+   "Osativa": "c1e099bca5470fc8b867fb8456fae6fd9da051701f6df7ef0947e6e3c5005a62",
+   "Ppatens": "164a9bd5c36e28640dbd39a2fc8a77c76ac4eba53493a9617c6468d62b3c7b17",
+   "Ptrichocarpa": "414cd467aaa58c46f82b1cd8424c2385b8e4e5cbeeb842496b0afdfc7e2054bc",
+   "Sbicolor": "2f1882b3fffc84a944185b0566205394674343d3b57d2a5270e6486d9ca10e16",
+   "Sitalica": "16793df40781b8929c0defac84f7cdaa426ce1cc06b1bf08cd6dda50c55bd1bc",
+   "Vvinifera": "88ba85fffdbad697d577377133e75b14dfe5aae912f4b27ded80b49966c3c880"
+  },
+  "coverage": [
+   [
+    "Athaliana",
+    "est"
+   ],
+   [
+    "Athaliana",
+    "ont"
+   ],
+   [
+    "Athaliana",
+    "protein"
+   ],
+   [
+    "Bdistachyon",
+    "est"
+   ],
+   [
+    "Bdistachyon",
+    "protein"
+   ],
+   [
+    "Gmax",
+    "est"
+   ],
+   [
+    "Gmax",
+    "ont"
+   ],
+   [
+    "Gmax",
+    "protein"
+   ],
+   [
+    "Osativa",
+    "est"
+   ],
+   [
+    "Osativa",
+    "ont"
+   ],
+   [
+    "Osativa",
+    "protein"
+   ],
+   [
+    "Ppatens",
+    "est"
+   ],
+   [
+    "Ppatens",
+    "ont"
+   ],
+   [
+    "Ppatens",
+    "protein"
+   ],
+   [
+    "Ptrichocarpa",
+    "est"
+   ],
+   [
+    "Ptrichocarpa",
+    "ont"
+   ],
+   [
+    "Ptrichocarpa",
+    "pacbio"
+   ],
+   [
+    "Ptrichocarpa",
+    "protein"
+   ],
+   [
+    "Sbicolor",
+    "est"
+   ],
+   [
+    "Sbicolor",
+    "pacbio"
+   ],
+   [
+    "Sbicolor",
+    "protein"
+   ],
+   [
+    "Sitalica",
+    "est"
+   ],
+   [
+    "Sitalica",
+    "ont"
+   ],
+   [
+    "Sitalica",
+    "protein"
+   ],
+   [
+    "Vvinifera",
+    "est"
+   ],
+   [
+    "Vvinifera",
+    "ont"
+   ],
+   [
+    "Vvinifera",
+    "pacbio"
+   ],
+   [
+    "Vvinifera",
+    "protein"
+   ]
+  ],
+  "molecules_by_species": {
+   "Athaliana": {
+    "molecules": 118668111,
+    "by_source": {
+     "est": 918316,
+     "ont": 117749795
+    }
+   },
+   "Bdistachyon": {
+    "molecules": 119422,
+    "by_source": {
+     "est": 119422
+    }
+   },
+   "Gmax": {
+    "molecules": 77847305,
+    "by_source": {
+     "est": 1033891,
+     "ont": 76813414
+    }
+   },
+   "Osativa": {
+    "molecules": 167957541,
+    "by_source": {
+     "est": 1189706,
+     "ont": 166767835
+    }
+   },
+   "Ppatens": {
+    "molecules": 8362101,
+    "by_source": {
+     "est": 236483,
+     "ont": 8125618
+    }
+   },
+   "Ptrichocarpa": {
+    "molecules": 23670155,
+    "by_source": {
+     "est": 69974,
+     "ont": 13752619,
+     "pacbio": 9847562
+    }
+   },
+   "Sbicolor": {
+    "molecules": 25250229,
+    "by_source": {
+     "est": 158271,
+     "pacbio": 25091958
+    }
+   },
+   "Sitalica": {
+    "molecules": 84730140,
+    "by_source": {
+     "est": 36510,
+     "ont": 84693630
+    }
+   },
+   "Vvinifera": {
+    "molecules": 41760659,
+    "by_source": {
+     "est": 422773,
+     "ont": 38881276,
+     "pacbio": 2456610
+    }
+   }
+  },
+  "evlabel": "absent"
+ },
+ "c0_evidence_provenance": {
+  "Athaliana/est": {
+   "provenance_sha256": "3dbcdfa4b3b74f8cc058285c90043f4ba35aab88fcf5b79b6f8f02da27f3ac66",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Athaliana_est_v1/out/Athaliana.est.c0.db.PROVENANCE.txt",
+   "date": "2026-09-25T16:15:07",
+   "source": "est",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "est/Athaliana/est.fa.gz"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "1f3bff91209167183de3e65efe2a99351ea3a44f9338e9e967e021173402054b"
+  },
+  "Athaliana/ont": {
+   "provenance_sha256": "e011bf51b3436d92955d3d06894e993973c10159fbbe4628841494c7f237f670",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Athaliana_ont_v2/out/Athaliana.ont.c0.db.PROVENANCE.txt",
+   "date": "2026-10-02T05:41:09",
+   "source": "ont",
+   "n_alignment_inputs": 38,
+   "alignment_inputs": [
+    "ont/Athaliana_FLIC_PRJNA1087576/SRR28341943",
+    "ont/Athaliana_FLIC_PRJNA1087576/SRR28341944",
+    "ont/Athaliana_FLIC_PRJNA1087576/SRR28341945",
+    "ont/Athaliana_cui2020_PRJNA594286/SRR10611193",
+    "ont/Athaliana_cui2020_PRJNA594286/SRR10611194",
+    "ont/Athaliana_cui2020_PRJNA594286/SRR10611195",
+    "training/ont/Athaliana/ck_control_PRJNA796315/SRR17556086",
+    "training/ont/Athaliana/ck_control_PRJNA796315/SRR17556087",
+    "training/ont/Athaliana/ck_control_PRJNA796315/SRR17556088",
+    "training/ont/Athaliana/ck_control_PRJNA796315/SRR17556092",
+    "training/ont/Athaliana/ck_control_PRJNA796315/SRR17556095",
+    "training/ont/Athaliana/ck_control_PRJNA796315/SRR17556096",
+    "training/ont/Athaliana/col0_DRP009401/DRR424731",
+    "training/ont/Athaliana/col0_DRP009401/DRR424732",
+    "training/ont/Athaliana/col0_DRP009401/DRR424733",
+    "training/ont/Athaliana/col0_nitrogen_PRJDB38182/DRR807190",
+    "training/ont/Athaliana/col0_nitrogen_PRJDB38182/DRR807191",
+    "training/ont/Athaliana/col0_nitrogen_PRJDB38182/DRR807192",
+    "training/ont/Athaliana/col0_nitrogen_PRJDB38182/DRR807196",
+    "training/ont/Athaliana/col0_nitrogen_PRJDB38182/DRR807197",
+    "training/ont/Athaliana/col0_nitrogen_PRJDB38182/DRR807198",
+    "training/ont/Athaliana/col0_stigma_PRJNA874115/SRR21232856",
+    "training/ont/Athaliana/col0_stigma_PRJNA874115/SRR21232866",
+    "training/ont/Athaliana/col0_stigma_PRJNA874115/SRR21232867",
+    "training/ont/Athaliana/inflorescence_PRJNA596358/SRR10736515",
+    "training/ont/Athaliana/lncrna_survey_PRJNA765684/SRR16028259",
+    "training/ont/Athaliana/lncrna_survey_PRJNA765684/SRR16028260",
+    "training/ont/Athaliana/lncrna_survey_PRJNA765684/SRR16028261",
+    "training/ont/Athaliana/lncrna_survey_PRJNA765684/SRR16028266",
+    "training/ont/Athaliana/lncrna_survey_PRJNA765684/SRR16028277",
+    "training/ont/Athaliana/lncrna_survey_PRJNA765684/SRR16028278",
+    "training/ont/Athaliana/seed_flcdna_PRJNA1155260/SRR30505795",
+    "training/ont/Athaliana/seed_flcdna_PRJNA1155260/SRR30505796",
+    "training/ont/Athaliana/seed_flcdna_PRJNA1155260/SRR30505797",
+    "training/ont/Athaliana/seed_flcdna_PRJNA1155260/SRR30505798",
+    "training/ont/Athaliana/seed_flcdna_PRJNA1155260/SRR30505799",
+    "training/ont/Athaliana/seed_flcdna_PRJNA1155260/SRR30505800",
+    "training/ont/Athaliana/wt_only_PRJNA705300/SRR13799551"
+   ],
+   "n_role_rows": 38,
+   "n_excluded_role_rows": 4,
+   "c0_output_sha256": "4f556eec2e196f33404eeca5c0ecfb84377a000a3727e86bb5ef99eff479aaa3"
+  },
+  "Athaliana/protein": {
+   "provenance_sha256": "f72117c91e0d96a3bab9e6ba480179a4834ea17c46f2601831b57a4dc9d9df19",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Athaliana_protein_v1/out/Athaliana.protein.c0.db.PROVENANCE.txt",
+   "date": "2026-09-27T01:16:18",
+   "source": "protein",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "protein"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "462fc8ab138d4f005b9baa7ee06b093e05a864dface1d5e2e0c6f014af383412"
+  },
+  "Bdistachyon/est": {
+   "provenance_sha256": "2085736681df17c75b3d2904de080a4f65f211fc832e8acc34acd3a46ec3c999",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Bdistachyon_est_n100/out/Bdistachyon.est.c0.db.PROVENANCE.txt",
+   "date": "2026-09-26T10:48:58",
+   "source": "est",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "est/Bdistachyon/est.fa.gz"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "e1c5ecc41bd414fa1f0219371c24cc1520bd62f3c3bc8ba9b1b53701e202d8cd"
+  },
+  "Bdistachyon/protein": {
+   "provenance_sha256": "fd8fc0a4d5666a1f4f16a0c242e633520768870d113a4c629294e4ffff9a9e4e",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Bdistachyon_protein_v1/out/Bdistachyon.protein.c0.db.PROVENANCE.txt",
+   "date": "2026-09-26T23:03:54",
+   "source": "protein",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "protein"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "7887dfb0d630644dda2f4784be19be7152c2c761b2f13c5b25b46e3a5af41eac"
+  },
+  "Gmax/est": {
+   "provenance_sha256": "3f2aa46f20ae3045e3095bbf7cd4173600f19367e41fc825bee3f236b16b254c",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Gmax_est_n100/out/Gmax.est.c0.db.PROVENANCE.txt",
+   "date": "2026-09-26T18:24:17",
+   "source": "est",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "est/Gmax/est.fa.gz"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "d89ac07df13df582868b132a76dabf574fcc3c497244071dad315de60dd63c81"
+  },
+  "Gmax/ont": {
+   "provenance_sha256": "25997fe48f335a760a678adcde9761ac1fd45cb7f500d4423bce0262931d51e6",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Gmax_ont_n100/out/Gmax.ont.c0.db.PROVENANCE.txt",
+   "date": "2026-09-27T18:07:40",
+   "source": "ont",
+   "n_alignment_inputs": 27,
+   "alignment_inputs": [
+    "training/ont/Gmax/scn_roots_PRJNA803218/SRR17876321",
+    "training/ont/Gmax/scn_roots_PRJNA803218/SRR17876322",
+    "training/ont/Gmax/scn_roots_PRJNA803218/SRR17876323",
+    "training/ont/Gmax/scn_roots_PRJNA803218/SRR17876324",
+    "training/ont/Gmax/scn_roots_PRJNA803218/SRR17876325",
+    "training/ont/Gmax/scn_roots_PRJNA803218/SRR17876326",
+    "training/ont/Gmax/scn_roots_PRJNA803218/SRR17876327",
+    "training/ont/Gmax/scn_roots_PRJNA803218/SRR17876328",
+    "training/ont/Gmax/scn_roots_PRJNA803218/SRR17876329",
+    "training/ont/Gmax/wm82_graft_PRJNA648759/SRR12327364",
+    "training/ont/Gmax/wm82_graft_PRJNA648759/SRR12327365",
+    "training/ont/Gmax/wm82_graft_PRJNA648759/SRR12327382",
+    "training/ont/Gmax/wm82_graft_PRJNA648759/SRR12327383",
+    "training/ont/Gmax/wm82_graft_PRJNA648759/SRR12327384",
+    "training/ont/Gmax/wm82_graft_PRJNA648759/SRR12327385",
+    "training/ont/Gmax/wm82_graft_PRJNA648759/SRR12327386",
+    "training/ont/Gmax/wm82_graft_PRJNA648759/SRR12327387",
+    "training/ont/Gmax/wm82_seed_PRJNA416810/SRR6244032",
+    "training/ont/Gmax/wm82_seed_PRJNA416810/SRR6244033",
+    "training/ont/Gmax/wm82_seed_PRJNA416810/SRR6244034",
+    "training/ont/Gmax/wm82_seed_PRJNA416810/SRR6244035",
+    "training/ont/Gmax/wm82_seed_PRJNA416810/SRR6244036",
+    "training/ont/Gmax/wm82_seed_PRJNA416810/SRR6244037",
+    "training/ont/Gmax/wm82_seed_PRJNA416810/SRR6244038",
+    "training/ont/Gmax/wm82_seed_PRJNA416810/SRR6244039",
+    "training/ont/Gmax/wm82_seed_PRJNA416810/SRR6244040",
+    "training/ont/Gmax/wm82_seed_PRJNA416810/SRR6244041"
+   ],
+   "n_role_rows": 27,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "840d2bb60d11aa32a0760a2d7b00be0feb7bd81c3ad9920345f98b90e6928559"
+  },
+  "Gmax/protein": {
+   "provenance_sha256": "6b0dacc72df7deab48b44551d91cf6689ec0a98aa03596d01a05c4f7cfe7d8ed",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Gmax_protein_v1/out/Gmax.protein.c0.db.PROVENANCE.txt",
+   "date": "2026-10-02T08:04:39",
+   "source": "protein",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "protein"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "a1df7a87b67496c5c6dc66d1b288081b625bff2b8af50da4cdcd3f93b2eafb85"
+  },
+  "Osativa/est": {
+   "provenance_sha256": "324abb91943034e2c4802e1847eb695d6f7da05d844e240542147d54b5955d98",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Osativa_est_v1/out/Osativa.est.c0.db.PROVENANCE.txt",
+   "date": "2026-09-25T16:17:51",
+   "source": "est",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "est/Osativa/est.fa.gz"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "d59c9e1b048f57a9c0a20bf84eb86f4562e0fa944e31b20341b89eca19ad6d2d"
+  },
+  "Osativa/ont": {
+   "provenance_sha256": "1a5d1a672799728dad586efab30e9666b24677d914c9c537508fb7ab4eb0ad23",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Osativa_ont_v2/out/Osativa.ont.c0.db.PROVENANCE.txt",
+   "date": "2026-09-29T16:59:52",
+   "source": "ont",
+   "n_alignment_inputs": 28,
+   "alignment_inputs": [
+    "training/ont/Osativa/indica_flagleaf_PRJNA1291274/SRR34539092",
+    "training/ont/Osativa/indica_flagleaf_PRJNA1291274/SRR34539093",
+    "training/ont/Osativa/indica_flagleaf_PRJNA1291274/SRR34539094",
+    "training/ont/Osativa/indica_flagleaf_PRJNA1291274/SRR34539095",
+    "training/ont/Osativa/indica_flagleaf_PRJNA1291274/SRR34539096",
+    "training/ont/Osativa/indica_flagleaf_PRJNA1291274/SRR34539097",
+    "training/ont/Osativa/nip_dRNA_6tissue_PRJNA752930/SRR15371758",
+    "training/ont/Osativa/nip_dRNA_6tissue_PRJNA752930/SRR15371759",
+    "training/ont/Osativa/nip_dRNA_6tissue_PRJNA752930/SRR15371761",
+    "training/ont/Osativa/nip_dRNA_6tissue_PRJNA752930/SRR15558517",
+    "training/ont/Osativa/nip_dRNA_6tissue_PRJNA752930/SRR15558518",
+    "training/ont/Osativa/nip_dRNA_6tissue_PRJNA752930/SRR15558519",
+    "training/ont/Osativa/nip_dRNA_6tissue_PRJNA752930/SRR15558520",
+    "training/ont/Osativa/nip_dRNA_6tissue_PRJNA752930/SRR15558521",
+    "training/ont/Osativa/nip_dRNA_6tissue_PRJNA752930/SRR15558522",
+    "training/ont/Osativa/nip_dRNA_6tissue_PRJNA752930/SRR15558523",
+    "training/ont/Osativa/nip_dRNA_6tissue_PRJNA752930/SRR15558524",
+    "training/ont/Osativa/nip_dRNA_6tissue_PRJNA752930/SRR15558525",
+    "training/ont/Osativa/nip_sheath_PRJNA1044249/SRR26927868",
+    "training/ont/Osativa/nip_sheath_PRJNA1044249/SRR26927869",
+    "training/ont/Osativa/nip_sheath_PRJNA1044249/SRR26927870",
+    "training/ont/Osativa/nip_sheath_PRJNA1044249/SRR26927871",
+    "training/ont/Osativa/nip_sheath_PRJNA1044249/SRR26927872",
+    "training/ont/Osativa/nip_sheath_PRJNA1044249/SRR26927873",
+    "training/ont/Osativa/nip_sheath_PRJNA1044249/SRR26927874",
+    "training/ont/Osativa/nip_sheath_PRJNA1044249/SRR26927875",
+    "training/ont/Osativa/nip_sheath_PRJNA1044249/SRR26927886",
+    "training/ont/Osativa/nip_sheath_PRJNA1044249/SRR26927887"
+   ],
+   "n_role_rows": 28,
+   "n_excluded_role_rows": 1,
+   "c0_output_sha256": "617618ecc76c28fbdb253ecbd92c5dfde797b9ca72c296e9be5041d481772cda"
+  },
+  "Osativa/protein": {
+   "provenance_sha256": "2f8d29f2f17f0c1668a9da4324a3be9069d888e2c5d181612b2349c27020d48b",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Osativa_protein_v1/out/Osativa.protein.c0.db.PROVENANCE.txt",
+   "date": "2026-09-29T14:47:02",
+   "source": "protein",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "protein"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "c650909b87710b4bdcae3e74800e618d869fe7ee0848f5823ed4fe7b6b92c4bb"
+  },
+  "Ppatens/est": {
+   "provenance_sha256": "06903404421a61f98c37cce7bbef35f608bc827ecc4531c05c4ddaec10a72b0f",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Ppatens_est_v1/out/Ppatens.est.c0.db.PROVENANCE.txt",
+   "date": "2026-09-25T16:11:24",
+   "source": "est",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "est/Ppatens/est.fa.gz"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "93e2d9bc00d4adfadddfcca7935be666d66af75d03e226504d67e5b77ec9bd5a"
+  },
+  "Ppatens/ont": {
+   "provenance_sha256": "bf2a0058b72ff2385aea824062d9003119826da9ce686c2fe393ce87fbdfaf29",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Ppatens_ont_v1/out/Ppatens.ont.c0.db.PROVENANCE.txt",
+   "date": "2026-09-26T01:59:45",
+   "source": "ont",
+   "n_alignment_inputs": 7,
+   "alignment_inputs": [
+    "training/ont/Ppatens/dRNA_gametophore_PRJNA681088/SRR13154249",
+    "training/ont/Ppatens/dRNA_gametophore_PRJNA681088/SRR13154250",
+    "training/ont/Ppatens/dRNA_gametophore_PRJNA681088/SRR13154251",
+    "training/ont/Ppatens/dRNA_gametophore_PRJNA681088/SRR13154252",
+    "training/ont/Ppatens/dRNA_gametophore_PRJNA681088/SRR13154253",
+    "training/ont/Ppatens/dRNA_gametophore_PRJNA681088/SRR13154254",
+    "training/ont/Ppatens/dRNA_gametophore_PRJNA681088/SRR13154255"
+   ],
+   "n_role_rows": 7,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "6d04bead6fea2dfed720b90aeec3a5a4918dc43c85a426e9bc806f542750c387"
+  },
+  "Ppatens/protein": {
+   "provenance_sha256": "199c2dcfa8dfc1f2856891503dcac092d79bcd4aefa0c3de61e2a233c1e04809",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Ppatens_protein_v1/out/Ppatens.protein.c0.db.PROVENANCE.txt",
+   "date": "2026-09-27T04:21:22",
+   "source": "protein",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "protein"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "a4884d5169171145253a52702f6391ec0c92381a717133e8849649625baa1638"
+  },
+  "Ptrichocarpa/est": {
+   "provenance_sha256": "03f98adb6fd7394e4b98fb5bc8c33677c9a98df7ee666dc4f67b7bd24f772cc3",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Ptrichocarpa_est_v1/out/Ptrichocarpa.est.c0.db.PROVENANCE.txt",
+   "date": "2026-09-25T16:08:15",
+   "source": "est",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "est/Ptrichocarpa/est.fa.gz"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "71fcd37b25a70e99467c4423ace018a8a7e0c928af8050f4c52b4509e7e4feee"
+  },
+  "Ptrichocarpa/ont": {
+   "provenance_sha256": "f12f8d7b02b806759262cc4a35cdc9275869c06de8991dd858c7f1371105b9d3",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Ptrichocarpa_ont_v1/out/Ptrichocarpa.ont.c0.db.PROVENANCE.txt",
+   "date": "2026-09-26T02:58:30",
+   "source": "ont",
+   "n_alignment_inputs": 8,
+   "alignment_inputs": [
+    "training/ont/Ptrichocarpa/sdx_dRNA_PRJNA517295/SRR12676675",
+    "training/ont/Ptrichocarpa/sdx_dRNA_PRJNA517295/SRR8491764",
+    "training/ont/Ptrichocarpa/sdx_drought_PRJNA672182/SRR12904202",
+    "training/ont/Ptrichocarpa/sdx_drought_PRJNA672182/SRR12904551",
+    "training/ont/Ptrichocarpa/sdx_drought_PRJNA672182/SRR12904624",
+    "training/ont/Ptrichocarpa/sdx_drought_PRJNA672182/SRR12904635",
+    "training/ont/Ptrichocarpa/sdx_drought_PRJNA672182/SRR13336716",
+    "training/ont/Ptrichocarpa/sdx_drought_PRJNA672182/SRR13336717"
+   ],
+   "n_role_rows": 8,
+   "n_excluded_role_rows": 3,
+   "c0_output_sha256": "60fe3eabc1fe3ed73f2ad727559cbba57535a4772531b5b06c7d613d10a300f4"
+  },
+  "Ptrichocarpa/pacbio": {
+   "provenance_sha256": "267953b97158fa82074d6d2fb30687b543b3f1fb39661e97b88eea252d889340",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Ptrichocarpa_pacbio_v1/out/Ptrichocarpa.pacbio.c0.db.PROVENANCE.txt",
+   "date": "2026-09-25T20:09:58",
+   "source": "pacbio",
+   "n_alignment_inputs": 6,
+   "alignment_inputs": [
+    "training/pacbio/Ptrichocarpa/jgi_F1hybrid_PRJNA709498/SRR35145693",
+    "training/pacbio/Ptrichocarpa/jgi_F1hybrid_PRJNA709498/SRR35145698",
+    "training/pacbio/Ptrichocarpa/jgi_F1hybrid_PRJNA709499/SRR35145694",
+    "training/pacbio/Ptrichocarpa/jgi_F1hybrid_PRJNA709499/SRR35145695",
+    "training/pacbio/Ptrichocarpa/jgi_F1hybrid_PRJNA709499/SRR35145696",
+    "training/pacbio/Ptrichocarpa/jgi_F1hybrid_PRJNA709499/SRR35145697"
+   ],
+   "n_role_rows": 6,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "565e5bcba65c5935d4cd7fa67cea97d4da6b2615d65f294e6740e70a3268c042"
+  },
+  "Ptrichocarpa/protein": {
+   "provenance_sha256": "545c277c9d72e7f598a8d61fc71ff6c9e6ba68ad871f244160795e4bd45e826a",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Ptrichocarpa_protein_v1/out/Ptrichocarpa.protein.c0.db.PROVENANCE.txt",
+   "date": "2026-09-26T18:12:55",
+   "source": "protein",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "protein"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "f29e77fa349c50c845265d18f00f775c1d4c89ce77190698f481bab775f1345a"
+  },
+  "Sbicolor/est": {
+   "provenance_sha256": "408185d5858ca94141d52132d8293616d40cd655f3732a51631ce2a73f93bdc7",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Sbicolor_est_v1/out/Sbicolor.est.c0.db.PROVENANCE.txt",
+   "date": "2026-09-25T16:12:38",
+   "source": "est",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "est/Sbicolor/est.fa.gz"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "6890a1679663c391326953831798b6c5eb73dc7ee94e720c8f4e37bac98f872a"
+  },
+  "Sbicolor/pacbio": {
+   "provenance_sha256": "bf67358eca6ac6fbed8718cd8e4237013cebda41fe52cb83854ef5b4f01ceed5",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Sbicolor_pacbio_v1/out/Sbicolor.pacbio.c0.db.PROVENANCE.txt",
+   "date": "2026-09-26T00:15:32",
+   "source": "pacbio",
+   "n_alignment_inputs": 34,
+   "alignment_inputs": [
+    "training/pacbio/Sbicolor/baijiu_PRJNA1034755/SRR26636574",
+    "training/pacbio/Sbicolor/wray_PRJNA1275171/SRR34257871",
+    "training/pacbio/Sbicolor/wray_PRJNA1275171/SRR34257872",
+    "training/pacbio/Sbicolor/wray_PRJNA1275171/SRR34257933",
+    "training/pacbio/Sbicolor/wray_PRJNA1275171/SRR34257934",
+    "training/pacbio/Sbicolor/wray_PRJNA1275171/SRR34257935",
+    "training/pacbio/Sbicolor/wray_PRJNA1275229/SRR34258142",
+    "training/pacbio/Sbicolor/wray_PRJNA1275229/SRR34258143",
+    "training/pacbio/Sbicolor/wray_PRJNA1275229/SRR34258144",
+    "training/pacbio/Sbicolor/wray_PRJNA1275229/SRR34258145",
+    "training/pacbio/Sbicolor/wray_PRJNA1275264/SRR34258119",
+    "training/pacbio/Sbicolor/wray_PRJNA1275264/SRR34258120",
+    "training/pacbio/Sbicolor/wray_PRJNA1275264/SRR34258159",
+    "training/pacbio/Sbicolor/wray_PRJNA1275264/SRR34258160",
+    "training/pacbio/Sbicolor/wray_PRJNA1275264/SRR34258161",
+    "training/pacbio/Sbicolor/wray_PRJNA1275290/SRR34257851",
+    "training/pacbio/Sbicolor/wray_PRJNA1275290/SRR34257908",
+    "training/pacbio/Sbicolor/wray_PRJNA1275290/SRR34258111",
+    "training/pacbio/Sbicolor/wray_PRJNA1275290/SRR34258112",
+    "training/pacbio/Sbicolor/wray_PRJNA1275290/SRR34258113",
+    "training/pacbio/Sbicolor/wray_PRJNA1275324/SRR34258146",
+    "training/pacbio/Sbicolor/wray_PRJNA1275324/SRR34258147",
+    "training/pacbio/Sbicolor/wray_PRJNA1275324/SRR34258148",
+    "training/pacbio/Sbicolor/wray_PRJNA1275324/SRR34258150",
+    "training/pacbio/Sbicolor/wray_PRJNA1275413/SRR34257924",
+    "training/pacbio/Sbicolor/wray_PRJNA1275413/SRR34257925",
+    "training/pacbio/Sbicolor/wray_PRJNA1275413/SRR34257926",
+    "training/pacbio/Sbicolor/wray_PRJNA1275413/SRR34257927",
+    "training/pacbio/Sbicolor/wray_PRJNA1275413/SRR34257928",
+    "training/pacbio/Sbicolor/wray_PRJNA1275435/SRR34257903",
+    "training/pacbio/Sbicolor/wray_PRJNA1275435/SRR34257904",
+    "training/pacbio/Sbicolor/wray_PRJNA1275435/SRR34257905",
+    "training/pacbio/Sbicolor/wray_PRJNA1275435/SRR34258084",
+    "training/pacbio/Sbicolor/wray_PRJNA1275435/SRR34258085"
+   ],
+   "n_role_rows": 34,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "01b1c74e179e12c37fdc59e2e9562c487f0cfbd4260f6e9a7d6d342abf5a584b"
+  },
+  "Sbicolor/protein": {
+   "provenance_sha256": "585c9829464247ad94b97ad7dae18228010e5eb6b3a55b18edeb0c898ea81781",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Sbicolor_protein_v1/out/Sbicolor.protein.c0.db.PROVENANCE.txt",
+   "date": "2026-09-26T22:55:43",
+   "source": "protein",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "protein"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "888d848997491d132ae7f4691401065e129d6c2096b02d8751e32ea1f68b062d"
+  },
+  "Sitalica/est": {
+   "provenance_sha256": "20ecf5a961151d9e5deeb3bd98eebf5485901dd3793cc8c0bbe573c53e615a74",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Sitalica_est_v1/out_arrow_retry/Sitalica.est.c0.db.PROVENANCE.txt",
+   "date": "2026-09-25T15:26:13",
+   "source": "est",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "est/Sitalica/est.fa.gz"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "02116ca6e92a628965b638a418dea3c52e6d0af83ef8c47114d386b7c9481064"
+  },
+  "Sitalica/ont": {
+   "provenance_sha256": "9de504c6498de5a8fb9fb2c3ff8d256b0744c76d0a6f7cf071f4bda8fab88512",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Sitalica_ont_v2/out/Sitalica.ont.c0.db.PROVENANCE.txt",
+   "date": "2026-09-27T19:19:37",
+   "source": "ont",
+   "n_alignment_inputs": 9,
+   "alignment_inputs": [
+    "training/ont/Sitalica/ci846_salt_PRJNA1097621/SRR28589376",
+    "training/ont/Sitalica/ci846_salt_PRJNA1097621/SRR28589377",
+    "training/ont/Sitalica/ci846_salt_PRJNA1097621/SRR28589378",
+    "training/ont/Sitalica/ci846_salt_PRJNA1097621/SRR28589379",
+    "training/ont/Sitalica/ci846_salt_PRJNA1097621/SRR28589380",
+    "training/ont/Sitalica/ci846_salt_PRJNA1097621/SRR28589381",
+    "training/ont/Sitalica/ci846_salt_PRJNA1097621/SRR28589382",
+    "training/ont/Sitalica/ci846_salt_PRJNA1097621/SRR28589383",
+    "training/ont/Sitalica/ci846_salt_PRJNA1097621/SRR28589384"
+   ],
+   "n_role_rows": 9,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "97140a2e603477ba58a4ad1add86b4b198b78c5d36eaf2a129b5b51eed0b27fe"
+  },
+  "Sitalica/protein": {
+   "provenance_sha256": "30702a863dc39f99288f35a95998030c1558d24d277d07049476f44fe4160d1c",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Sitalica_protein_v1/out/Sitalica.protein.c0.db.PROVENANCE.txt",
+   "date": "2026-09-26T14:08:18",
+   "source": "protein",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "protein"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "aba00e223dab83220ca11402a13b15ca42d4a2ca98ff721c230fd3fa1f58eead"
+  },
+  "Vvinifera/est": {
+   "provenance_sha256": "f988e2521614a090e4461ea429edce8f12f85cf5f04d243876344bcdf5da2dab",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Vvinifera_est_n500/out/Vvinifera.est.c0.db.PROVENANCE.txt",
+   "date": "2026-09-27T22:26:26",
+   "source": "est",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "est/Vvinifera/est.fa.gz"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "dd531715be15135851a9104f4653c86d95420a45c494f53e01020047da304d06"
+  },
+  "Vvinifera/ont": {
+   "provenance_sha256": "f920d5e957288bb137f1a2531c855a403b9eae4572bd07bc3ae672bd4ec16273",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Vvinifera_ont_n500/out/Vvinifera.ont.c0.db.PROVENANCE.txt",
+   "date": "2026-09-28T10:29:38",
+   "source": "ont",
+   "n_alignment_inputs": 11,
+   "alignment_inputs": [
+    "training/ont/Vvinifera/callus_PRJNA732451/SRR14635690",
+    "training/ont/Vvinifera/callus_PRJNA732451/SRR14635691",
+    "training/ont/Vvinifera/pinotnoir_berry_PRJNA776245/SRR16682187",
+    "training/ont/Vvinifera/pinotnoir_berry_PRJNA776245/SRR16682188",
+    "training/ont/Vvinifera/pinotnoir_berry_PRJNA776245/SRR16682189",
+    "training/ont/Vvinifera/pinotnoir_berry_PRJNA776245/SRR16682190",
+    "training/ont/Vvinifera/pinotnoir_berry_PRJNA776245/SRR16682191",
+    "training/ont/Vvinifera/pinotnoir_berry_PRJNA776245/SRR16682192",
+    "training/ont/Vvinifera/pinotnoir_berry_PRJNA776245/SRR16682193",
+    "training/ont/Vvinifera/pinotnoir_berry_PRJNA776245/SRR16682194",
+    "training/ont/Vvinifera/pinotnoir_berry_PRJNA776245/SRR16682195"
+   ],
+   "n_role_rows": 11,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "9a1c7795a3174c05aeaacd21db30aeb389d6482d848e5345263ed17cc08f1eef"
+  },
+  "Vvinifera/pacbio": {
+   "provenance_sha256": "a94df72210e4e7d06bc3cfc70c4a27f416a735a7397bf49708be5cee0369aebc",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Vvinifera_pacbio_n500/out/Vvinifera.pacbio.c0.db.PROVENANCE.txt",
+   "date": "2026-09-27T23:33:21",
+   "source": "pacbio",
+   "n_alignment_inputs": 9,
+   "alignment_inputs": [
+    "training/pacbio/Vvinifera/zhuosexiang_9tissue_PRJNA1185815/SRR31342050",
+    "training/pacbio/Vvinifera/zhuosexiang_9tissue_PRJNA1185815/SRR31342051",
+    "training/pacbio/Vvinifera/zhuosexiang_9tissue_PRJNA1185815/SRR31342052",
+    "training/pacbio/Vvinifera/zhuosexiang_9tissue_PRJNA1185815/SRR31342053",
+    "training/pacbio/Vvinifera/zhuosexiang_9tissue_PRJNA1185815/SRR31342054",
+    "training/pacbio/Vvinifera/zhuosexiang_9tissue_PRJNA1185815/SRR31342055",
+    "training/pacbio/Vvinifera/zhuosexiang_9tissue_PRJNA1185815/SRR31342056",
+    "training/pacbio/Vvinifera/zhuosexiang_9tissue_PRJNA1185815/SRR31342057",
+    "training/pacbio/Vvinifera/zhuosexiang_9tissue_PRJNA1185815/SRR31342058"
+   ],
+   "n_role_rows": 9,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "23acd9edc0a18bac9af1a041b2d9eb26c7b5c6e3bce0a71f93e8bbcebf889a3d"
+  },
+  "Vvinifera/protein": {
+   "provenance_sha256": "53014b809ab63ea5f575a68624e509708673a6dc47626dff687a53bac4612292",
+   "pronghorn_path": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/c0/Vvinifera_protein_v1/out/Vvinifera.protein.c0.db.PROVENANCE.txt",
+   "date": "2026-09-28T21:58:31",
+   "source": "protein",
+   "n_alignment_inputs": 1,
+   "alignment_inputs": [
+    "protein"
+   ],
+   "n_role_rows": 1,
+   "n_excluded_role_rows": 0,
+   "c0_output_sha256": "043d270dec53b92f435104ceef03a40605ecd08e1b39fbca3072040e43f7cd8e"
+  }
+ },
+ "checks": {
+  "c0_provenance_matched": "28/28 by sha256 to pronghorn files",
+  "run_binding_equals_verify_record": true,
+  "B6_C2_config_identical_except_arm": true
+ }
+}

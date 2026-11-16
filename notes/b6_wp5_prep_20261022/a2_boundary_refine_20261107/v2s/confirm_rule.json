@@ -1,0 +1,39 @@
+{
+ "e08": {
+  "equal": true,
+  "got": {
+   "bpp": "5941/9611",
+   "bpr": "17823/80408",
+   "br": "23/668"
+  },
+  "grid_table": {
+   "bpp": "5941/9611",
+   "bpr": "17823/80408",
+   "br": "23/668"
+  },
+  "info_equal": true
+ },
+ "e12": {
+  "equal": true,
+  "got": {
+   "bpp": "35821/40479",
+   "bpr": "35821/80408",
+   "br": "61/334"
+  },
+  "grid_table": {
+   "bpp": "35821/40479",
+   "bpr": "35821/80408",
+   "br": "61/334"
+  },
+  "info_equal": true
+ },
+ "hooks": [
+  "fallback",
+  "lam",
+  "score"
+ ],
+ "identical": true,
+ "lam": 0.05,
+ "rule_sha256": "60eaf5fbb975308663aed2733457b0696a33595f799c8df78a6ba5a85ba16ece",
+ "splice_pwm_sha256": "f9339ffd27eeb41d5f59e34078689b08b6f84ec2392e72aa81a74b4238173359"
+}

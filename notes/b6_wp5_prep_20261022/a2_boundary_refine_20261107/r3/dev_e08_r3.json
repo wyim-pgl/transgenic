@@ -1,0 +1,566 @@
+{
+ "verdict": "COMPLETE",
+ "k": [
+  3,
+  5,
+  10,
+  15,
+  20,
+  30,
+  50
+ ],
+ "status_counts": {
+  "train": {
+   "empty": 16,
+   "non-empty-valid": 8
+  },
+  "valid": {
+   "empty": 3,
+   "non-empty-valid": 8,
+   "invalid": 1
+  }
+ },
+ "splits": {
+  "train": {
+   "k0": {
+    "boundary_matched": 1,
+    "boundary_pred": 308,
+    "boundary_ref": 668,
+    "interval_matched": 0,
+    "interval_pred": 154,
+    "interval_ref": 340,
+    "tp_bp": 17721,
+    "pred_bp": 28983,
+    "ref_bp": 80408,
+    "boundary_recall": 0.0014970059880239522,
+    "boundary_precision": 0.003246753246753247,
+    "interval_recall": 0.0,
+    "interval_precision": 0.0,
+    "cds_bp_precision": 0.6114273884691026,
+    "cds_bp_recall": 0.22038851855536762,
+    "dist_median": 97.0,
+    "dist_n": 294,
+    "dist_omitted": 14,
+    "refine_info": {
+     "genes": 25,
+     "reverted_genes": 0,
+     "role_conflicts": 0,
+     "utr_overlap_genes": 0
+    }
+   },
+   "k3": {
+    "boundary_matched": 8,
+    "boundary_pred": 308,
+    "boundary_ref": 668,
+    "interval_matched": 0,
+    "interval_pred": 154,
+    "interval_ref": 340,
+    "tp_bp": 17746,
+    "pred_bp": 28975,
+    "ref_bp": 80408,
+    "boundary_recall": 0.011976047904191617,
+    "boundary_precision": 0.025974025974025976,
+    "interval_recall": 0.0,
+    "interval_precision": 0.0,
+    "cds_bp_precision": 0.6124590163934426,
+    "cds_bp_recall": 0.22069943289224953,
+    "dist_median": 97.0,
+    "dist_n": 294,
+    "dist_omitted": 14,
+    "refine_info": {
+     "genes": 25,
+     "reverted_genes": 0,
+     "role_conflicts": 0,
+     "utr_overlap_genes": 6
+    }
+   },
+   "k5": {
+    "boundary_matched": 10,
+    "boundary_pred": 308,
+    "boundary_ref": 668,
+    "interval_matched": 0,
+    "interval_pred": 154,
+    "interval_ref": 340,
+    "tp_bp": 17729,
+    "pred_bp": 28963,
+    "ref_bp": 80408,
+    "boundary_recall": 0.014970059880239521,
+    "boundary_precision": 0.032467532467532464,
+    "interval_recall": 0.0,
+    "interval_precision": 0.0,
+    "cds_bp_precision": 0.6121258156958879,
+    "cds_bp_recall": 0.22048801114316982,
+    "dist_median": 97.5,
+    "dist_n": 294,
+    "dist_omitted": 14,
+    "refine_info": {
+     "genes": 25,
+     "reverted_genes": 0,
+     "role_conflicts": 0,
+     "utr_overlap_genes": 12
+    }
+   },
+   "k10": {
+    "boundary_matched": 10,
+    "boundary_pred": 308,
+    "boundary_ref": 668,
+    "interval_matched": 0,
+    "interval_pred": 154,
+    "interval_ref": 340,
+    "tp_bp": 17755,
+    "pred_bp": 28972,
+    "ref_bp": 80408,
+    "boundary_recall": 0.014970059880239521,
+    "boundary_precision": 0.032467532467532464,
+    "interval_recall": 0.0,
+    "interval_precision": 0.0,
+    "cds_bp_precision": 0.6128330802153804,
+    "cds_bp_recall": 0.220811362053527,
+    "dist_median": 98.0,
+    "dist_n": 294,
+    "dist_omitted": 14,
+    "refine_info": {
+     "genes": 25,
+     "reverted_genes": 0,
+     "role_conflicts": 0,
+     "utr_overlap_genes": 17
+    }
+   },
+   "k15": {
+    "boundary_matched": 11,
+    "boundary_pred": 308,
+    "boundary_ref": 668,
+    "interval_matched": 1,
+    "interval_pred": 154,
+    "interval_ref": 340,
+    "tp_bp": 17692,
+    "pred_bp": 28847,
+    "ref_bp": 80408,
+    "boundary_recall": 0.016467065868263474,
+    "boundary_precision": 0.03571428571428571,
+    "interval_recall": 0.0029411764705882353,
+    "interval_precision": 0.006493506493506494,
+    "cds_bp_precision": 0.613304676396159,
+    "cds_bp_recall": 0.22002785792458462,
+    "dist_median": 99.5,
+    "dist_n": 294,
+    "dist_omitted": 14,
+    "refine_info": {
+     "genes": 25,
+     "reverted_genes": 0,
+     "role_conflicts": 0,
+     "utr_overlap_genes": 17
+    }
+   },
+   "k20": {
+    "boundary_matched": 11,
+    "boundary_pred": 308,
+    "boundary_ref": 668,
+    "interval_matched": 1,
+    "interval_pred": 154,
+    "interval_ref": 340,
+    "tp_bp": 17708,
+    "pred_bp": 28895,
+    "ref_bp": 80408,
+    "boundary_recall": 0.016467065868263474,
+    "boundary_precision": 0.03571428571428571,
+    "interval_recall": 0.0029411764705882353,
+    "interval_precision": 0.006493506493506494,
+    "cds_bp_precision": 0.6128395916248486,
+    "cds_bp_recall": 0.22022684310018903,
+    "dist_median": 101.5,
+    "dist_n": 294,
+    "dist_omitted": 14,
+    "refine_info": {
+     "genes": 25,
+     "reverted_genes": 0,
+     "role_conflicts": 0,
+     "utr_overlap_genes": 17
+    }
+   },
+   "k30": {
+    "boundary_matched": 11,
+    "boundary_pred": 308,
+    "boundary_ref": 668,
+    "interval_matched": 1,
+    "interval_pred": 154,
+    "interval_ref": 340,
+    "tp_bp": 17761,
+    "pred_bp": 28943,
+    "ref_bp": 80408,
+    "boundary_recall": 0.016467065868263474,
+    "boundary_precision": 0.03571428571428571,
+    "interval_recall": 0.0029411764705882353,
+    "interval_precision": 0.006493506493506494,
+    "cds_bp_precision": 0.6136544242131086,
+    "cds_bp_recall": 0.22088598149437866,
+    "dist_median": 101.5,
+    "dist_n": 294,
+    "dist_omitted": 14,
+    "refine_info": {
+     "genes": 25,
+     "reverted_genes": 0,
+     "role_conflicts": 0,
+     "utr_overlap_genes": 20
+    }
+   },
+   "k50": {
+    "boundary_matched": 11,
+    "boundary_pred": 308,
+    "boundary_ref": 668,
+    "interval_matched": 1,
+    "interval_pred": 154,
+    "interval_ref": 340,
+    "tp_bp": 17755,
+    "pred_bp": 28854,
+    "ref_bp": 80408,
+    "boundary_recall": 0.016467065868263474,
+    "boundary_precision": 0.03571428571428571,
+    "interval_recall": 0.0029411764705882353,
+    "interval_precision": 0.006493506493506494,
+    "cds_bp_precision": 0.6153392943785957,
+    "cds_bp_recall": 0.220811362053527,
+    "dist_median": 99.5,
+    "dist_n": 294,
+    "dist_omitted": 14,
+    "refine_info": {
+     "genes": 25,
+     "reverted_genes": 0,
+     "role_conflicts": 0,
+     "utr_overlap_genes": 22
+    }
+   },
+   "helpful_k3": {
+    "helpful": true,
+    "criteria": {
+     "boundary_recall_up": true,
+     "bp_precision_drop_le_0.01": true,
+     "bp_recall_drop_le_0.01": true
+    }
+   },
+   "helpful_k5": {
+    "helpful": true,
+    "criteria": {
+     "boundary_recall_up": true,
+     "bp_precision_drop_le_0.01": true,
+     "bp_recall_drop_le_0.01": true
+    }
+   },
+   "helpful_k10": {
+    "helpful": true,
+    "criteria": {
+     "boundary_recall_up": true,
+     "bp_precision_drop_le_0.01": true,
+     "bp_recall_drop_le_0.01": true
+    }
+   },
+   "helpful_k15": {
+    "helpful": true,
+    "criteria": {
+     "boundary_recall_up": true,
+     "bp_precision_drop_le_0.01": true,
+     "bp_recall_drop_le_0.01": true
+    }
+   },
+   "helpful_k20": {
+    "helpful": true,
+    "criteria": {
+     "boundary_recall_up": true,
+     "bp_precision_drop_le_0.01": true,
+     "bp_recall_drop_le_0.01": true
+    }
+   },
+   "helpful_k30": {
+    "helpful": true,
+    "criteria": {
+     "boundary_recall_up": true,
+     "bp_precision_drop_le_0.01": true,
+     "bp_recall_drop_le_0.01": true
+    }
+   },
+   "helpful_k50": {
+    "helpful": true,
+    "criteria": {
+     "boundary_recall_up": true,
+     "bp_precision_drop_le_0.01": true,
+     "bp_recall_drop_le_0.01": true
+    }
+   }
+  },
+  "valid": {
+   "k0": {
+    "boundary_matched": 0,
+    "boundary_pred": 485,
+    "boundary_ref": 498,
+    "interval_matched": 0,
+    "interval_pred": 243,
+    "interval_ref": 253,
+    "tp_bp": 15136,
+    "pred_bp": 32020,
+    "ref_bp": 49913,
+    "boundary_recall": 0.0,
+    "boundary_precision": 0.0,
+    "interval_recall": 0.0,
+    "interval_precision": 0.0,
+    "cds_bp_precision": 0.4727045596502186,
+    "cds_bp_recall": 0.30324765091258793,
+    "dist_median": 119,
+    "dist_n": 485,
+    "dist_omitted": 0,
+    "refine_info": {
+     "genes": 25,
+     "reverted_genes": 0,
+     "role_conflicts": 0,
+     "utr_overlap_genes": 1
+    }
+   },
+   "k3": {
+    "boundary_matched": 7,
+    "boundary_pred": 485,
+    "boundary_ref": 498,
+    "interval_matched": 0,
+    "interval_pred": 243,
+    "interval_ref": 253,
+    "tp_bp": 15145,
+    "pred_bp": 32023,
+    "ref_bp": 49913,
+    "boundary_recall": 0.014056224899598393,
+    "boundary_precision": 0.01443298969072165,
+    "interval_recall": 0.0,
+    "interval_precision": 0.0,
+    "cds_bp_precision": 0.47294132342378914,
+    "cds_bp_recall": 0.3034279646585058,
+    "dist_median": 120,
+    "dist_n": 485,
+    "dist_omitted": 0,
+    "refine_info": {
+     "genes": 25,
+     "reverted_genes": 0,
+     "role_conflicts": 0,
+     "utr_overlap_genes": 3
+    }
+   },
+   "k5": {
+    "boundary_matched": 8,
+    "boundary_pred": 485,
+    "boundary_ref": 498,
+    "interval_matched": 0,
+    "interval_pred": 243,
+    "interval_ref": 253,
+    "tp_bp": 15135,
+    "pred_bp": 32031,
+    "ref_bp": 49913,
+    "boundary_recall": 0.01606425702811245,
+    "boundary_precision": 0.016494845360824743,
+    "interval_recall": 0.0,
+    "interval_precision": 0.0,
+    "cds_bp_precision": 0.47251100496394116,
+    "cds_bp_recall": 0.3032276160519304,
+    "dist_median": 121,
+    "dist_n": 485,
+    "dist_omitted": 0,
+    "refine_info": {
+     "genes": 25,
+     "reverted_genes": 0,
+     "role_conflicts": 0,
+     "utr_overlap_genes": 7
+    }
+   },
+   "k10": {
+    "boundary_matched": 16,
+    "boundary_pred": 485,
+    "boundary_ref": 498,
+    "interval_matched": 1,
+    "interval_pred": 243,
+    "interval_ref": 253,
+    "tp_bp": 15134,
+    "pred_bp": 32051,
+    "ref_bp": 49913,
+    "boundary_recall": 0.0321285140562249,
+    "boundary_precision": 0.032989690721649485,
+    "interval_recall": 0.003952569169960474,
+    "interval_precision": 0.00411522633744856,
+    "cds_bp_precision": 0.472184955227606,
+    "cds_bp_recall": 0.30320758119127283,
+    "dist_median": 121,
+    "dist_n": 485,
+    "dist_omitted": 0,
+    "refine_info": {
+     "genes": 25,
+     "reverted_genes": 0,
+     "role_conflicts": 0,
+     "utr_overlap_genes": 9
+    }
+   },
+   "k15": {
+    "boundary_matched": 19,
+    "boundary_pred": 485,
+    "boundary_ref": 498,
+    "interval_matched": 1,
+    "interval_pred": 243,
+    "interval_ref": 253,
+    "tp_bp": 15101,
+    "pred_bp": 31980,
+    "ref_bp": 49913,
+    "boundary_recall": 0.03815261044176707,
+    "boundary_precision": 0.03917525773195876,
+    "interval_recall": 0.003952569169960474,
+    "interval_precision": 0.00411522633744856,
+    "cds_bp_precision": 0.47220137585991245,
+    "cds_bp_recall": 0.3025464307895739,
+    "dist_median": 122,
+    "dist_n": 485,
+    "dist_omitted": 0,
+    "refine_info": {
+     "genes": 25,
+     "reverted_genes": 0,
+     "role_conflicts": 0,
+     "utr_overlap_genes": 11
+    }
+   },
+   "k20": {
+    "boundary_matched": 22,
+    "boundary_pred": 485,
+    "boundary_ref": 498,
+    "interval_matched": 1,
+    "interval_pred": 243,
+    "interval_ref": 253,
+    "tp_bp": 15118,
+    "pred_bp": 31964,
+    "ref_bp": 49913,
+    "boundary_recall": 0.04417670682730924,
+    "boundary_precision": 0.04536082474226804,
+    "interval_recall": 0.003952569169960474,
+    "interval_precision": 0.00411522633744856,
+    "cds_bp_precision": 0.47296959078963835,
+    "cds_bp_recall": 0.30288702342075213,
+    "dist_median": 122,
+    "dist_n": 485,
+    "dist_omitted": 0,
+    "refine_info": {
+     "genes": 25,
+     "reverted_genes": 0,
+     "role_conflicts": 0,
+     "utr_overlap_genes": 14
+    }
+   },
+   "k30": {
+    "boundary_matched": 25,
+    "boundary_pred": 485,
+    "boundary_ref": 498,
+    "interval_matched": 1,
+    "interval_pred": 243,
+    "interval_ref": 253,
+    "tp_bp": 15115,
+    "pred_bp": 31965,
+    "ref_bp": 49913,
+    "boundary_recall": 0.050200803212851405,
+    "boundary_precision": 0.05154639175257732,
+    "interval_recall": 0.003952569169960474,
+    "interval_precision": 0.00411522633744856,
+    "cds_bp_precision": 0.4728609416549351,
+    "cds_bp_recall": 0.3028269188387795,
+    "dist_median": 122,
+    "dist_n": 485,
+    "dist_omitted": 0,
+    "refine_info": {
+     "genes": 25,
+     "reverted_genes": 0,
+     "role_conflicts": 0,
+     "utr_overlap_genes": 14
+    }
+   },
+   "k50": {
+    "boundary_matched": 29,
+    "boundary_pred": 485,
+    "boundary_ref": 498,
+    "interval_matched": 1,
+    "interval_pred": 243,
+    "interval_ref": 253,
+    "tp_bp": 15141,
+    "pred_bp": 31740,
+    "ref_bp": 49913,
+    "boundary_recall": 0.05823293172690763,
+    "boundary_precision": 0.05979381443298969,
+    "interval_recall": 0.003952569169960474,
+    "interval_precision": 0.00411522633744856,
+    "cds_bp_precision": 0.4770321361058601,
+    "cds_bp_recall": 0.3033478252158756,
+    "dist_median": 122,
+    "dist_n": 485,
+    "dist_omitted": 0,
+    "refine_info": {
+     "genes": 25,
+     "reverted_genes": 0,
+     "role_conflicts": 0,
+     "utr_overlap_genes": 15
+    }
+   },
+   "helpful_k3": {
+    "helpful": true,
+    "criteria": {
+     "boundary_recall_up": true,
+     "bp_precision_drop_le_0.01": true,
+     "bp_recall_drop_le_0.01": true
+    }
+   },
+   "helpful_k5": {
+    "helpful": true,
+    "criteria": {
+     "boundary_recall_up": true,
+     "bp_precision_drop_le_0.01": true,
+     "bp_recall_drop_le_0.01": true
+    }
+   },
+   "helpful_k10": {
+    "helpful": true,
+    "criteria": {
+     "boundary_recall_up": true,
+     "bp_precision_drop_le_0.01": true,
+     "bp_recall_drop_le_0.01": true
+    }
+   },
+   "helpful_k15": {
+    "helpful": true,
+    "criteria": {
+     "boundary_recall_up": true,
+     "bp_precision_drop_le_0.01": true,
+     "bp_recall_drop_le_0.01": true
+    }
+   },
+   "helpful_k20": {
+    "helpful": true,
+    "criteria": {
+     "boundary_recall_up": true,
+     "bp_precision_drop_le_0.01": true,
+     "bp_recall_drop_le_0.01": true
+    }
+   },
+   "helpful_k30": {
+    "helpful": true,
+    "criteria": {
+     "boundary_recall_up": true,
+     "bp_precision_drop_le_0.01": true,
+     "bp_recall_drop_le_0.01": true
+    }
+   },
+   "helpful_k50": {
+    "helpful": true,
+    "criteria": {
+     "boundary_recall_up": true,
+     "bp_precision_drop_le_0.01": true,
+     "bp_recall_drop_le_0.01": true
+    }
+   }
+  }
+ },
+ "helpful_both": {
+  "k3": true,
+  "k5": true,
+  "k10": true,
+  "k15": true,
+  "k20": true,
+  "k30": true,
+  "k50": true
+ }
+}

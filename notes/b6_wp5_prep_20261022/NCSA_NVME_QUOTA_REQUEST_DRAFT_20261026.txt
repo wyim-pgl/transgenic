@@ -1,0 +1,16 @@
+To: NCSA Help Portal (https://help.ncsa.illinois.edu) — DeltaAI, storage quota request
+Subject: /work/nvme quota increase for project bilv (DeltaAI)
+
+Hello,
+
+Could you raise the /work/nvme/bilv allocation quota? `quota` currently shows 500G soft / 550G hard (330 GB used),
+while the DeltaAI Data Management page lists 1000 GB as the /work/nvme default for DeltaAI projects
+(https://docs.ncsa.illinois.edu/systems/deltaai/en/latest/user-guide/data-mgmt.html).
+
+Use: two 4-GPU GH200 training runs (account bilv-dtai-gh) that write ~45-50 GB of checkpoints each, plus the
+memory-mapped training cache and the reference checkpoints they must re-read on every restart. Our launch check
+requires >= 100 GiB free, so 500 GB leaves too little room for retries and the next training stage. We already
+archive inactive data to /projects/bilv. We request 1000 GB soft (the documented default); file count is not a constraint.
+
+Thank you,
+Won Yim (wcyim), University of Nevada, Reno

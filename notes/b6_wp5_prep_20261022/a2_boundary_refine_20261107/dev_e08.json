@@ -1,0 +1,178 @@
+{
+ "k0/train": {
+  "boundary_recall": 0.0015,
+  "boundary_precision": 0.0032,
+  "boundary_matched": 1,
+  "interval_recall": 0.0,
+  "interval_precision": 0.0,
+  "interval_matched": 0,
+  "dist_median": 97.0,
+  "cds_bp_precision": 0.6114,
+  "cds_bp_recall": 0.2204
+ },
+ "k0/valid": {
+  "boundary_recall": 0.0,
+  "boundary_precision": 0.0,
+  "boundary_matched": 0,
+  "interval_recall": 0.0,
+  "interval_precision": 0.0,
+  "interval_matched": 0,
+  "dist_median": 119,
+  "cds_bp_precision": 0.4727,
+  "cds_bp_recall": 0.3032
+ },
+ "k3/train": {
+  "boundary_recall": 0.012,
+  "boundary_precision": 0.026,
+  "boundary_matched": 8,
+  "interval_recall": 0.0,
+  "interval_precision": 0.0,
+  "interval_matched": 0,
+  "dist_median": 97.0,
+  "cds_bp_precision": 0.6125,
+  "cds_bp_recall": 0.2207
+ },
+ "k3/valid": {
+  "boundary_recall": 0.0141,
+  "boundary_precision": 0.0144,
+  "boundary_matched": 7,
+  "interval_recall": 0.0,
+  "interval_precision": 0.0,
+  "interval_matched": 0,
+  "dist_median": 120,
+  "cds_bp_precision": 0.4729,
+  "cds_bp_recall": 0.3034
+ },
+ "k5/train": {
+  "boundary_recall": 0.015,
+  "boundary_precision": 0.0325,
+  "boundary_matched": 10,
+  "interval_recall": 0.0,
+  "interval_precision": 0.0,
+  "interval_matched": 0,
+  "dist_median": 97.5,
+  "cds_bp_precision": 0.6121,
+  "cds_bp_recall": 0.2205
+ },
+ "k5/valid": {
+  "boundary_recall": 0.0161,
+  "boundary_precision": 0.0165,
+  "boundary_matched": 8,
+  "interval_recall": 0.0,
+  "interval_precision": 0.0,
+  "interval_matched": 0,
+  "dist_median": 121,
+  "cds_bp_precision": 0.4725,
+  "cds_bp_recall": 0.3032
+ },
+ "k10/train": {
+  "boundary_recall": 0.015,
+  "boundary_precision": 0.0325,
+  "boundary_matched": 10,
+  "interval_recall": 0.0,
+  "interval_precision": 0.0,
+  "interval_matched": 0,
+  "dist_median": 98.0,
+  "cds_bp_precision": 0.6128,
+  "cds_bp_recall": 0.2208
+ },
+ "k10/valid": {
+  "boundary_recall": 0.0321,
+  "boundary_precision": 0.033,
+  "boundary_matched": 16,
+  "interval_recall": 0.004,
+  "interval_precision": 0.0041,
+  "interval_matched": 1,
+  "dist_median": 121,
+  "cds_bp_precision": 0.4722,
+  "cds_bp_recall": 0.3032
+ },
+ "k15/train": {
+  "boundary_recall": 0.0165,
+  "boundary_precision": 0.0357,
+  "boundary_matched": 11,
+  "interval_recall": 0.0029,
+  "interval_precision": 0.0065,
+  "interval_matched": 1,
+  "dist_median": 99.5,
+  "cds_bp_precision": 0.6133,
+  "cds_bp_recall": 0.22
+ },
+ "k15/valid": {
+  "boundary_recall": 0.0382,
+  "boundary_precision": 0.0392,
+  "boundary_matched": 19,
+  "interval_recall": 0.004,
+  "interval_precision": 0.0041,
+  "interval_matched": 1,
+  "dist_median": 122,
+  "cds_bp_precision": 0.4722,
+  "cds_bp_recall": 0.3025
+ },
+ "k20/train": {
+  "boundary_recall": 0.0165,
+  "boundary_precision": 0.0357,
+  "boundary_matched": 11,
+  "interval_recall": 0.0029,
+  "interval_precision": 0.0065,
+  "interval_matched": 1,
+  "dist_median": 101.5,
+  "cds_bp_precision": 0.6128,
+  "cds_bp_recall": 0.2202
+ },
+ "k20/valid": {
+  "boundary_recall": 0.0442,
+  "boundary_precision": 0.0454,
+  "boundary_matched": 22,
+  "interval_recall": 0.004,
+  "interval_precision": 0.0041,
+  "interval_matched": 1,
+  "dist_median": 122,
+  "cds_bp_precision": 0.473,
+  "cds_bp_recall": 0.3029
+ },
+ "k30/train": {
+  "boundary_recall": 0.0165,
+  "boundary_precision": 0.0357,
+  "boundary_matched": 11,
+  "interval_recall": 0.0029,
+  "interval_precision": 0.0065,
+  "interval_matched": 1,
+  "dist_median": 101.5,
+  "cds_bp_precision": 0.6137,
+  "cds_bp_recall": 0.2209
+ },
+ "k30/valid": {
+  "boundary_recall": 0.0502,
+  "boundary_precision": 0.0515,
+  "boundary_matched": 25,
+  "interval_recall": 0.004,
+  "interval_precision": 0.0041,
+  "interval_matched": 1,
+  "dist_median": 122,
+  "cds_bp_precision": 0.4729,
+  "cds_bp_recall": 0.3028
+ },
+ "k50/train": {
+  "boundary_recall": 0.0165,
+  "boundary_precision": 0.0357,
+  "boundary_matched": 11,
+  "interval_recall": 0.0029,
+  "interval_precision": 0.0065,
+  "interval_matched": 1,
+  "dist_median": 99.5,
+  "cds_bp_precision": 0.6153,
+  "cds_bp_recall": 0.2208
+ },
+ "k50/valid": {
+  "boundary_recall": 0.0582,
+  "boundary_precision": 0.0598,
+  "boundary_matched": 29,
+  "interval_recall": 0.004,
+  "interval_precision": 0.0041,
+  "interval_matched": 1,
+  "dist_median": 122,
+  "cds_bp_precision": 0.477,
+  "cds_bp_recall": 0.3033
+ }
+}

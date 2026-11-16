@@ -1,0 +1,282 @@
+{
+ "observed_utc": "2026-10-22T16:42:15Z",
+ "hosts": [
+  "dtai",
+  "pronghorn"
+ ],
+ "max_hash_bytes": 52428800,
+ "observations": {
+  "ref_fasta_pronghorn": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 121183059,
+   "sha256": null,
+   "md5": null,
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "ref_gff3_pronghorn": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 60503119,
+   "sha256": null,
+   "md5": null,
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "ref_fai_pronghorn": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 195,
+   "sha256": "117e828ecab9f486e5b4518227be83dae9102664a38e979bd32590ce0868cf9b",
+   "md5": "e80979fb1a24fd926c047f2c823736b5",
+   "sidecar_sha256": null,
+   "text": "Chr1\t30427671\t74\t79\t80\nChr2\t19698289\t30812981\t79\t80\nChr3\t23459830\t50760691\t79\t80\nChr4\t18585056\t74517556\t79\t80\nChr5\t26975502\t93337941\t79\t80\nChrM\t366924\t120654981\t79\t80\nChrC\t154478\t121026625\t79\t80\n"
+  },
+  "ref_md5_list_pronghorn": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 1172,
+   "sha256": "2800dd14f5bb50580f70d82a5c609b91a822dc4934796069d0eece87bf7ba454",
+   "md5": "ef3764f265c59e285a333d1cf100756c",
+   "sidecar_sha256": null,
+   "text": "513e5ef30845ed754b00816a99abbf8e  Athaliana_167_TAIR10.fa\n0264c349bc61ccceb546648edec46ebb  Athaliana_167_TAIR10.gene.clean.gff3\nd286fd52de1e4e55d1550c923976056b  Vvinifera_T2T_ref.fa\nb5db399e659200b5c49f588c9db1e62f  Vvinifera_PN40024_5.1_on_T2T_ref.exon.gff3\n64ed1e492e5255027306220b514b5daf  Gmax_880_v6.0.fa\na700f008675b8696b2041ecf89d14f25  Gmax_880_Wm82.a6.v1.gene_exons.clean.gff3\n20c6f4bb6f8b52887a2a08addedac6ea  Ptrichocarpa_533_v4.0.fa\n5531986351bff791937e872a6e0ac62c  Ptrichocarpa_533_v4.1.gene_exons.clean.gff3\ncdfc7c61116cdf1a796a6b303e248e28  Sbicolor_730_v5.0.fa\n6bc47793f96034c7fdaf3c5f436a5bfd  Sbicolor_730_v5.1.gene_exons.clean.gff3\n228abca58ba0585e8a569570501ba82b  Bdistachyon_314_v3.0.fa\n6096fecbe025a5f97ce96f4d24aa4e0e  Bdistachyon_314_v3.1.gene_exons.clean.gff3\nd8f77d532d8c87f314f6175146fa6728  Sitalica_312_v2.fa\n501781912ffb2f60a8be01c944135da4  Sitalica_312_v2.2.gene_exons.clean.gff3\n003aa04040ec2fa51cd8fde02a2515d4  Osativa_323_v7.0.fa\nc8f3fcf19629a963bc6e859be5975007  Osativa_323_v7.0.gene_exons.exon.gff3\n6c3477dcd28f561246a00cb90adc1e48  Ppatens_318_v3.fa\n75819a5639caceebfaac9b947b3c45ad  Ppatens_318_v3.3.gene_exons.clean.gff3\ndone\n"
+  },
+  "ref_fasta_training_input_pronghorn": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 121183059,
+   "sha256": null,
+   "md5": null,
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "bindings_pronghorn": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 1448,
+   "sha256": "685f6ec539d2563e675f64d264ffa2c02e45aeb3432599a1b4cbdf718b7ed6c6",
+   "md5": "3267542379a78b94aeda73be94cf63f0",
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "obs_cache_manifest_pronghorn": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 223265,
+   "sha256": "11b4c757c46d062490aa8d54534d0b3f865ce3577cf064ae738ceded09f42718",
+   "md5": "e4ae5ec427f0c46131428eee05de793a",
+   "sidecar_sha256": "11b4c757c46d062490aa8d54534d0b3f865ce3577cf064ae738ceded09f42718",
+   "text": null
+  },
+  "corpus_freeze_pronghorn": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 616921,
+   "sha256": "302f6bbb53c39e937056a58d805688a6e000141b4d786af151f2da3502227801",
+   "md5": "26750bd1e3bdef4d4ba7514f930dae22",
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "corpus_db_pronghorn": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 23838339072,
+   "sha256": null,
+   "md5": null,
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "evidence_db_pronghorn": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 786283638784,
+   "sha256": null,
+   "md5": null,
+   "sidecar_sha256": "22af410fb061c0323f0f6fac34fcd5442a7adfad897cf030586bd4330e01f98e",
+   "text": null
+  },
+  "cage_inputs_pronghorn": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 2765,
+   "sha256": "8c3318df9f0e69d8cac0d8d43485c2596a7acae9e0a02e4fd96743b411667e9b",
+   "md5": "89803e0b2b3481ec04b1baeebe5d4625",
+   "sidecar_sha256": "8c3318df9f0e69d8cac0d8d43485c2596a7acae9e0a02e4fd96743b411667e9b",
+   "text": null
+  },
+  "cage_fastq_SRR10045003": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 828492955,
+   "sha256": null,
+   "md5": null,
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "cage_fastq_SRR10045004": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 682243871,
+   "sha256": null,
+   "md5": null,
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "cage_fastq_SRR10045005": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 899391540,
+   "sha256": null,
+   "md5": null,
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "cage_fastq_SRR28341940": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 1238317855,
+   "sha256": null,
+   "md5": null,
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "cage_fastq_SRR28341941": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 1304383870,
+   "sha256": null,
+   "md5": null,
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "cage_fastq_SRR28341942": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 1557536506,
+   "sha256": null,
+   "md5": null,
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "ref_fasta_deltaai": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 121183059,
+   "sha256": null,
+   "md5": null,
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "ref_gff3_deltaai": {
+   "observed": true,
+   "exists": false
+  },
+  "c2_final_meta": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 4825,
+   "sha256": "abcca47754137cbc04d68ab8b93ddd256b034c2f2ecdfe45ca81888eef942b9b",
+   "md5": "4657d740d3d9b770df776bf5708bc25a",
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "c2_final_model": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 2198487920,
+   "sha256": null,
+   "md5": null,
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "c2_final_identity": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 25013,
+   "sha256": "a0ce9ae86028afe7041d22006f4dc2b05bcf89088a1442764a7a4ab9ad8adda6",
+   "md5": "58a602e499a8bc3b029922d1dc4b6577",
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "c2_final_marker": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 111,
+   "sha256": "b8b70085f23258a234e5a3aec14003ba24d6e99dc298afd116573ffa3cb04c8d",
+   "md5": "3e0676404f76618fff25cdfdc0b36c4f",
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "b6_final_meta": {
+   "observed": true,
+   "exists": false
+  },
+  "b6_final_model": {
+   "observed": true,
+   "exists": false
+  },
+  "bindings_deltaai": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 806,
+   "sha256": "64e7fa926ecbcc74062f9cff9c3978f3bdd9de461029fd4b32dd78ee9e08eab3",
+   "md5": "32cdcc13d5e769665872b84d18dda04b",
+   "sidecar_sha256": null,
+   "text": null
+  },
+  "roles_deltaai": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 5101,
+   "sha256": "36aa934d29759e1594f098bd74b4a43225a64a77f9673b373e99a8db5f2f09f7",
+   "md5": "29fa7a99d4fcb80cc9ba30a1b076060d",
+   "sidecar_sha256": "36aa934d29759e1594f098bd74b4a43225a64a77f9673b373e99a8db5f2f09f7",
+   "text": null
+  },
+  "obs_cache_manifest_deltaai": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 223265,
+   "sha256": "11b4c757c46d062490aa8d54534d0b3f865ce3577cf064ae738ceded09f42718",
+   "md5": "e4ae5ec427f0c46131428eee05de793a",
+   "sidecar_sha256": "11b4c757c46d062490aa8d54534d0b3f865ce3577cf064ae738ceded09f42718",
+   "text": null
+  },
+  "evidence_db_deltaai": {
+   "observed": true,
+   "exists": true,
+   "type": "regular file",
+   "size": 786283638784,
+   "sha256": null,
+   "md5": null,
+   "sidecar_sha256": "22af410fb061c0323f0f6fac34fcd5442a7adfad897cf030586bd4330e01f98e",
+   "text": null
+  }
+ }
+}

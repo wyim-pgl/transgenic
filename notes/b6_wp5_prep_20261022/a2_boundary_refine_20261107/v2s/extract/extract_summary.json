@@ -1,0 +1,46 @@
+{
+ "background_counts": {
+  "A": 193561310,
+  "C": 117072192,
+  "G": 117050420,
+  "T": 193684956,
+  "other": 105816530
+ },
+ "background_freq": {
+  "A": 0.311507893061873,
+  "C": 0.18841013147748928,
+  "G": 0.18837509270942276,
+  "T": 0.311706882751215
+ },
+ "cohort_windows_sha256": "c010e4c24daba655dc801e1f3ba0651ffa480b471e335d8fc83a850aef585056",
+ "db": "/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/corpus/b5_full_b6_v1.db",
+ "excluded_by_set": {
+  "empty": 59,
+  "pilot": 64,
+  "train": 158
+ },
+ "excluded_rows.tsv_sha256": "4d20d1658b9e3bf0d7e899fdba0a7183ee099b3ff5923e0732721d4e467feb7a",
+ "junction_keys_with_differing_copy_context": 0,
+ "junctions": {
+  "acceptor|cds_flanked=0": 7979,
+  "acceptor|cds_flanked=1": 79508,
+  "donor|cds_flanked=0": 8261,
+  "donor|cds_flanked=1": 78875
+ },
+ "junctions.tsv_sha256": "87cef26a841eff83b520e58ed3682bc25f9c04ea413b9d88bda5cfe6a339c4d4",
+ "n_retained_rc_rows": 3600,
+ "n_retained_rows": 12482,
+ "n_train_rows_excluded": 281,
+ "query_coords": "select rn, geneModel, species_id, chromosome, start, fin, is_rc, split from geneList where split = 'train' order by rn",
+ "query_rows": "select rn, geneModel, species_id, chromosome, start, fin, is_rc, sequence, gff from geneList where split = 'train' and substr(md5(regexp_replace(geneModel, '-rc$', '')), 1, 2) < '10' order by rn",
+ "retained_rows.tsv_sha256": "dddf1de6e50d0ab2bd70d70dae001fb698ea51ca5dc455baf51a689cd5634ce2",
+ "sample_rule": "split='train' and substr(md5(geneModel without trailing '-rc'),1,2) < '10'",
+ "secs": 82.5,
+ "stats": {
+  "genes": 38793,
+  "junction_occurrences": 593682,
+  "plan_missing_names": 0,
+  "plans": 61719,
+  "sampled_but_excluded": 18
+ }
+}

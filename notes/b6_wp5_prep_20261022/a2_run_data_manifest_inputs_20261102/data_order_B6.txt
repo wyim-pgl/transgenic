@@ -1,0 +1,8 @@
+{"arm": "B6", "epoch": 2, "first1000_sha256": "21aba02916dda348de746ebece9546923f2ff2c6369c28d42e9c451d193c2208", "n_rows": 196774}
+{"arm": "B6", "epoch": 3, "first1000_sha256": "fee43c5d690833bf9a13a2f224d1a9079fce06f5ee3da30e0ea775f542bfddb6", "n_rows": 196774}
+{"arm": "B6", "epoch": 4, "first1000_sha256": "63dbad92333342ba4bfc8b56cf4c1c9f42a5fcc7e76d08f80eb719e5fa3f08a9", "n_rows": 196774}
+{"arm": "B6", "epoch": 5, "first1000_sha256": "1a0c6c8917ec3d8b67b0804aecf544afbed3aa49146e1ab42ea744d9f296de86", "n_rows": 196774}
+{"arm": "B6", "epoch": 6, "first1000_sha256": "cad193dff0ab16f506d2a35d788953e435e4c379cc438e37d2d07b2f52248e08", "n_rows": 196774}
+{"arm": "B6", "epoch": 7, "first1000_sha256": "bdb253a4844d2436f30da3df36d006adfdd02e3b639d4c3ab709389d1c487dd4", "n_rows": 196774}
+{"arm": "B6", "epoch": 8, "first1000_sha256": "25d2aa3ae336b6bd91f36c32cf290b7822454948f0c0c82ae45650ba44afcd41", "n_rows": 196774}
+e28b3ed6a66c7a5eac26f93c175d910e88aef728f0b8b4399d6e7d86d88b3de0  /work/nvme/bilv/wcyim/transgenic/runs/b6_a2_bridge/B6/run_config_b6.json

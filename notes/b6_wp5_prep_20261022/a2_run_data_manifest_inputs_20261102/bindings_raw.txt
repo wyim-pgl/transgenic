@@ -1,0 +1,24 @@
+{
+ "cache": "/work/b6_prep_20260925/obs_cache/train_v1",
+ "corpus": "/work/b6_prep_20260925/corpus/b5_full_b6_v1.db",
+ "evidence": "/hdd_prep/merged/b6_v1/evidence_c0.db",
+ "freeze": "/work/b6_prep_20260925/corpus/freeze.json",
+ "references": {
+  "Athaliana": "/work/genomes/Athaliana_167_TAIR10.fa",
+  "Bdistachyon": "/work/genomes/Bdistachyon_314_v3.0.fa",
+  "Gmax": "/work/genomes/Gmax_880_v6.0.fa",
+  "Osativa": "/work/genomes/Osativa_323_v7.0.fa",
+  "Ppatens": "/work/genomes/Ppatens_318_v3.fa",
+  "Ptrichocarpa": "/work/genomes/Ptrichocarpa_533_v4.0.fa",
+  "Sbicolor": "/work/genomes/Sbicolor_730_v5.0.fa",
+  "Sitalica": "/work/genomes/Sitalica_312_v2.fa",
+  "Vvinifera": "/work/genomes/Vvinifera_T2T_ref.fa"
+ },
+ "roles": "/work/b6_prep_20260925/source_v18/data/manifests/DATASET_ROLES.b6_v1.tsv"
+}
+obs_cache_train_v1.pronghorn.sha256
+train_v1.deltaai.json
+train_v1.deltaai.verify_record.233574a.json
+train_v1.deltaai.verify_record.json
+train_v1.pronghorn.json
+train_v1.pronghorn.verify_record.json

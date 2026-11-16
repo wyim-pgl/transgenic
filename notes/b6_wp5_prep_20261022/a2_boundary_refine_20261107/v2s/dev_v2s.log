@@ -1,0 +1,4 @@
+e12 done
+e08 done
+v2s_rule.json 60eaf5fbb975308663aed2733457b0696a33595f799c8df78a6ba5a85ba16ece
+{"status": "selected", "lam": 0.05, "fallback": "pwm"}

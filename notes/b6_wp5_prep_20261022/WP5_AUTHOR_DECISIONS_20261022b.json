@@ -1,0 +1,24 @@
+{
+  "schema": "wp5_author_decisions_v1",
+  "decided_by": "author (Won Yim), interactive session 2026-10-22 (second set)",
+  "decisions": {
+    "scoring_alignment_source": "reuse_existing_pass1_paf_and_full_ont_bam (interpretation of B1:998 'aligned in two passes'; same minimap2 2.28 and arguments; per-read alignment independence)",
+    "scoring_denominator_panel": "pilot_panel_loci (B1:998 'final-panel gene loci' read as pilot-panel loci for WP5)",
+    "decode_host": "ssh gpu (pgl-gpu, 1x RTX 4090 24 GB, x86 env built for WP5); all WP5 arms (C2, B6 de novo, B6 evidence) decoded on the same host/env",
+    "c5_ont_integration": "a_ont2_junctions_as_graph_edges_weighted_like_est (rule 13 same input evidence set)",
+    "c5_emission": "all_paths_with_complete_orf_ge90aa_dedup_by_cds_ranked_by_support_product",
+    "c5_path_ties_at_32": "deterministic: support product desc, then fewer introns, then genomic coordinates; keep exactly 32",
+    "c5_termini": "wait for WP2c (no provisional C5 for the gate)",
+    "c5_panel": "pilot panel (300 loci) for WP5; final panel later",
+    "ont_pacbio_sheets": "approved as drafted 2026-10-22; promoted to ONT_PROTOCOL.b6_v1.tsv (sha256 e21425e1\u2026) and PACBIO_LIBRARY.b6_v1.tsv (sha256 8de4d583\u2026), local data/manifests and pronghorn $PREP/inputs (read-only); drafts kept",
+    "adapter_5c_approved": "none (no primer5_sequence recorded; B1:623 full-length labels do not imply 5C)",
+    "a_ont2_duplicate_rows": "as frozen DATASET_ROLES.b6_v1.tsv:25-27: canonical ont/Athaliana_cui2020 copy is A-ONT2 input; training/ont duplicate stays excluded",
+    "decode_precision": "fp32 (MVP decode practice; bf16 only reconsidered if the 5-window smoke shows memory/time problems)",
+    "decode_beam_width": "2 (author decision 2026-10-22; MVP value; identical for all arms)",
+    "cage_mapping_env": "transgenic-revision (minimap2 2.28-r1209 + samtools 1.21, as CAGE_RECIPE requires)",
+    "completeness_builder_memory_fix": "approved: streaming, results-unchanged fix in branch b6-wp5-c5-20261022, with before/after equality test",
+    "admitted_chain_definition": "A18.2 thresholds applied to whole-chain witnesses: within each population (train_track, valid_track, eval_input, score) and per source, count only molecules witnessing the entire ordered chain (A17; no cross-molecule assembly, D:18); admit when whole-chain witness units reach ONT >=3 PCR-equivalence units, PacBio >=2 FLNC/ZMW molecules, EST >=2 independent units, with the A18.2 dedup rules (P:249-255); sources not pooled. Author decision 2026-10-22 (not frozen text).",
+    "failed_decode_policy": "zero predictions at the locus (its reference transcripts stay in the recall denominator, unmatched; no false positives); report per-arm failure counts and reasons next to the gates. Author decision 2026-10-22."
+  },
+  "still_open": []
+}

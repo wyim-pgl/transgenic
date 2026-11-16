@@ -1,0 +1,541 @@
+{
+ "built_from": "decision_audit_e08_20261102 (epoch 8, real-DNA records)",
+ "src_commit": "40c96b8a40e098e14a35b6adaa5d787f559c1050",
+ "inputs": {
+  "diag_rows.jsonl": {
+   "path": "/home/wyim/wp5/diag_20261024/diag_rows.jsonl",
+   "sha256": "e6841e7617cc68f90b6fce4c0d7f12891c6c83a1ca08689b033ef9239f9a6952"
+  },
+  "diag_empty_rows.jsonl": {
+   "path": "/home/wyim/wp5/diag_20261024/diag_empty_rows.jsonl",
+   "sha256": "d89bb1f43b6f160e00747d5d4242e5f758327485200815a62d8b840424c1a998"
+  },
+  "b6_panels_v1.tsv": {
+   "path": "/home/wyim/wp5/src_40c96b8/revision/protocols/b6_panels_v1.tsv",
+   "sha256": "79367154bbf922fd0554285cb6cb47ae3d3c866b145aa1f51ead4f47b00cd243"
+  },
+  "Athaliana_167_TAIR10.fa": {
+   "path": "/home/pgl/scratch1/wyim/wp5_decode/ref/Athaliana_167_TAIR10.fa",
+   "sha256": "63d56962ccbbdcc974950e5ccdc3e1d3d37a665f7161f658edcd3d19e9c63973"
+  },
+  "epoch8_records.jsonl": {
+   "path": "/home/pgl/scratch1/wyim/wp5_decode/a2/decision_audit_e08_20261102/out/records.jsonl",
+   "sha256": "209e7d8d6e8e8884ed60cc20677b3cac345f8daa609eebf9be84d6e86bc1416b"
+  }
+ },
+ "decoder": {
+  "num_beams": 2,
+  "length_penalty": 1.0,
+  "do_sample": false,
+  "grammar": "txnum-v1",
+  "max_length": 8193,
+  "window_length": 30720,
+  "max_time": null,
+  "first_decision_prefix": [
+   "</s>",
+   "<s>"
+  ]
+ },
+ "first_token_allowed_set": [
+  "0",
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "<empty>"
+ ],
+ "n_allowed": 11,
+ "windows": [
+  {
+   "locus_id": "empty_rn17269",
+   "set": "empty",
+   "species": "Bdistachyon",
+   "rn": 17269,
+   "input_batch_sha256": "7a722d975e7a231611300dbd3be01c76229790cea750e7cfb035beebb950c12d",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "empty_rn23323",
+   "set": "empty",
+   "species": "Bdistachyon",
+   "rn": 23323,
+   "input_batch_sha256": "09f97f14e19d6d4ac56138d78f0253f65e41abeb9c4b1413ea68fae1378e2dfb",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "empty_rn271870",
+   "set": "empty",
+   "species": "Vvinifera",
+   "rn": 271870,
+   "input_batch_sha256": "88b067d3ab55619ff49cf30856e6f268d42056aba08ba75d9e5bc8193715eee8",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "empty_rn5087",
+   "set": "empty",
+   "species": "Athaliana",
+   "rn": 5087,
+   "input_batch_sha256": "61f786fa4cf3c681fa7e9c8e8daea99d901661424c148026117c9ffea0c61da2",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "empty_rn5142",
+   "set": "empty",
+   "species": "Athaliana",
+   "rn": 5142,
+   "input_batch_sha256": "d6c15d8ff5bd9f11c7c0f86a39e87e6c3de02a1ae9a30dc3336804fea36e71b3",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "empty_rn5145",
+   "set": "empty",
+   "species": "Athaliana",
+   "rn": 5145,
+   "input_batch_sha256": "b5e55440007b171d6702c437692c7c3ab56f36f0f88e2562e0dc8886d932c236",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "empty_rn6632",
+   "set": "empty",
+   "species": "Athaliana",
+   "rn": 6632,
+   "input_batch_sha256": "eb5c117ad56d4403f745e98f1fd5b65004ddff494228f6515a32714377032ebb",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "empty_rn6663",
+   "set": "empty",
+   "species": "Athaliana",
+   "rn": 6663,
+   "input_batch_sha256": "a1570093f61c259d8fbf5ec7baa49deb13d670bdd04043facd6bfb9d6f4f575d",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "empty_rn70610",
+   "set": "empty",
+   "species": "Gmax",
+   "rn": 70610,
+   "input_batch_sha256": "82a55d6bca6a0fdf7cdf51e9f8d05d69e90d74bf46b074b34eb90dd1face8326",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "empty_rn77601",
+   "set": "empty",
+   "species": "Gmax",
+   "rn": 77601,
+   "input_batch_sha256": "b0aa2c9be2ddf9b6d76d3c0b09aa6716acc165bbb8490a980e2bcccd6839dcab",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "empty_rn78264",
+   "set": "empty",
+   "species": "Gmax",
+   "rn": 78264,
+   "input_batch_sha256": "46d13b25bf92cb296ca81907ce6a911fe0a139ddd364e6eab14e7951d158d56d",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "empty_rn8683",
+   "set": "empty",
+   "species": "Athaliana",
+   "rn": 8683,
+   "input_batch_sha256": "67df3cfd5bf7d447ad72615c858417fb8e471b3ae06d905e8687b64656b6f262",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "Ath004743",
+   "set": "pilot",
+   "species": "Athaliana",
+   "rn": null,
+   "input_batch_sha256": "0e2f56679aa16a1ae58a5f6fd3249568271a599268b261a13707060f7749a00b",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "Ath005239",
+   "set": "pilot",
+   "species": "Athaliana",
+   "rn": null,
+   "input_batch_sha256": "223e687ddced93671360229035e6130da202b97bb78839c7c40180f1bde32bca",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "Ath007971",
+   "set": "pilot",
+   "species": "Athaliana",
+   "rn": null,
+   "input_batch_sha256": "1a9d3349173e3e1017f8d274fbd450d34bb541b60efcac61a0dd5a3483177ce3",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "Ath008569",
+   "set": "pilot",
+   "species": "Athaliana",
+   "rn": null,
+   "input_batch_sha256": "8ea17dda2a78543e722a648b47931ebe0babb0708e2dd221aeb8106276879a38",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "Ath008793",
+   "set": "pilot",
+   "species": "Athaliana",
+   "rn": null,
+   "input_batch_sha256": "3e2fae8ed535bde3012a9119d983a5cb63a97c181c46676def5e4969da7e924b",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "Ath010524",
+   "set": "pilot",
+   "species": "Athaliana",
+   "rn": null,
+   "input_batch_sha256": "59a45cdde16796b54f74afad3b1375c76275c5e583be929aaa006012298bb9da",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "Ath013549",
+   "set": "pilot",
+   "species": "Athaliana",
+   "rn": null,
+   "input_batch_sha256": "b6cdebcba92c70791221de18342e6887178a2cda8da846df9128c25608c65d0b",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "Ath016250",
+   "set": "pilot",
+   "species": "Athaliana",
+   "rn": null,
+   "input_batch_sha256": "a5af771416c13dc3eec843ba5807f58bd25a3ca0064b0851c453e06ddce80ee5",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "Ath016477",
+   "set": "pilot",
+   "species": "Athaliana",
+   "rn": null,
+   "input_batch_sha256": "5c26d2e2825fd14aa0b25d88b80ac36ccac1e318ef7333e4c064ee0e637cc367",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "Ath018209",
+   "set": "pilot",
+   "species": "Athaliana",
+   "rn": null,
+   "input_batch_sha256": "65ea02acb6c75094b6ea2c59322266f3a17ea98b7c35be8e3670bf5d24949481",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "Ath018898",
+   "set": "pilot",
+   "species": "Athaliana",
+   "rn": null,
+   "input_batch_sha256": "e8f66cdc4d1cb825aa4ee58af4132bf412c0307933ac45c939e6cfcddd5121ee",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "Ath023515",
+   "set": "pilot",
+   "species": "Athaliana",
+   "rn": null,
+   "input_batch_sha256": "7ee5520dfba953b72f4cf7c69853701ff57f50550e946ed17f06ca84310b759e",
+   "cds_reference": false
+  },
+  {
+   "locus_id": "train_rn103884",
+   "set": "train",
+   "species": "Osativa",
+   "rn": 103884,
+   "input_batch_sha256": "698b56d24ac1baf69d66fc191de296cb429b175268f5c1788046ba95da9854e6",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn1086",
+   "set": "train",
+   "species": "Athaliana",
+   "rn": 1086,
+   "input_batch_sha256": "b8f466f6de9d987a1bc960a4cf762ff266bdcc2f604f42b9f7230ac21e84007d",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn1224",
+   "set": "train",
+   "species": "Athaliana",
+   "rn": 1224,
+   "input_batch_sha256": "ad642e16f3f7b86d6859eb8f27309c2c70ba0303fc98fdb5673f76357af3886e",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn122885",
+   "set": "train",
+   "species": "Ppatens",
+   "rn": 122885,
+   "input_batch_sha256": "2d4a879c78377f8464adec57c85d96ec1dbe41a2859e080463bd0d2444774b2c",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn12584",
+   "set": "train",
+   "species": "Bdistachyon",
+   "rn": 12584,
+   "input_batch_sha256": "42c9ba31adfe9d90e7cf35242866c9689aa1511ee9e3fa11ace082f948a726db",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn19073",
+   "set": "train",
+   "species": "Bdistachyon",
+   "rn": 19073,
+   "input_batch_sha256": "66356af1a4561dbd9a6812a557f3d2f4e97b8e6765d1e38655a7c35e96e59bde",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn192108",
+   "set": "train",
+   "species": "Sbicolor",
+   "rn": 192108,
+   "input_batch_sha256": "a9e0bcb8d61d50725a77b56e468a5d1fabceb484ec80f463cf2dab1b6b691baf",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn195388",
+   "set": "train",
+   "species": "Sbicolor",
+   "rn": 195388,
+   "input_batch_sha256": "f66e23f2caae0693e7f403b1ba336112b5bca9067a155b9525f07a045281b1f3",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn250506",
+   "set": "train",
+   "species": "Vvinifera",
+   "rn": 250506,
+   "input_batch_sha256": "424557731566d32b0e8bd3dc34a9c14d055e2742723a562c1353ab04d1717e53",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn27702",
+   "set": "train",
+   "species": "Bdistachyon",
+   "rn": 27702,
+   "input_batch_sha256": "cb3bc434f1244cecff78cab19409e9d55ec0abd6da7a62f5bea298851fc91c26",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn286",
+   "set": "train",
+   "species": "Athaliana",
+   "rn": 286,
+   "input_batch_sha256": "5b5a097105afbbf82555ac6207d453263dedae296f91c22d2310e43d59f12d66",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn3335",
+   "set": "train",
+   "species": "Athaliana",
+   "rn": 3335,
+   "input_batch_sha256": "8c585dd9d1312859be103b5a584bc8866d1d5b3f4d4953e7a712ac9a517b0d87",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn3650",
+   "set": "train",
+   "species": "Athaliana",
+   "rn": 3650,
+   "input_batch_sha256": "619ae04f67c938fef3d88bf30f39464dd0dc25ccfdef126e1a18b5700f414e71",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn40937",
+   "set": "train",
+   "species": "Gmax",
+   "rn": 40937,
+   "input_batch_sha256": "eef94ae178439495adf4989c8b2e303df5e86a50360844ec99084402b2748135",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn422",
+   "set": "train",
+   "species": "Athaliana",
+   "rn": 422,
+   "input_batch_sha256": "819b2fb3bb9ba51796a7a69a15d1c6a9fb6f9638e7c3ef031e2176d88015c61c",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn4742",
+   "set": "train",
+   "species": "Athaliana",
+   "rn": 4742,
+   "input_batch_sha256": "4cf95e3bea36dba9d3d967aea796e4af5a6f347fad6ca01b6f7c0c497ade3f85",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn5331",
+   "set": "train",
+   "species": "Athaliana",
+   "rn": 5331,
+   "input_batch_sha256": "b2476411bebbd1522ab20ee37a6d3b4c7580ad046238307e68b0b48eb042f6e8",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn68798",
+   "set": "train",
+   "species": "Gmax",
+   "rn": 68798,
+   "input_batch_sha256": "aa65435bd392767b31d1ea3cab763d641910aa82db8accac041af01d7fb3dec1",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn6939",
+   "set": "train",
+   "species": "Athaliana",
+   "rn": 6939,
+   "input_batch_sha256": "3bffd9e29405fc165cfbff04719ea4adfd41acce513d2210e2109ae56e43f981",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn742",
+   "set": "train",
+   "species": "Athaliana",
+   "rn": 742,
+   "input_batch_sha256": "788142fb3ecff8002723a726d1ea99745b1d477e1b86459565ddfb742ab3f131",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn842",
+   "set": "train",
+   "species": "Athaliana",
+   "rn": 842,
+   "input_batch_sha256": "e30bb4e0a579723659a99ca5def848c5ab16bc0c05f6a5580acce21b7a97a5b5",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn87259",
+   "set": "train",
+   "species": "Osativa",
+   "rn": 87259,
+   "input_batch_sha256": "05fd2f4f527bfd4b7255b3667f77ec685099121af4a2abb728a8feb13e7cf2a4",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn8964",
+   "set": "train",
+   "species": "Athaliana",
+   "rn": 8964,
+   "input_batch_sha256": "5b9cb5c7cab8c7400bb69284f81a301ed90d598feefe7bc6596203d5cac4094f",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "train_rn95926",
+   "set": "train",
+   "species": "Osativa",
+   "rn": 95926,
+   "input_batch_sha256": "8cc18355ba8ee2bd96b2314147c60af47a36f6396337a723d4923773be501025",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "valid_rn1157",
+   "set": "valid",
+   "species": "Athaliana",
+   "rn": 1157,
+   "input_batch_sha256": "32a3ab9ffba78882cfb361909b3024c28e8323a3c012a4f93e9faba38cc2937b",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "valid_rn132152",
+   "set": "valid",
+   "species": "Ppatens",
+   "rn": 132152,
+   "input_batch_sha256": "537d83020d357ad71e90c8f4e99a28f919289b1f8b366bd2e633f1c84fa51556",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "valid_rn173",
+   "set": "valid",
+   "species": "Athaliana",
+   "rn": 173,
+   "input_batch_sha256": "a84de4a513777fa0dae6c5d70b32a1c9034995767344850aa9b8a76293515057",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "valid_rn176151",
+   "set": "valid",
+   "species": "Ptrichocarpa",
+   "rn": 176151,
+   "input_batch_sha256": "dacc16c315e380d2b5b2e8d977ac93a19f1a60a5c90ea809edcb75d6cd546945",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "valid_rn189308",
+   "set": "valid",
+   "species": "Sbicolor",
+   "rn": 189308,
+   "input_batch_sha256": "05282fdc9f9e9be23afdccf4c40722156c051c208ba7e14e87303e7fa0e7efbb",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "valid_rn196058",
+   "set": "valid",
+   "species": "Sbicolor",
+   "rn": 196058,
+   "input_batch_sha256": "3acbabaecd2a4923bd37e1e29725c78b6d5d929c78af25e882c6c8743d9c5fcf",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "valid_rn35583",
+   "set": "valid",
+   "species": "Gmax",
+   "rn": 35583,
+   "input_batch_sha256": "ab3db08fc55d07ac34bba3008f44b366b5a37f5dbdd1859d65d4c136a910f674",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "valid_rn46973",
+   "set": "valid",
+   "species": "Gmax",
+   "rn": 46973,
+   "input_batch_sha256": "7b7457f231e13fe80b4dc29fb4e7bba408063659e5335099e244c7f28e94149b",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "valid_rn4887",
+   "set": "valid",
+   "species": "Athaliana",
+   "rn": 4887,
+   "input_batch_sha256": "46bc155b88733ce73d6693eeb086a79ca4bf57e7bc880b1e30c16bfc1e633eff",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "valid_rn4905",
+   "set": "valid",
+   "species": "Athaliana",
+   "rn": 4905,
+   "input_batch_sha256": "b6812519fab4becaa913f9e8fcee2963d1a749535299d0765e7049bacf3ce3d4",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "valid_rn7106",
+   "set": "valid",
+   "species": "Athaliana",
+   "rn": 7106,
+   "input_batch_sha256": "d9c4c8ae88247456ac1b77893aa87afbbc77babf87b0aa11d1d8e58eecbdb93d",
+   "cds_reference": true
+  },
+  {
+   "locus_id": "valid_rn8304",
+   "set": "valid",
+   "species": "Athaliana",
+   "rn": 8304,
+   "input_batch_sha256": "28760d6fa58612c19e1c7b6bf3e8e2931f5da87f143a47ff9cf838a747103242",
+   "cds_reference": true
+  }
+ ],
+ "counts": {
+  "empty": 12,
+  "pilot": 12,
+  "train": 24,
+  "valid": 12
+ }
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "wp5_author_decisions_v1",
+  "decided_by": "author (Won Yim), interactive session 2026-10-22",
+  "scope": "WP5 pilot evaluation parameters not settled by the frozen text (B1:1000-1001); interpretations, not amendments of frozen panel/denominator/thresholds/roles",
+  "decisions": {
+    "wp5_window_generator": "centred30720-v1",
+    "prediction_scope": "gene_overlap_same_strand",
+    "interval_sidedness": "two_sided",
+    "quantile_method": "linear",
+    "transcript_multiplicity": "fail_closed",
+    "reference_transcript_set": "panel_n_transcripts",
+    "bootstrap_rng": "numpy_default_rng_integers",
+    "resample_sharing": "shared_all_arms"
+  },
+  "still_unresolved": {
+    "c5_specification": "C5 A-ONT2 integration, path ties and candidate-to-transcript policy need a separate specification review (PROTOCOL_M_exploratory_v1.md:20)"
+  }
+}

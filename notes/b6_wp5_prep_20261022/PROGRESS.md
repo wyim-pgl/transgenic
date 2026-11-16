@@ -1,0 +1,753 @@
+# WP5 prep (items 1–2) — 2026-10-22
+
+User instruction (10-22): start WP5 preparation items 1 (input/scoring inventory) and 2 (WP5 evaluator) before the B6 final; no GPU.
+
+- Branch `b6-wp5-prep-20261022` (worktree `/tmp/b6-wp5-prep`, from C2 source 198ce14). Not pushed, not merged. Commits: 1e3727d → d0fae43 → 4e33041 → e058d6e → **87b8f33** (author Won Yim, no trailers).
+- Files: `revision/scripts/b6/wp5_inventory.py`, `revision/scripts/b6/wp5_evaluate.py`, `tests/test_b6_wp5_inventory.py`, `tests/test_b6_wp5_evaluate.py`, `tests/fixtures/wp5/`.
+- Tests: 72 passed (barseq env, py3.9), same 72 in a clean `git archive` copy.
+- Codex review: REJECT ×4, then **APPROVE on 87b8f33** (no findings). Rounds fixed: reference-count bypass; inputs not hash-bound; dir-as-file; frozen md5; status-label trust; provisional verdicts; self-declared hashes/decisions/allocation/bindings (pins now code constants, allocation recomputed from sha-verified panel/roles, property tamper test); authoritative counts derived from pinned GFFCompare .tmap + GTFs (counts files → NON_AUTHORITATIVE); restored/strengthened tests.
+- Frozen rules implemented (B1:1001): GFFCompare v0.12.6 exact intron-chain ('=' + identical chain; monoexonic exact CDS), pooled transcript F1 over the pilot panel (B1:1000, workplan:64), recall denominator = all reference transcripts of panel loci, precision = all predicted, paired locus bootstrap 2,000 replicates seed 20260914 percentile 95 %, G1 lower bound ≥ −1.0 pp, G2 both lower bounds > 0, C5 empty = zero recall. Missing arm → NOT_EVALUABLE; non-authoritative → PROVISIONAL_* verdicts.
+- Manifest `WP5_INPUT_SCORE_MANIFEST.json`: **NOT_READY** — 32 missing, 17 unverified, 9 unresolved, 61 readiness problems. Earlier versions kept as `*.superseded_<sha>.json`.
+- Unresolved (user decision): wp5_window_generator, prediction_scope, transcript_multiplicity, reference_transcript_set, interval_sidedness, quantile_method, bootstrap_rng, resample_sharing, c5_specification.
+
+## Author decisions — 2026-10-22
+
+`WP5_AUTHOR_DECISIONS_20261022.json`: window `centred30720-v1`; precision scope `gene_overlap_same_strand`; interval two-sided 95 % (lower bound = 2.5th percentile), `linear` interpolation; duplicates `fail_closed`; reference count = panel `n_transcripts`; RNG `numpy default_rng` integers; one locus resample shared by all arms/contrasts. C5 specification remains open (separate review). These settle details the frozen text leaves open; they do not amend the frozen panel, denominators, thresholds or roles.
+
+## ID bridge extraction — 2026-10-22
+
+- Commit 5dd0b43 (`wp5_extract_id_bridge.py`/`.sbatch`), Codex APPROVE. Deployed pronghorn `$PREP/source_v28` (read-only). User approved the CPU job.
+- Job **6209305** (cpu-s1-pgl-0, account cpu-s1-pgl-0, cpu-48, 14:36–14:37 PDT, 1m15s, COMPLETED 0:0, MaxRSS 74 MB; `.extern OUT_OF_MEMORY 0:125` ignored per author decision).
+- Receipt `$PREP/wp5_id_bridge_6209305/receipt.json`: DB `/data/gpfs/assoc/pgl/data/Transgenic/training_input/db/b5_full_a40_v1.db` (freeze path `/home/pgl/scratch1/...` absent on pronghorn), 23,534,252,032 B, sha256 **6840c93f… = freeze**; panel 79367154…; 300 rows; duckdb 1.5.5.
+- Output `panel_reference_id_map.tsv` 8,133 B, sha256 **7df6c20f2f49c27dba20788004c742a6a84358a961145830ad25a5be5739da7b**; ids like `Ath000233 → AT1G01210.TAIR10`; no duplicate reference ids.
+- Next: check the `.TAIR10` namespace against the pinned reference GFF3 (md5 0264c349…), 300-gene resolution and n_transcripts; pin only if all pass (writer).
+
+## ID bridge pinned — 2026-10-22
+
+- Commit **edb9bb6**: `PANEL_REFERENCE_ID_MAP_SHA256 = 7df6c20f…`; bridge + receipt registered as pinned inventory artifacts. Namespace: reference GFF3 uses `AT1G01210.TAIR10` for gene ID and mRNA Parent (same as bridge), no normalisation. All 300 resolve with matching coordinates/strand; mRNA counts = panel n_transcripts at all 300 (320 mRNAs). GFF3 md5 0264c349… verified at evaluation time (60 MB, not hashed on login node).
+- Tests 108 passed + 1 skipped (duckdb absent in barseq), also in clean archive copy. Codex **APPROVE** (no findings; caveat predating the commit: evaluation trusts recorded remote observations, so a receipt replaced after inventory collection is not detected without re-collecting).
+- Manifest: NOT_READY — 32 missing, 17 unverified, 1 unresolved (c5_specification), 53 readiness problems.
+- Remaining WP5 dependencies: B6 final (3429921), C2/B6 pilot predictions, A-ONT1/A-CCS23 pilot scoring alignments, WP2c/C5 outputs + C5 specification.
+
+## Next WP5 dependencies — 2026-10-22 (user: decode on ssh gpu; proceed with alignments, WP2c, C5)
+
+- Surveys (read-only): pgl-gpu = 1× RTX 4090 24 GB (not RTX PRO 6000), x86, no scheduler, root disk 97 % (63 GB free), env `transgenic` torch 2.5.1/transformers 4.44.2 (B6 needs 4.57); no WP5 decode entrypoint; C2 step_04099 2.2 GB. Scoring alignment: MVP two-pass reusable with small changes, ~20–25 CPU-h. WP2c: no outputs; no CAGE mapping or admitted-chain producer; C5 not implemented.
+- Author decisions (`WP5_AUTHOR_DECISIONS_20261022b.json`): reuse pass-1 PAFs and full ONT BAMs; pilot-panel denominator; decode on pgl-gpu with all arms on one env; C5 A-ONT2 junctions as edges; C5 emits all complete-ORF paths deduplicated by CDS; ties deterministic (support product, fewer introns, coordinates; keep 32); C5 waits for WP2c; C5 on the pilot panel; sheets approved as drafted with no adapter-5C rows ([review](SHEET_REVIEW_20261022.md)); A-ONT2 duplicate per frozen roles 25–27.
+- Promoted sheets: `ONT_PROTOCOL.b6_v1.tsv` (e21425e1…), `PACBIO_LIBRARY.b6_v1.tsv` (8de4d583…), local data/manifests + pronghorn `$PREP/inputs` (read-only); drafts kept.
+- Writers running (no jobs submitted): alignment `b6-wp5-align-20261022` (/tmp/b6-wp5-align), decode + pgl-gpu env `b6-wp5-decode-20261022` (/tmp/b6-wp5-decode), WP2c gaps + C5 `b6-wp5-c5-20261022` (/tmp/b6-wp5-c5). Each gets a Codex review before any job.
+
+## Branch status — 2026-10-23 (after /ccloop clear checkpoint)
+
+- **Decode** `b6-wp5-decode-20261022` (/tmp/b6-wp5-decode): cc971e1 → 5fffed0 → **1511deb** (Codex APPROVE_WITH_FIXES on 5fffed0, all four fixes applied in 1511deb; quick confirmation still to run). 51 decode tests, 154 with the WP5/grammar suites. pgl-gpu env `transgenic_wp5` (torch 2.14.0+cu126, transformers 4.57.6; lock sha 04d03aba…), read-only source copy `~/wp5/src_1511deb`. Next: copy C2 step_04099 + TAIR10 FASTA to `/home/pgl/scratch1/wyim/wp5_decode`, run the 5-locus smoke, then all 300 loci.
+- **Alignment** `b6-wp5-align-20261022` (/tmp/b6-wp5-align): **896c7a5** (pass 2 on reads kept from the existing pass-1 PAFs; full ONT BAM as a fail-closed cross-check; ~28 CPU-h). Codex review job `task-mvk8f0os-qlwo4p` launched; check it with `/codex:status task-mvk8f0os-qlwo4p`. Not deployed, not submitted.
+- **WP2c + C5** `b6-wp5-c5-20261022` (/tmp/b6-wp5-c5): e13daac (streaming completeness builder, row-for-row identical to the edb9bb6 builder; `--memory-limit/--threads/--temp-dir`), ef9a8fb + 14c27c4 (admitted-chain producer, author rule), 8a59ad4 (CAGE mapping per recipe §1, refuses tool versions other than minimap2 2.28-r1209 / samtools 1.21), dd416c4 (C5 builder; refuses without the completeness DB and an author-approved params file), **2097969** (sbatch, not submitted). 120 tests pass (outrigger-env). Open: **14 C5 parameters** in `data/manifests/C5_PARAMS.b6_v1.template.json` need author approval (flank, intron weight unit, terminus position, ORF convention, …); check the `transgenic-revision` tool versions on pronghorn; Codex review per commit; full-suite base vs new comparison; memory sizes are estimates (read-ends 128G).
+
+## Empty decode → A2 continuation — 2026-10-24/25 (ccloop `transgenic-model-progress-20261024`)
+
+- **Diagnosis** (prereg D1–D5 `WP5_EMPTY_DIAGNOSTIC_PREREG_20261024.md`; later exploratory probes): decode parity holds; B6 4,099 and C2 4,099 sit where B5 seed 123 sat at epoch 2 under the same loss recipe (gene-presence AUC 0.80/0.83, real−shuffled DNA gap CI includes 0); B5 gained conditioning by epochs 4–8. Evidence table: `WP6_CONTINUATION_DECISION_PACKAGE_20261024.md`.
+- **Grammar defect**: frozen A24 grammar rejects transcription-order numbering (31/36 labels). Fix as selectable `txnum-v1` (branch `b6-gsf-grammar-txnum-20261024`, 0020b8c/7ce028b/1f0790f), Codex APPROVE; pgl-gpu `~/wp5/src_1f0790f`, 162 passed (3 env-only), smoke 5/5 ok. Default decode unchanged; adoption for scoring = author decision. Historical impact audit running.
+- **Author decisions 2026-10-25**: A2 Stage 1 (bridge + bitwise replay, B6/C2 to end of epoch 4, cap 200 GPU-h total, Stage 2 separate); write amendment draft, Codex review, then show final.
+- **Amendment draft** `AMENDMENT_DRAFT_WP5_CONTINUATION_20261025.md` (sha 331acdb6): 5 Codex fixes applied; epoch-4 end corrected 8,196 → **8,199** (49,194 micro-batches/rank/epoch, 24 per update, carry-over; epoch ends 2,049/4,099/6,149/8,199). Codex re-review running.
+- **A2 bridge** `b6-a2-resume-bridge-20261025` (/tmp/b6-a2-bridge, from 198ce14): 379eb35 + 07c34aa (PLAN.md, unsubmitted sbatch). Codex adversarial review **REJECT** (interrupted bridge resume skips replay check; early stop at 8,199 can write TRAINING_DONE; RNG files checked by name only) → fixes in progress.
+- **DeltaAI storage**: `/work/nvme/bilv` 400.7G / 500G soft (~99 GB free; bridge check needs 100 GiB; two runs need ~75–85 GB). Author decision needed before submission. `/projects/bilv` 1000G nearly empty.
+- Budget plan (c): one job per arm, inline fail-closed replay at 4,099, B6 first, C2 after B6 replay passes; ≈196 GPU-h.
+- **Grammar impact audit (I002, read-only, code inference not yet executed)**: WP5 (`wp5_decode.py:995`, default frozen) and MVP (`mvp_decode.py:130-134`) decoders pair the frozen start-order grammar with `canonicalize_v3(gsf) == gsf` (first-use numbering, `gsf_contract.py:244`), so genes whose two numberings differ cannot yield a valid prediction (`invalid_gff`). Scoring ignores names. Not the cause of the 300/300 empty result. No B5 seed 123 or MVP decode results found; a future A24 constrained B5 decode would hit the same defect unless txnum-v1 is adopted (author decision).
+- **Grammar impact, executed check (2026-10-25)**: `scratchpad/diag/frozen_canon_check.py` on the 36 diag corpus labels: renaming each gene block to the only numbering the frozen grammar admits (per type, sequential in feature-list order) keeps it valid under per-block `validate_gsf` (36/36), but then `canonicalize_v3(g) == g` holds for only 5/36 windows; 57/111 gene blocks need renaming and **0/57** of those pass the canonical check. So under the frozen decode path the correct annotation of 31/36 windows (57/111 genes) cannot be emitted as a valid prediction. Inference from code is confirmed on real labels.
+- **Delegated decisions (author: "codex에게 물어보고 결정해", 2026-10-25; Codex task-mvob0ivy-tnyki9)**:
+  (1) Storage: keep new bridged runs on NVMe (pilots' setup); free space by moving verified inactive diagnostic/bench/failed
+  dirs to `/projects/bilv` (copy + hash verify + remove source, relocation manifest, no symlinks), excluding repo_dev,
+  repo_seeds, runs/seed123, pinned inputs, active source/image/cache and both pilot run trees
+  (`runs/b6_compile_history_validation/3425703/resumed`, `runs/c2_compile_history_validation/3370048/resumed`); target
+  ≈ 200 GiB free after staging; keep the ≥ 100 GiB launch gate. Size inventory: Delta CPU job 23201971.
+  (2) txnum-v1 adopted as primary for all applicable scored neural decodes incl. B5, frozen generated separately and
+  reported alongside → amendment rule 3.5 (sha e5fa99d5…); spec/package updated (683340b3…, 7d32f612…).
+- Spec review (Codex task-mvnyby05-3f0kyu): APPROVE_WITH_FIXES, 3 fixes applied (empty-control failures conservative,
+  token-aware template signature + dominant share reported, unrounded thresholds). Pooled endpoint can pass on training
+  tiles alone — cohort split always reported.
+- Bridge re-review of 49d9558 stalled 5.5 h (review-mvo036dr) → cancelled, relaunched review-mvobtgpw-uoj5y7.
+
+### 2026-10-25 — Bridge review-2 fixes (a8ab490, plan 05f1d1b); review 3 launched
+- HIGH fixed: stage-stop decision written into the checkpoint's own meta.json (`stage_stop`) before publish; STAGE_STOP.json
+  written atomically after; resume derives the decision from checkpoint metadata (recovers a missing/stale record, no update);
+  rerun with the reached STOP exits 0; resume from an exhausted stopper (bad_epochs >= patience) refused on all ranks
+  (behaviour change: resuming an already early-stopped run is now refused).
+- MEDIUM fixed: every resume at/after 4,099 of a bridged run recomputes the full step_04099 comparison on rank 0 (all tensors,
+  reproducible meta, compiled-graph history), ~30 s; any failure stops all ranks.
+- Tests: fail-first 12 failures on 49d9558; bridge suite 51 passed (62 subtests) on a8ab490; neighbours 105 passed/1 skipped;
+  full suite FAILED/ERROR set (358) identical to 198ce14. 4-rank behaviour not yet exercised (first GPU job).
+- Codex adversarial review round 3 launched detached (base 198ce14, branch scope). Move job 23202166 still running.
+- Codex review 3 (review-mvoewxng-76pwt8): REJECT, one [medium]: a USR1/TERM pending at the epoch-ending stop update 8199
+  saves latest_state without stage metadata and returns preempted before eval/epoch_04 publish; continuation with the same
+  STOP is then rejected (train_HyenaTransgenic_B6.py:755-765, :492). Sent to the bridge agent (persist awaiting-epoch-
+  finalization state; recover without an optimizer update; one-rank-signal regression; also check the 4,099 boundary).
+
+### 2026-10-25 — A2 probe corpus-tile decode wrapper (branch a2-probe-tile-decode-20261025, 82f06e5, base 1f0790f)
+- `revision/scripts/b6/a2_probe_tile_decode.py`: tiles → `wp5_decode.Window`, decode via unchanged `D.run_windows`
+  (wp5_decode.py sha 37579dd3 pinned by test); writes tile_results.jsonl / tile_summary.json with status, raw/decoded/
+  normalized GSF, provenance. Own `checkpoint_record` (wp5_decode.verify_checkpoint only accepts the pilot step 4,099);
+  accepts recipe pilot e4e7d123 or full fedc402a; arms c2 / b6_denovo only.
+- Tests: 34 new fail (wrapper absent) → 34 pass; equality vs run_windows on a pilot locus (16 arm×grammar cases, stubbed
+  generation as in existing tests); decode+grammar suites 193 passed/1 skipped; full-suite FAILED/ERROR set identical to 1f0790f.
+- Codex adversarial review review-mvofnko1-2gkh76 launched.
+- Codex review (review-mvofnko1-2gkh76): REJECT. [high] checkpoint step/recipe not validated (missing step, step 1, pilot
+  recipe claiming 6149 accepted) → explicit modes a2 (6149/8199 + full recipe + bridge meta) / pilot_baseline (production
+  constraints). [medium] empty controls optional → require 36 gene + 12 empty. Sent back to the wrapper agent.
+- Wrapper d4fe016 fixes both findings: `--checkpoint-mode a2|pilot_baseline` (pilot_baseline = unchanged verify_checkpoint;
+  a2 = epoch_03@6149 / epoch_04@8199 with pinned bridge meta, BRIDGE_FROM_PILOT/BRIDGE_REPLAY checks); both row files
+  required, exact 24/12/12 layout. 77 tests pass; decode+grammar 236 passed/1 skipped; full-suite set unchanged.
+- Blocker found: A2 epoch metas lack alphas/tied_aliases required by unchanged wp5_decode.load_model. ccloop round 5
+  (Codex): option 3 — bridge publishes companions step_06149/step_08199 from the exact epoch snapshots (byte-identical
+  weights, full step meta, bound to the epoch); wrapper verifies the pair and decodes the companion. Sent to both agents.
+- Arithmetic correction: pending micro-batches at 6,149 = 6 (3×49,194 − 6,149×24), not 18 as bridge PLAN.md:53 states;
+  8,199 = 0. Wrapper had pinned 18; both agents told to fix.
+
+### 2026-10-26 — DeltaAI nvme archive move done (Delta CPU job 23202166, COMPLETED, rc=0)
+- All 11 inactive run dirs MOVED to `/projects/bilv/wcyim/nvme_archive_20261025/runs` after per-file sha256 manifest +
+  file/dir count match (c2_resume_determinism 52,077 files; c2_compile_history_proof 100; c2_first_forward 48,102;
+  b6_smoke_233574a_B6 19; c2_recompile_diag 40,111; b6_gpu_mem_real 20,631; b6_gpu_mem_diag 17,993; b6_oom_isolate
+  11,820; b6_smoke_826e68e_B6 10; two failed pilot dirs 9 each). Manifests + RELOCATION.tsv under
+  `/projects/bilv/wcyim/nvme_archive_20261025/manifests`.
+- /projects/bilv 72G used / 1000G. /work/nvme/bilv now 329.6G used of 500G quota (≈170 GB free) — above the 100 GiB
+  preflight gate and the ≈75–85 GB (+ ~9 GB companions) the two A2 runs need.
+
+### 2026-10-26 — Bridge round-3 fix (642cebb) + epoch-step companions (350b64e; PLAN → ee275a3)
+- 642cebb: a latest_state saved at the epoch-ending stop update records an owed epoch end; resume runs only eval / stop
+  rule / epoch_NN / STAGE_STOP (no optimizer update, no micro-batch; draw log unchanged). Replay at 4,099 runs before the
+  preemption save. Residual cost risk: USR1 during the ~32-min epoch-end eval → up to 199 updates recomputed next link.
+- 350b64e: `--epoch-step-companions 6149,8199` publishes step_<G> from the epoch snapshot (byte-identical weights and
+  identity.json; own alphas/aliases/lr/pending — 6 at 6,149, 0 at 8,199; bound by hashes; .tmp recovery). PLAN.md
+  pending corrected to 6. Storage ≈ 42 GB/arm (84–94 GB both) vs ≈170 GB free after the move.
+- Tests: fail-first 3 (r3) + 8 (companions); 15/15 rejection cases; publication on vs off byte-identical training state;
+  bridge file 64 passed (88 subtests); neighbours 105/1 skipped; full-suite FAILED/ERROR set = 198ce14.
+- Codex adversarial review round 4 launched (review-mvokp9sr-kw8ys2).
+- Codex round 4 (review-mvokp9sr-kw8ys2): REJECT, one [high]: main() parses --epoch-step-companions but never passes it
+  into B6TrainSpec (train_HyenaTransgenic_B6.py:1132-1134), so the staged command would publish no companions. Sent back
+  with a request for main()-level wiring tests of every bridge flag and of the staged launch argument list.
+- Wrapper 6cc60fb: a2 mode verifies epoch + step_<G> companion (from bridge 350b64e) torch-free and decodes the companion
+  with unchanged load_model; pairing recorded in RUN_RECEIPT / tile_results / tile_summary; pending 6 / 0. 113 tests pass;
+  decode+grammar 272 passed/1 skipped; full-suite set = 1f0790f. Codex review round 2 launched (review-mvol1fl0-qvwb2d).
+- Codex wrapper round 2 (review-mvol1fl0-qvwb2d): REJECT, [medium]: a2 mode checks only BRIDGE_REPLAY `equal`, so a copied
+  replay from another run or equal=true with mismatches is accepted; replay digest not kept. Round-1 fixes and companion
+  binding accepted. Sent back (bind step 4099, candidate, pilot reference, weight hashes, tensors_equal, empty mismatches).
+- Wrapper ea745ab: replay pass bound to this run (step 4099, candidate step_04099 hash, bridge-recorded reference + hash,
+  tensors_equal, empty mismatches); replay/bridge-record sha256 in provenance; candidate path matched by last two
+  components (host-independent), bound by weight hash. Fail-first 22 (14 DID NOT RAISE); 128 pass; decode+grammar
+  287/1 skipped; full-suite set = 1f0790f. Codex round 3 launched (review-mvolfqkm-v3i52w).
+- Codex wrapper round 3 (review-mvolfqkm-v3i52w): **APPROVE** (no material findings; suffix path match safe via hash
+  bindings). Approved wrapper = a2-probe-tile-decode-20261025 @ ea745ab. Before use: confirm the final approved bridge
+  commit keeps the companion/replay/meta formats pinned from 350b64e (diff those writers), else re-review.
+- Bridge ad93664 (PLAN → ff6a551, snapshot repo_b6_a2_ad93664): main() passes --epoch-step-companions into B6TrainSpec;
+  main()-level tests for all four bridge flags + bash-evaluated staged TRAIN arrays (bridge B6/C2, continue, 4,099 stop).
+  Fail-first 4; bridge file 67 passed (90 subtests); neighbours 105/1; full-suite set = 198ce14. Codex round 5 launched
+  (review-mvone2f4-ujvv2b).
+- Format check: 350b64e→ad93664 changes only one line in main() (companion wiring) + tests/PLAN; companion/replay/meta writers unchanged, so the approved wrapper ea745ab stays valid for ad93664.
+- Codex bridge round 5 (review-mvone2f4-ujvv2b): REJECT, [high]: step_<G>.tmp is created before epoch_NN is published;
+  an interruption during the copy or before the epoch rename leaves a temporary that MODE=continue validates and aborts on
+  every retry (train_HyenaTransgenic_B6.py:208-210). CLI wiring fix accepted. Sent back: set aside (rename, never delete)
+  uncommitted temporaries when the source epoch is unpublished; tests for both interruption points; audit other .tmp paths.
+- Bridge b90a137 (PLAN → d162868, snapshot repo_b6_a2_b90a137): unpublished-source step_<G>.tmp moved aside to
+  .tmp.uncommitted_<ts>[_n] (never deleted), run continues from last committed checkpoint; BRIDGE_FROM_PILOT/BRIDGE_REPLAY
+  written via .tmp + atomic replace. Fail-first 3; bridge file 71 passed (90 subtests); neighbours 105/1; full-suite set =
+  198ce14. Codex round 6 launched (review-mvoq0duq-6d12w5).
+- Codex bridge round 6 (review-mvoq0duq-6d12w5): REJECT, [high]: a crash between bridge-record publication and the first
+  resumable checkpoint (incl. during the 4,099 replay) leaves neither --resume auto nor a --bridge-from-pilot retry usable
+  (train:583-589, 471-474, 146-150). Companion recovery accepted. Sent back: re-enterable bridge (same pilot/config hashes,
+  previous attempt moved aside, replay re-required; recorded replay mismatch still refuses → author).
+- Bridge 0443677 (PLAN → 66dd537, snapshot repo_b6_a2_0443677): re-enterable --bridge-from-pilot when only first-link
+  leftovers exist; exact match of pilot source/config, full config, identity, replay step; equal:false verdict refuses;
+  prior attempt moved to bridge_attempt_<ts>[_n]/; replay re-required; launch MODE=bridge accepts such a dir.
+  Fail-first 7; bridge file 77 passed (93 subtests); wiring 3; neighbours 105/1; full-suite set = 198ce14.
+  Codex round 7 launched (review-mvossbt7-yakqb1).
+- Codex bridge round 7 (review-mvossbt7-yakqb1): REJECT. [high] epoch_02.tmp left by an interruption in save_epoch at
+  4,099 (before the 4,200 periodic save) blocks both re-entry and resume; [medium] archival moves BRIDGE_FROM_PILOT.json
+  first, so an interrupted archival strands the run; [medium] pre-gate resume ignores and overwrites a complete
+  equal:false replay verdict (b6_runtime.py:605-606). Sent back with a request to reconsider an initial committed
+  full-identity latest_state at 4,000 (all later crash windows → ordinary resume) and to make a failed verdict terminal.
+
+### 2026-10-26 — ccloop milestone round 6 (Codex): REVISE_BEFORE_SUBMISSION (preparation progress only)
+- Blocking: failed replay verdict must be terminal/preserved; stranding windows need auto-recovery or a reviewed
+  cold-restart procedure; retries share the cumulative 200 GPU-h (a retry gets --time = remaining allowance / 4 GPUs).
+- Probe cohort gap found: the 48-window endpoint includes pilot ranks 13–24, but wp5_decode --loci 24 only accepts the
+  4,099 checkpoint → wrapper extended to decode pilot ranks 1–24 (unchanged wp5_decode window construction) and to compute
+  endpoint (i)–(iii) per spec. Also run pilot_baseline (4,099) under txnum-v1 for a comparable baseline.
+- Wrapper 319b8a5: pilot-panel windows 1–24 via unchanged wp5_decode.load_windows (frozen panel/TAIR10 pins, [:24]);
+  panel_rank 13–24 = endpoint "pilot", 1–12 = "pilot_reported"; tile_summary computes endpoint (i)–(iii) unrounded with
+  per-criterion pass (null if cohort incomplete). Fail-first 15; 141 pass; decode+grammar 300/1 skipped; full-suite set =
+  1f0790f. Codex review launched (review-mvotlybb-tsmqa7, base ea745ab).
+- Codex review-mvotlybb-tsmqa7 on 319b8a5: REJECT [medium]: endpoint completeness checks totals only (36 train/12 valid/0 pilot passes; substituted ranks 1–12 accepted). Sent back: gate passes on exact verified composition incl. pilot ranks 13–24.
+- Wrapper a103abe: cohort_problems() exact composition gate; endpoint decided only on verified exact cohort; complete_probe_set from same verdict. 149 pass; decode+grammar 308/1; full-suite set = 1f0790f. Codex re-review launched (review-mvotyixb-qf9zbl).
+- Codex review-mvotyixb-qf9zbl on a103abe: **APPROVE** (no material findings). Approved probe wrapper = a2-probe-tile-decode-20261025 @ a103abe (tiles + pilot ranks 1–24 + endpoint).
+- Bridge a4b37ca (PLAN → ab3182b, snapshot repo_b6_a2_a4b37ca): redesign — re-entry removed; bridge commits a
+  full-identity latest_state at 4,000 bound to the record right after writing it, so later crashes = ordinary resume
+  (replay still owed); pre-commit restart only for empty dir / partial record / identical attempt without verdict (moved
+  to bridge_attempt_<ts>/, record last); complete equal:false verdict terminal, never overwritten. Fail-first 7/10;
+  bridge file 81 passed (93 subtests); neighbours 105/1; full-suite set = 198ce14; compiled CPU e2e still byte-identical.
+  Codex round 8 launched (review-mvovnyr2-ocf05s).
+- Codex bridge round 8 (review-mvovnyr2-ocf05s): **APPROVE** (no material findings). Approved bridge = a4b37ca
+  (b6-a2-resume-bridge-20261025; PLAN at ab3182b). Format writers (BRIDGE_FROM_PILOT, BRIDGE_REPLAY, epoch/companion
+  meta) unchanged since 350b64e → approved probe wrapper a103abe stays compatible.
+- Staging of repo_b6_a2_a4b37ca + pre-submission checks delegated (no submission by the agent).
+
+### 2026-10-26 — A2 Stage 1: staging done, B6 submitted
+- Staging (record STAGING_A2_a4b37ca_20261026.md): repo_b6_a2_a4b37ca (984 files, no links, read-only, sha256 -c OK,
+  HFmodels = 198ce14), ops sbatch 86356dac read-only; check job 3459675 (ghx4-interactive, 59 s, ≈0.016 GPU-h): SIF,
+  both pilot trees (4000 / 4099, hashes), compile caches OK; storage preflight rc 0 (169.9 GiB free); obs mmap check
+  455 shards built 0; test-only expected start 2026-10-31T01:36.
+- **B6 submitted: DeltaAI job 3459748** (ghx4, 4 GPU, --time 25:00:00 ≤ 100 GPU-h; MODE=bridge STOP=8199,
+  RUN_DIR runs/b6_a2_bridge/B6; log $W/b6_prep_20260925/logs/b6-a2-bridge-3459748.out). C2 only after B6's
+  BRIDGE_REPLAY.json equal:true. GPU-h ledger: 0.016 used (check job) of 200.
+- Follow-up risk: after both arms finish ≈88–98 GB will remain (< 100 GiB preflight) → any later continue link needs
+  more archiving first (candidates kept earlier: b6_wp5_pilot_C2_recovery_20261011 5.6G, mvp_est8 4.6G).
+
+### 2026-10-26 — nvme headroom guard + second archive round (Delta cpu-interactive 23227344/23227595/23227649)
+- Round 2 move: 71 inactive bench/probe/log entries → `/projects/bilv/wcyim/nvme_archive_20261026/` (sha256 src=dst, 0 sources left, RELOCATION.tsv). Gain ≈0 (all tiny); nvme still 330.1G/500G.
+- Guard `ops/storage_guard_20261026/storage_headroom_guard.sh` (sha c50a3210…, read-only; 14/14 tests, fail-first stub 1/14): projected free = soft − used − Σ max(0, 51 GiB − run size) over A2 arms; gate 100 GiB. Now: FAIL, projected 67.9 GiB, shortfall 32.1 GiB.
+- Within the delegated policy nothing large remains; only protected trees close the gap. Proposed: after both arms' replay passes at 4,099, move the two pilot trees (≈64 GiB, no longer read by the running arms) to /projects with the same verified move; pilot_baseline probe reads the archive copy.
+- Pilot trees sized (Delta 23228019): per arm at400 5.34, continuous ~5.4, resumed/epoch_01 13.96, resumed/latest_state 5.34, step_04099 2.05 GiB. Bridge code re-reads pilot `resumed/step_04099` on every resume ≥ 4,099 → it must stay at its path.
+- Author: "좋은 거 같아" (archive pilot material after both replays pass). ccloop round 7 (Codex): full move recommended — after BOTH replays equal:true + own committed latest_state > 4,099, move at400/, continuous/, resumed/latest_state/, resumed/epoch_01/ (+best link recreated in archive) per arm with verified copy; keep step_04099, draw_log, top-level records; cold restart needing pilot latest_state must first restore it from the archive. Gain ≈60 GiB → projected ≈128 GiB. Rerun guard; retry/Stage-2 links only on PASS.
+- Web check (NCSA DeltaAI docs, data-mgmt page, 2026-10-26): /work/nvme default "1000 GB. Up to 1-100 TB by allocation request for DeltaAI projects; submit a support request" — bilv has 500G soft/550G hard. /work/hdd 1000G (868.7G used), /projects 1000G here (71G used), node /tmp 3.9 TB purged after each job, no purge on /work, no snapshots on /projects or /work. Draft ticket: `NCSA_NVME_QUOTA_REQUEST_DRAFT_20261026.txt` (not sent; author sends via NCSA Help Portal).
+- **nvme quota raised to 1000G soft / 1.074T hard** (author, 2026-10-26; NCSA request). Verified: `quota` 330.1G / 1000G; bridge `storage_preflight.py runs` rc 0, quota_remaining 719,264,636,928 B (669.9 GiB); guard PASS, projected 567.9 GiB with both arms not started (51 GiB each). Note `/projects/bilv` now shows 500G soft (71.27G used).
+- Pilot-tree archive move is therefore NOT needed and is shelved (not run). Script `scratchpad/pilot_archive/pilot_archive_move.sbatch` revised after Codex round-8 REJECT (7 findings: path containment, archive best via ln -sT, epoch_01+best handled together, gate bound to both runs' committed latest_state + replay/reference/sha, checked receipts, source read-only + global lock, tests); 23/23 local tests, mutations caught (no gate 8 fail, C2 ungated 4, no physical check 1, unchecked receipt 1, no committed-state check 1; ln without -T masked by the pre-existing-best check). Not re-reviewed; needs Codex APPROVE before any use.
+
+### 2026-10-27 — B6 replay PASSED; C2 submitted
+- B6 job 3459748 started 2026-10-27T05:09:50 on gh107. `runs/b6_a2_bridge/B6/BRIDGE_REPLAY.json`: equal true, tensors_equal true, mismatches [], 18 compile-history entries, model sha 3d241945… = pilot step_04099 reference. Seen at elapsed ≤ 1:15:20 → B6 validation ≤ 5.0 GPU-h of the 12 GPU-h validation sub-cap.
+- Pre-submit: runs/b6_a2_bridge/C2 absent; guard PASS (projected 567.9 GiB); sbatch sha 86356dac… unchanged.
+- **C2 submitted: DeltaAI job 3469437** (PENDING, 1-01:00:00). Waiter br4x6gle6 (30 min) for C2 BRIDGE_REPLAY or job failure. GPU-h ceiling now: B6 ≤ 100 + C2 ≤ 100 + 0.016 (cap 200).
+- Home cleanup (author request 2026-10-27): 91 agent-made Transgenic entries from pronghorn `~` (2026-09-08 onward; sbatch/py/sha256/tar.gz/bundles, ont_f4_* dirs; 295 MB) and 3 DeltaAI `~` scripts (digest_check.py, jkeys.py, cfg_dump.py) moved to pronghorn `/data/gpfs/home/wyim/scratch/data/Transgenic/home_leftovers_20261027/` (DeltaAI ones under `deltaai_home/`). `MANIFEST.tsv` there (184 rows: original path, new path, type, bytes, sha256); all hashes verified at the new paths, nothing left at the old ones. Left in place: texmf, tmp, test/, javac args, promoter_glmm log, extract_panelC_categories.py, per_chr_repeat_cds.py (not Transgenic), DeltaAI scratch link + tmp_validate (pre-existing). Notes that cite `~/<file>` on pronghorn now resolve via that manifest.
+
+### 2026-10-27 19:10 CDT — claim audit (author: "추측 없이 모든 것에 근거")
+- Verified: B6 3459748 RUNNING, Timelimit 1-01:00:00, AllocTRES gres/gpu=4, elapsed 14:00:49 → 56.05 GPU-h. epoch_02/eval.json eval_loss 0.6843 (4,099); epoch_03/eval.json 0.6551 (6,149, 17:42:11); pilot 3425703/resumed/epoch_01/eval.json 0.7994 (2,049). Pilot and bridge run_config share cache_manifest_sha256 11b4c757… and all 9 interval_manifest_sha256 → within-B6 trend on the same bound inputs.
+- Rate measured: latest_state 6,200 at 17:58 → 6,400 at 19:01:25 = 189.5 updates/h. Projection (assumes this rate holds; epoch-end eval+save ≈25 min derived, not measured): 8,199 ≈ 04:56 CDT 10-28 vs limit 06:09:50.
+- RETRACTED: "B6 epoch 3 is near B5 epoch 4 (0.653)". B5 differs in corpus/mask and features (decision package caveat); eval_loss across B5 and B6 is not on a shown-identical validation set. No cross-run loss comparison.
+- Correction: C2 3469437 Slurm estimated start moved 10-28 18:47 → 21:44:59 (scontrol). Estimates are not guarantees.
+- Unchanged status: empty-output cause = hypothesis (weighting 1/7 vs ~1/W + delayed learning), "consistent with", not tested. Full-suite FAILED/ERROR base-vs-new diff for txnum commits 0020b8c/7ce028b/1f0790f vs their base: no record found; later commits were compared against 1f0790f only.
+
+### 2026-10-28 16:41 CDT — B6 A2 Stage 1 reached 8,199
+- sacct 3459748: COMPLETED 0:0, 2026-10-27T05:09:50 → 2026-10-28T04:56:07, elapsed 23:46:17, gres/gpu=4 → 95.09 GPU-h. Log: "trainer exit 0", "stage stop verified".
+- STAGE_STOP.json: checkpoint epoch_04, global_step 8199, reason stop_at_global_step, stop_rule_triggered false. No TRAINING_DONE.
+- epoch_04/eval.json eval_loss 0.6408 (evidence 0.6383), is_best; best -> epoch_04. Within-B6: 0.7994 (2,049) → 0.6843 → 0.6551 → 0.6408.
+- Present: epoch_02/03/04, step_04099/06149/08199 (step_08199 has PRUNE_EXEMPT). latest_state absent by design: train_HyenaTransgenic_B6.py:790 removes it after finish_epoch; epoch_04 holds accelerate_state.
+- Ledger: 95.09 + 0.016 = 95.11 used of 200; C2 Slurm limit 25 h x 4 = 100 → worst case 195.11.
+- C2 3469437 PENDING (Priority), Slurm estimate now 2026-10-29T17:52:51.
+
+### 2026-10-28 15:30 CDT — txnum-v1 full-suite base vs new (closes the open check)
+- Base 93c2307 (parent of 0020b8c) vs 1f0790f; fresh detached worktrees scratchpad/txsuite/wt_{93c2307,1f0790f}; command
+  scratchpad/suite.sh (CPU, venv pytest 9.1.1, `-p no:cacheprovider --continue-on-collection-errors -rfE tests revision/scripts/tests`),
+  both run concurrently 14:46:52–15:25:33.
+- 93c2307: 153 failed, 1606 passed, 8 skipped, 997 errors. 1f0790f: 152 failed, 1703 passed, 8 skipped, 991 errors.
+  FAILED/ERROR node ids: 1149 vs 1142; 19 ids differ (12 test_track_c_recovery + 1 test_mvp_finalize base-only;
+  6 test_mvp_decoder_runtime new-only) and 13 ids flip FAILED<->ERROR. None in test_gsf_grammar_txnum / test_b6_wp5_decode.
+  Changed files: wp5_decode.py, wp5_decode_pglgpu.sh, constrained_decoding_txnum.py, gsf_grammar_txnum.py, gsf_txnum_normalize.py, 2 tests, 1 fixture.
+- Sequential rerun of those 32 ids alone on each commit: both 4 failed / 28 passed, identical sets and messages
+  (test_mvp_finalize one_rank_arbitrary_inventory[infinite,throwing], real_two_rank_gloo[1,3]). The other 28 differences
+  did not reproduce. Verdict: no FAILED/ERROR set change attributable to the txnum commits. Cause of the 28 non-reproducing
+  failures in the concurrent run not investigated.
+
+### 2026-10-28 15:40 PDT — A2 Stage 1 B6 probes (pgl-gpu; spec A2_PROBE_SPEC_20261025; exploratory, non-scoring)
+- Copies (DeltaAI → pronghorn → pgl-gpu stream, no staging): `/home/pgl/scratch1/wyim/wp5_decode/a2/B6/` {epoch_03, epoch_04, step_06149, step_08199, step_04099, BRIDGE_FROM_PILOT.json, BRIDGE_REPLAY.json} (wrapper a2 mode needs the run's bridge records + step_04099). HASHES.tsv (sha 0d81895e…), read-only. Weights: epoch_03 = step_06149 = 4ce63d32… = step_06149 meta model_sha256; epoch_04 = step_08199 = ee65ee06… = step_08199 meta; step_04099 3d241945… = BRIDGE_REPLAY model_sha256. 19 small files byte-identical to DeltaAI (sha diff).
+- Probability probe: frozen probe_b6ck.py 2b77b2c9 (~/wp5/diag_20261024), rows e6841e76…/d89bb1f4…, same arguments as the 10-24 b6trend run; out `a2/probe_B6_20261028/` (diag.jsonl 4ddddea6…, 72 records). Unrounded stats `a2/analyze_unrounded.py` (d2768c94…; reproduces the frozen analyze_probe values on the 10-24 B6/C2 step_04099 data) → stats_unrounded.json c63679d7….
+  | ckpt | gap mean | 95 % CI | gap>0 | p_empty gene med | p_empty empty med | AUC | CI lb>0 | AUC≥0.90 | progress rule |
+  | epoch_03 (6,149) | 0.013998 | (0.005594, 0.022596) | 19/24 | 0.671 | 0.883 | 0.854167 | true | false | **false** |
+  | epoch_04 (8,199) | 0.019352 | (0.007184, 0.031232) | 18/24 | 0.757 | 0.939 | 0.868056 | true | false | **false** |
+  (pilot step_04099, 10-24 run, same script: 0.003910 (−0.001200, 0.008821), AUC 0.795139.)
+- Decode endpoint: wrapper a103abe deployed read-only `~/wp5/src_a103abe` (wrapper eeb3780c…, wp5_decode 37579dd3… = git). Runner `a2/run_a2_decode_B6.sh` (2cc21d22…), out `a2/decode_B6_20261028/` (read-only), all rc 0, cohort verified_complete, problems [].
+  | run | (i) non-empty valid /48 (train/valid/pilot) | (ii) signatures (dominant share) | (iii) control positives /12 | all |
+  | epoch_03 txnum-v1 | 10 (3/5/2) fail | 2 (0.9) pass | 0 pass | fail |
+  | epoch_04 txnum-v1 | 1 (0/1/0) fail; 2 invalid_gff (valid) | 1 fail | 0 pass | fail |
+  | pilot 4,099 txnum-v1 | 0 fail | 0 fail | 0 pass | fail |
+  | epoch_03 frozen | 10 (3/5/2) fail | 2 (0.9) pass | 0 pass | fail |
+  | epoch_04 frozen | 2 (0/2/0) fail; 1 invalid_gff + 1 grammar_dead_end | 2 (0.5) pass | 0 pass | fail |
+  pilot_reported (ranks 1–12) non-empty valid: epoch_03 1, others 0. Dominant epoch_03 signature: single-transcript 5'UTR–CDS1–3'UTR template.
+  Wall times (/usr/bin/time): e04 txnum 9:05, e03 txnum 7:01, pilot 6:34, e04 frozen 11:31, e03 frozen 5:47.
+- txnum-v1 results are pending the txnum full-suite base-vs-new comparison (separate task).
+- Not interpreted here; Stage 2 is the author's decision.
+
+### 2026-10-28 — B6 A2 decode accuracy vs reference (exploratory, not in the spec endpoint)
+- Base-level CDS overlap of each non-empty gene-tile decode vs diag_rows.jsonl `gff` (pgl-gpu decode_B6_20261028/*/tile_results.jsonl; coordinates within the 30,720-nt tile; strand ignored for overlap).
+- epoch_03 (txnum-v1 = frozen): 8 corpus non-empty (3 train, 5 valid); 6/8 overlap 0 bp; best precision 0.145 (train 192108), valid best 0.056. Decodes are one minus-strand single-CDS template at round coordinates (2000/10000/20000…), not at reference genes.
+- epoch_04: valid 46973 (valid decode) prec 0.165 / rec 0.104 (txnum), 0.240/0.191 (frozen); valid 132152 and 176151 are invalid decodes with prec 0.166–0.270, rec 0.245–0.339. Chance precision for random placement ≈ ref CDS bp / 30,720 = 0.130 / 0.142 / 0.146 for these tiles. n=3, no test → no claim of above-chance localisation. Valid tiles have strict_holdout False. Pilot windows not compared (no reference in this file).
+
+### 2026-10-28 18:40 CDT — B6 continuation 48 h submitted (author approval: "B6 계속 훈련 돌려 이번엔 48시간")
+- GPU budget approved by the author: 48 h x 4 GPU = 192 GPU-h (separate from the Stage-1 200 GPU-h cap).
+- New ops dir (read-only) /work/nvme/bilv/wcyim/transgenic/ops/b6_a2_continue_a4b37ca_20261028: b6_continue_link.sbatch 8a1d337c… (derived from 86356dac…: STOP 16398 = end of epoch 8, companions 6149,8199,10248,12298,14348,16398, --time 2-00:00:00, payload check for epoch_08), test_continue_sbatch.sh ffdf484c… (5/9 fail on original, 9/9 pass on new, also on DeltaAI). Codex APPROVE (no findings; epoch ends 10248/12298/14348/16398 confirmed from trainer loop; resume after stage stop continues). Caveat checked: epoch_04 stopper bad_epochs 0 / patience 3 (not exhausted).
+- ghx4 MaxTime 2-00:00:00. Guard PASS projected 567.878 GiB. Submitted DeltaAI job 3480041 (MODE=continue, RUN_DIR runs/b6_a2_bridge/B6, CACHE_TAG b6_history_v1). Projection (not measured): ~45 h to 16,398 at 189.5 upd/h + 4 evals + startup.
+
+### 2026-10-28 — Codex round 9 + per-tile audit on existing B6 checkpoints (exploratory, non-scoring)
+- ccloop round 9 (reviews/0009-…codex.decision.json): partial DNA dependence established on train tiles; localisation, generalisation and a 3→4 improvement not established; weighting vs delayed learning vs search not discriminated. Corrections accepted: 3→4 gap/AUC increase not paired-tested (gap>0 19→18); ref-CDS/30,720 is an expectation, not a test; overlap analysis was conditional on non-empty outputs. Journal entry_008.
+- Audit pgl-gpu a2/audit_B6_20261028/ (AUDIT_SUMMARY.md 55a5bf5b…, analysis.json 7e027a65…, e_overlap.json c8993886…; scripts in SCRIPT.sha256). Decoder ranking = Σlogp/L (length_penalty 1.0, early_stopping False; sequences_scores = teacher-forced within 4.4e-6); production beam-2 e04 txnum outputs reproduced 10/10.
+  - (a) txnum e03→e04: non-empty-valid→empty 8, →invalid_gff 2, stayed valid 1 (rn46973), no gains; controls empty at every checkpoint.
+  - (b) first-decision grammar-renormalised p = raw p; every empty outcome had <empty> rank 1–2; every <empty> rank ≥3 decoded non-empty. Medians: non-empty ≈0.105, empty ≈0.67–0.69, controls 0.883/0.939.
+  - (c) p(<empty>) rose on 9/10 tiles that lost output; under e04 the empty sequence outranks the e03 output on all 8 that became empty. 4 e03 non-empty decodes arose because <empty> was pruned at step 1 although the empty sequence scored higher. One search limitation (rn189308 e04: valid candidate −0.636 > empty −0.661).
+  - (d) e04 beam 4 recovered 0/10; greedy 3/10; rn132152/176151 invalid under every setting.
+  - (e) <empty> banned at e04: 30/48 txnum-valid, 25 signatures, top template 24/48; real vs shuffled train tiles: identical 0/24, same signature 9/24, CDS Jaccard median 0; precision real median 0.120 vs shuffled 0.0 vs chance 0.085; real>shuffled 11, < 6, ties 7, sign test p=0.33. Localisation not established.
+  - (f) b5_gsf_loss per sample: gene tiles first-decision weight share 0.002–0.003, contribution 0.004–0.009 of ≈0.66; empty controls weight 1/7, loss 0.018→0.009. Ratio penalty inactive. Aggregate pressure needs sampling proportions (not measured).
+  - Disclosed defect: e_forced CDS fields in analysis.json parsed raw tokens (wrong); e_overlap.json supersedes.
+
+### 2026-10-28 — probe pipeline ready for epochs 5–8 (wrapper 9ea32c6, runner_v1)
+- Wrapper 9ea32c6 (branch a2-probe-tile-decode-20261025): A2_EPOCH_CHECKPOINTS {6149:3/6, 8199:4/0, 10248:5/18, 12298:6/12, 14348:7/6, 16398:8/0} (epoch/pending), stage-stop steps {8199,16398}; 6149/8199 unchanged. Fail-first 20/22 new tests fail on a103abe; 171 pass on 9ea32c6; decode+grammar 323 pass/8 env errors (same 8 on a103abe); full-suite FAILED/ERROR sets identical (358 = 358). Codex review-mvsrts5y-821ixq APPROVE. Deployed pgl-gpu ~/wp5/src_9ea32c6 (read-only; wrapper e1c1e3b2…, wp5_decode 37579dd3… = git).
+- Runner pgl-gpu a2/runner_v1/ (read-only, SHA256SUMS): fetch_a2_ckpts.sh 5983b70e…, run_a2_probe_epochs.sh bc872f5c…, a2_secondary.py 37a8a5f7… (13 tests), refs_B6.json 4e6afe6b…. Codex REJECT (4 findings) → fixed → APPROVE. Dry runs: fetch hash-only on 6149/8199 OK; 10248 exits 3 (not published), 10249 exits 2; secondary on epoch_04 rc 0 (46973 strand-agnostic overlap 415 bp = manual).
+- Addendum draft (NOT adopted; author decision): A2_PROBE_SPEC_ADDENDUM_E5_8_DRAFT.md. Open: GPU stages of the runner not yet run end to end; C2 needs its own refs once its 4099/8199 runs exist.
+
+## 2026-10-31 06:20 CDT — C2 3469437 and B6 continuation 3480041 started (both 05:04:06)
+- C2: BRIDGE_REPLAY.json equal:true, tensors_equal:true, mismatches [] (model sha 411358d1… = reference 3370048/resumed/step_04099). Log at global_step 4090 since 05:57; GPUs 97–100 % (node gh025), consistent with the step-4099 validation pass (not yet confirmed from log).
+- B6 continuation (gh037): latest_state meta at 05:26 = global_step 8200, epoch 4, pending_micro 0, stopper best 0.6408/epoch 4 carried over. Steps 8310 (06:02:47) → 8350 (06:17:48) → 8360 (06:18:05).
+- Measured rate: 40 updates / 901 s ≈ 160/h (log granularity 10). Stage-1 reference from checkpoint mtimes: step_04099 06:00:17 → step_06149 17:42:08 = 2050 upd / 11.70 h = 175/h; → step_08199 04:55:57 = 2050 / 11.23 h = 183/h. Correction: an earlier 345/h figure (8199/23.77 h) was wrong — Stage 1 started at 4099, so it trained 4100 updates.
+- PROJECTION (not measured): at 175–183/h, epochs 5–8 need 44.8–46.9 h after ~0.4 h startup, vs 48 h wall limit → margin ≈ 0.7–2.8 h. Epoch-end ETA ≈ 10-31 ~16:50, 11-01 ~04:30, ~16:00, 11-02 ~03:30.
+- Wall limits: C2 3469437 TimeLimit 1-01:00:00, EndTime 11-01 05:04:06; B6 3480041 TimeLimit 2-00:00:00, EndTime 11-02 04:04:06 (CST after the 11-01 DST change = 48 h). B6 Stage 1 did the same C2 workload (replay 4099 + train to 8199) in 23:46:17, so C2 has ≈1.2 h margin IF its rate equals B6's (C2 rate not yet measured; it is still at 4090 in the log).
+- 06:30:33 → 07:00:35 CDT (1802 s): B6 8390 → 8490, C2 4110 → 4210 → both 100 upd / 0.5 h ≈ 200/h (±10 granularity), steady training without epoch-end eval. C2 left 4090 between 06:18 and 06:30 → its step-4099 validation + replay finished at elapsed ≤ 1:26 (≤ 5.8 GPU-h, within the ≤ 8.6 cap).
+- PROJECTION: Stage-1 epoch rates 175–183/h include the epoch-end eval (≈ 1 h/epoch vs 200/h pure). C2 needs 3989 upd to 8199 → 21.8–22.8 h vs 23.1 h left (EndTime 11-01 05:04 CST) → margin ≈ 0.3–1.3 h. B6 needs 7908 upd to 16398 → 43.2–45.2 h vs 46.1 h left → margin ≈ 0.9–2.9 h. A timeout would leave latest_state (saved every 200 upd); any extra link needs a new author GPU-h approval (C2's 100 GPU-h cap would be used up).
+
+## 2026-10-31 17:15 CDT — B6 epoch 5 (10248) published; probes started on pgl-gpu
+- epoch_05 + step_10248 written 16:45:16–16:45:24 CDT (job 3480041 still RUNNING, log at 10300). eval.json: eval_loss 0.626843 (epoch 4 0.640802, 3 0.655127, 2 0.684255), eval_evidence_loss 0.624478, train_loss 0.619289, is_best true, stopper bad_epochs 0. Lower eval loss is NOT the A2 progress criterion (probe + decode endpoint are).
+- Epoch 5 boundary at 16:45 vs projected ~16:50 (projection held).
+- pgl-gpu: a2/run_e05_B6.sh = SHA256SUMS check → `REUSE_04099=a2/B6/step_04099 bash runner_v1/fetch_a2_ckpts.sh B6 a2/B6_e05 10248` → `bash runner_v1/run_a2_probe_epochs.sh B6 a2/B6_e05 a2/probe_B6_e05_20261031 runner_v1/refs_B6.json 10248`. First attempt failed at once: runner scripts are mode 0444 (not executable) → invoked via `bash` (runner files unchanged; failed log kept as run_e05_B6.nohup.permdenied). Fetch: free 27.9 GB vs need 12.0 GB; 13 small files byte-equal; step_04099 hardlinked. pgl-gpu root fs is 99 % full (26 GB free) — epochs 6–8 fetches need checking.
+
+## 2026-11-02 13:00 CST — epoch-5 probe result; decode failed on dir name (retry running); DeltaAI auth lost; pgl-gpu disk cleanup
+- DeltaAI unreachable: `ssh pronghorn 'ssh -o BatchMode=yes dtai ...'` → "Permission denied (gssapi-with-mic,password)" (ControlMaster gone; Duo login needed by the author). Job states for 3469437 / 3480041 after 10-31 17:15 CDT NOT observed.
+- Epoch-5 probability probe (frozen probe_b6ck.py, runner_v1, 10-31 15:06 PDT): gap_mean 0.040837, CI95 (0.028217, 0.054599), gap_positive 23/24, AUC 0.892361, p_empty gene median 0.5025 (min 0.0962, max 0.9437), empty-control median 0.9028. criterion_gap_ci_lb_gt_0 TRUE, criterion_auc_ge_0_90 FALSE → progress_rule_pass FALSE (AUC short by 0.0076). Paired change vs epoch 4 not yet computed (secondary stage).
+- Decode stage failed in 1.6 s: a2_probe_tile_decode.py:289 requires BRIDGE_REPLAY candidate `<run name>/step_04099` to match the local checkpoint dir's basename; fetch DEST was `a2/B6_e05` ≠ `B6`. Runner defect: neither fetch_a2_ckpts.sh nor run_a2_probe_epochs.sh checks basename(DEST/CK) = ARM (dry run used a2/B6, so it passed). Workaround (no code change): `chmod u+w`, mv a2/B6_e05 → a2/ckpt_e05/B6, `chmod a-w`, HASHES.tsv re-verified (HASH_OK); failed output kept as a2/probe_B6_e05_20261031.failed_dirname. Retry a2/run_e05_B6_retry.sh → a2/probe_B6_e05_20261102 started 11-02 10:54:58 PST (all stages). A fail-closed basename guard needs a failing-first test + Codex review before it goes into a runner_v2.
+- pgl-gpu disk (author request "pgl-gpu 디스크 정리해", 11-02): / was 24 GB free (99 %). Own usage: /home/wyim 362 G, /home/pgl/scratch1/wyim 371 G (others: framazan 330 G, jlomas 288+ G, … not touched). Done (regenerable caches only): `uv cache clean` (5.0 GiB, hardlinked → ~0 freed); removed ~/.cache/pip (28 G http-v2 + 122 M wheels; pip cache is disabled in config so `pip cache purge` refused); `micromamba 2.8.1 -r ~/micromamba clean --all --yes` and `-r scratch1/wyim/bin/micromamba-root clean --all --yes`; miniforge `conda clean --all --yes` (150 pkgs, 2.11 GB). No env used symlinks into pkgs (checked). Free space 24 G → 76 G (96 %). transgenic_wp5 env verified after (torch 2.14.0+cu126, transformers 4.57.6, CUDA True).
+
+## 2026-11-02 13:20 CST — B6 epoch 5 runner retry complete (a2/probe_B6_e05_20261102, RUNNER_OK 11:11:25 PST)
+- Probe rerun byte-identical in stats to the 10-31 run (PROBE_IDENTICAL; same seed/inputs): gap 0.040837 CI (0.028217, 0.054599), AUC 0.892361 → progress rule FALSE.
+- Paired probability change (bootstrap 2000, seed 20261024): vs epoch 4: gap +0.021485 CI (0.012591, 0.032282), 21/24 tiles up; AUC +0.0243 CI (−0.0417, 0.1007). vs 4099: gap +0.036928 CI (0.025873, 0.048055), 22/24; AUC +0.0972 CI (−0.0694, 0.2604). → gap increase is supported; AUC increase is not.
+- Decode endpoint (txnum-v1 and frozen identical counts): non-empty valid 12/48 (train 2, valid 4, pilot 6) < 16 → FAIL; signatures 11 distinct (dominant 2/12) PASS; empty-control positives 0/12 PASS. Paired vs epoch 4 txnum-v1: 11 windows newly valid (train 2 empty→valid; valid 1 empty→valid + 2 invalid→valid; pilot 6 empty→valid), none lost. History 4,099 0/48 → e3 10/48 → e4 1/48 → e5 12/48 (non-monotonic).
+- Secondary whole-cohort CDS (exploratory; addendum NOT adopted, result seen before any adoption): txnum-v1 strand-aware precision 0.2324 vs structure-preserving-shift null mean 0.0760 (97.5 % 0.1696), recall 0.0288 vs null mean 0.0094 (97.5 % 0.0210); one-sided p = 0.003 each (1000 reps, seed 20261028). Train-tile precision 0.876 on 2,570 predicted bp (memorisation not excluded); valid-tile strand-aware precision 0.111.
+- DeltaAI still "Permission denied" at 13:20 CST — B6 epochs 6–8 and C2 outcome unobserved.
+
+## 2026-11-02 18:45 CST — DeltaAI access back; both jobs COMPLETED 0:0
+- C2 3469437: COMPLETED 0:0, 10-31 05:04:06 → 11-01 03:55:57, elapsed 23:51:51 → 95.46 GPU-h (Stage-1 ledger 95.11 + 95.46 = 190.57 / 200). STAGE_STOP epoch_04 @ 8199, stop_rule_triggered false; sbatch "stage stop verified". eval_loss e3 0.654142, e4 0.637352.
+- B6 3480041: COMPLETED 0:0, 10-31 05:04:06 → 11-02 01:39:33, elapsed 1-21:35:27 → 182.36 GPU-h (continuation budget 192). STAGE_STOP epoch_08 @ 16398, bad_epochs 0, best epoch 8; "stage stop verified". eval_loss e5 0.626843, e6 0.616021, e7 0.601039, e8 0.584566. Faster than the 10-31 projection (finished 2.4 h before the limit).
+- nvme quota 470.6 G / 1000 G.
+- pgl-gpu: a2/run_e678_B6.sh started (fetch 12298 14348 16398 → a2/ckpt_e678/B6; runner → a2/probe_B6_e678_20261102). Epoch 8 is the terminal assessment of this continuation (draft addendum, still NOT adopted).
+
+## 2026-11-02 19:10 CST — Author question "B6가 실제 데이터를 사용한거지?" — evidence
+- runs/b6_a2_bridge/B6/run_config_b6.json: arm B6, budget "full", binding.family "training", loss L_GSF, model b6-chain-gated-xattn-v1, 9 species with reference_sha256 + interval_manifest_sha256 each, corpus_sha256 6583b1b2…, evidence_sha256 22af410f…, 28 (species, source) coverage pairs (est/ont/pacbio/protein); exhaustiveness counts e.g. Athaliana 118,668,111 molecules (ont 117,749,795, est 918,316), Osativa 167,957,541.
+- data_order.jsonl: n_rows 196,774 every epoch 2–8 (= 4 × 49,194 per-rank micro-batches), distinct first-1000 sha per epoch.
+- Hash link to source data: binding.provenance["c0:Athaliana/ont.PROVENANCE.txt"] = e011bf51… = sha256 of pronghorn $PREP/c0/Athaliana_ont_v2/out/Athaliana.ont.c0.db.PROVENANCE.txt; that file lists 30 distinct SRR runs (e.g. PRJNA1087576 SRR28341943) with md5 per alignment input. Only this one of the provenance hashes was cross-checked in this pass.
+- Not established here: meaning of binding.evlabel "absent".
+
+## 2026-11-02 19:40 CST — A2 run-data manifest (author: "Manifest 만들어서 다음부터 이렇게 계속 찾지 않게 해")
+- New: A2_RUN_DATA_MANIFEST.md + A2_RUN_DATA_MANIFEST.json (sha 4bd44b85…) + make_a2_run_data_manifest.py (af2fc1fc…) + inputs copy a2_run_data_manifest_inputs_20261102/ (745 K); A2_RUN_DATA_MANIFEST.sha256. Rebuild from the copies is byte-identical (cmp).
+- Fail-closed checks passed: B6 vs C2 run_config differ only in `arm`; run binding = bindings/train_v1.deltaai.verify_record.json (sha a977d04e…, record_sha256 56d4849e…) on every field except the record's own `spec`; c0 provenance 28/28 matched to exactly one pronghorn file each (Sitalica EST is in c0/Sitalica_est_v1/out_arrow_retry/).
+- C2 role (answer to the author's question): b6_runtime.py:127-128 @ repo_b6_a2_a4b37ca — C2 = tracks "zero", chains "masked", evidence "off"; same corpus/labels/recipe; data_order first-1000 sha identical to B6 on epochs 2–4. C2 is the evidence-off control, not a model-correctness check.
+- Correction to 19:10 entry: Athaliana ONT provenance lists 38 alignment inputs (30 distinct SRR ids).
+- .atl/resume.md 📌 now points to the manifest.
+
+## 2026-11-02 20:10 CST — Author: B6 further training approved ("아직 예산이 많이 남아서 먼저 사용해도 되 많이 사용해도되")
+- DeltaAI `accounts`: bilv-dtai-gh balance 1168 h of 2501 deposited.
+- Stated budget (Claude, from the author's open approval; author may override): B6 continuation in 48 h links, one link per 4 epochs, each submitted only after the previous one is verified: epochs 9–12 (→24597) ≤ 192 GPU-h, 13–16 (→32796) ≤ 192, 17–20 (→40995) ≤ 192, 21–22 (→45094 = max_epochs) ≤ 96 → B6 total ≤ 672 GPU-h. The frozen patience-3 stop rule can end the run earlier (TRAINING_DONE). C2 not extended (author: "b6부터").
+- Prep (scratchpad b6_continue2/): sbatch derived from 8a1d337c — STOP adds 24597/32796/40995/45094; companions epochs 3–22; payload ENDS from G(e)=floor(49194·e/24) with `assert stop == 4099 or stop in ENDS`. Failing-first: new test_continue_sbatch.sh → prev.sbatch 8 FAIL (incl. payload accepting a missing step_22547 / epoch_12 state / wrong stop epoch, because STOP outside ENDS skipped all checks); new sbatch 23/23 ok; previous test 9/9 ok; bash -n ok. Codex review requested (pending).
+- Known follow-up: probe wrapper/runner only know epochs 3–8 (A2_EPOCH_CHECKPOINTS / EP tables) — epochs ≥ 9 need a wrapper+runner change with failing-first tests and Codex review before they can be probed.
+
+## 2026-11-02 19:20 CST — B6 continuation link to epoch 12 submitted: DeltaAI job 3512574
+- Codex review round 1 REJECT (2 findings): (1) STOP 45094 is not an epoch close (49,194·22/24 = 45,094.5 → 12 micro pending; trainer saves latest_state and the payload check would fail after the GPU link); (2) inherited payload check accepted an empty accelerate_state. Fixed: STOP gate/ENDS = 8199/16398/24597/32796/40995 only (45094 rejected; last link to epoch 22 needs its own design); payload requires non-empty epoch model.safetensors/meta.json/eval.json + accelerate_state/{model.safetensors, optimizer.bin, scheduler.bin, random_states_0..3.pkl} (= published epoch_04/08 file set). Tests 26/26 on new, 11 FAIL on 8a1d337c; old test 8/9 (its empty-dir fixture now rejected, intended). Round 2: Codex APPROVE, no findings.
+- Ops dir (read-only): /work/nvme/bilv/wcyim/transgenic/ops/b6_a2_continue_e12_a4b37ca_20261102: b6_continue_link.sbatch ac1734e0…, test_continue_sbatch.sh 3905f8ad…, SOURCE_COMMIT a4b37ca…, SHA256SUMS; test 26 ok on DeltaAI.
+- Storage guard PASS: used 470.6 G / 1000 G, reserve 70 GiB for epochs 9–12 → projected free 459.4 GiB ≥ 100.
+- Pre-submit: B6 STAGE_STOP global_step 16398, no TRAINING_DONE, BRIDGE_FROM_PILOT.json present.
+- Submitted (same COMMON as STAGING_A2 §6): `sbatch --job-name=b6-a2-continue --output=$W/b6_prep_20260925/logs/%x-%j.out --export=$COMMON,ARM=B6,MODE=continue,STOP=24597,CACHE_TAG=b6_history_v1,RUN_DIR=runs/b6_a2_bridge/B6 $OPS/b6_continue_link.sbatch` → **3512574**. Budget ≤ 192 GPU-h (48 h × 4).
+
+## 2026-11-02 19:50 CST — B6 epochs 6–8 A2 results (a2/probe_B6_e678_20261102, RUNNER_OK 17:43:41 PST): BOTH pre-declared rules PASS at epochs 6, 7 and 8
+- Probability rule (frozen probe_b6ck.py; CI lb > 0 AND AUC ≥ 0.90, unrounded):
+  - e6 gap 0.087535 CI (0.068774, 0.107250) 24/24, AUC 0.923611 → PASS
+  - e7 gap 0.128922 CI (0.100719, 0.161171) 24/24, AUC 0.927083 → PASS
+  - e8 gap 0.167618 CI (0.144976, 0.192828) 24/24, AUC 0.947917 → PASS; p_empty gene median 0.3321
+- Paired vs epoch 4 (8199): e8 gap +0.14827 CI (0.12708, 0.16997); AUC +0.0799 CI (0.0104, 0.1806) — first epoch with AUC-change CI excluding 0. vs 4099: gap +0.16371 CI (0.14068, 0.18795); AUC +0.1528 CI (−0.0139, 0.3333).
+- Decode endpoint (≥16/48 non-empty valid, ≥2 signatures, ≤4/12 control positives): txnum-v1 e6 17/48 (sig 16, ctrl 0) PASS; e7 30/48 (sig 25, ctrl 0) PASS; e8 21/48 (train 8, valid 8, pilot 5; sig 21; ctrl 0) PASS. frozen: e6 18, e7 30, e8 22 — all PASS.
+- Secondary whole-cohort CDS (txnum-v1, strand-aware, structure-preserving-shift null, 1000 reps): e8 precision 0.5386 vs null 97.5 % 0.2591, recall 0.2521 vs 0.1213, p = 0.001 each (minimum attainable). Valid-split e8 precision 0.4727 / recall 0.3032; train 0.6114 / 0.2204. (valid tiles are not strict holdout — strict_holdout False, recorded 10-28.)
+- Status vs draft addendum (NOT adopted; thresholds are the frozen spec's, epoch 8 terminal is the draft's designation): epoch 8 passes both rules. Non-monotonic decode count (e7 30 > e8 21) noted.
+- De novo confirmation (author question "denovo로 유전자 찾을수 있는거지?"): probe_b6ck.py:64,77 and a2_probe_tile_decode.py:11,75 run B6 as arm `b6_denovo` = rt.de_novo_view (all 31 evidence tracks zero, chains fully masked) → every A2 number above is DNA-only.
+- e8 txnum-v1 per tile (36 reference tiles: 18 Athaliana, 4 Sbicolor, 4 Gmax, 3 Bdistachyon, 3 Osativa, 2 Ppatens, 1 Vvinifera, 1 Ptrichocarpa): train 8/24 non-empty valid (16 empty); valid 8/12 (3 empty, 1 invalid). Conditional on the 16 decoded tiles: CDS precision 0.5386, recall 0.4377 (32,857 / 75,067 ref bp); whole cohort recall 0.2521 (130,321 ref bp). Per-tile hits/ref range 276/1446 to 3878/8772.
+
+## 2026-11-02 21:00 CST — Why CDS recall/precision are low at epoch 8 (exploratory; scripts scratchpad cds_err/ → pgl-gpu a2/recall_breakdown.py, a2/cds_error_breakdown.py; e8 txnum-v1 vs diag_rows.jsonl)
+- Recall: 130,321 ref CDS bp in 36 tiles (111 genes): hit 25.2 %; tile decoded empty/invalid 42.4 % (20 tiles); whole gene missed inside decoded tiles 14.9 % (21 genes); exon bases missed inside found genes 17.5 %. Genes found 40/111.
+- Empty decodes vs probe p_empty (train tiles, same model): all 8 decoded tiles p_empty ≤ 0.181; all 16 empty-decoded tiles p_empty ≥ 0.259, including 6 with p_empty < 0.5 (0.259, 0.279, 0.295, 0.306, 0.358, 0.477) — i.e. the model ranks "gene" above "<empty>" at the first decision but the decode still returns <empty>.
+- Mechanism (HYPOTHESIS consistent with the data, not yet tested): beam 2 scores Σlogp/L (length_penalty 1.0). "<empty></s>" scores ≈ log p_empty / 2; a gene output scores ≈ mean token log-prob ≈ lp_ref_real_mean −0.768 (e8 probe). Empty wins when p_empty > exp(2·(−0.768)) = 0.215 — matches the observed split (0.181 | 0.259). No truncation (max 1,438 tokens of 8,192).
+- Precision: of 61,097 predicted CDS bp: ref CDS same strand 53.8 %, ref intron 26.7 %, intergenic 9.6 %, UTR 7.2 %, ref CDS other strand 2.6 %. CDS edges: median 65 bp from the nearest same-strand ref CDS edge, 79/780 within 10 bp, 3 exact. Predicted CDS segments 397 vs ref 362 in the 16 tiles; 27/397 have both ends on multiples of 10 (no coordinate quantisation).
+
+## 2026-11-02 21:00 PST — Epoch-8 first-decision audit (exploratory, NON-SCORING): pgl-gpu a2/decision_audit_e08_20261102
+- Scripts: decision_audit_e08.py 2a8d37d2…, analyze_decision_e08.py 540432c1… (SCRIPT.sha256). Codex: REJECT ×3 → APPROVE (round 4). Findings fixed: production window_outputs status (≥3 bp CDS), 0.215 crossover withdrawn (empty output = 3 generated tokens), cross-scoring RANKING vs PRUNING, parity gate + VERDICT/exit 3, per-set reporting, record completeness (84), log-space renormalisation. Run 1008.9 s, AUDIT_RC 0, ANALYZE_RC 0, VERDICT PARITY_OK (60/60 production decodes reproduced token for token, input digests equal).
+- Mechanism: in all 33 windows where production returned <empty> but the forced decode is non-empty valid (train 16, valid 3, pilot 5, controls 9), the empty output's beam score sum(logp)/L ≥ the forced output's → RANKING in 33/33, PRUNING 0. The gene structure is reachable; length-normalised ranking selects <empty>.
+- Pre-declared rule R (forced if renormalised p_empty ≤ 0.5): endpoint 32/48 non-empty valid (production 21), 27 signatures, controls 0/12 → PASS. CDS strand-aware: train precision 0.611→0.651, recall 0.220→0.282; valid precision 0.473→0.504, recall 0.303→0.280 (one valid tile: production valid, forced invalid).
+- Post hoc variant R2 (keep production output unless it is empty and p_empty ≤ 0.5) — POST HOC, not pre-declared: 33/48, 28 signatures, controls 0/12; train same as R; valid precision 0.491, recall 0.354. Forced = production output in 22/23 windows where production was non-empty.
+- Forced on every window: controls 12/12 non-empty (9 valid, 3 invalid) → a threshold is required; control p_empty 0.836–0.983, gene windows recovered by R had p_empty up to 0.477.
+- Input dependence: forced decodes on shuffled DNA equal the donor tile's real-DNA forced output token for token in 24/24; CDS precision vs the recipient's reference 0.048 (recall 0.026) vs 0.578 (0.320) on real DNA → outputs are determined by the DNA sequence.
+- Remaining recall gap: 10/24 train tiles still have p_empty > 0.5; genes/exons missed inside decoded tiles (see 21:00 CST entry).
+- Changing the production decode rule is a protocol change → author decision.
+
+## 2026-11-02 19:15 PST — A2 probe for epochs 9–22 ready on pgl-gpu (wrapper 40c96b8, runner_v2)
+- Wrapper commits (branch a2-probe-tile-decode-20261025, /tmp/b6-a2-tiledecode; not pushed/merged): acf2a22 (epochs 3–22 table) → Codex REJECT (45094 required stage_stop although epoch_22 comes from the max_epochs path without one; runner symlink bypass; trailing-slash staging) → 40c96b8 (A2_STAGE_STOP_STEPS = {8199,16398,24597,32796,40995}; epoch_22 accepted only without stage_stop). Tests: 6 fail on acf2a22 → 208 pass; full suite FAILED/ERROR 349 ids identical to 9ea32c6. Codex APPROVE (round 2). Author/committer Won Yim <wyim@unr.edu>, no trailers.
+- runner_v2: EP tables epochs 3–22; basename(resolved path) == ARM, symlink DEST/CKPT_DIR refused, trailing slashes stripped (staging at <resolved DEST>.partial); pins src_40c96b8 / wrapper 0901c287…. test_runner_v2.sh 20 checks: v1 14 FAIL, first v2 5 FAIL, final ALL PASS (also on pgl-gpu).
+- Deployed (read-only): pgl-gpu ~/wp5/src_40c96b8 (git archive 40c96b8, SOURCE_COMMIT; wrapper sha 0901c287… = pin) and a2/runner_v2 (SHA256SUMS OK).
+
+## 2026-11-02 22:00 PST — Rule R recommendation re-checked with Codex (ccloop ask round 10: AGREE_WITH_CHANGES)
+- Question file: ccloop root q_rule_R_20261102.md; Codex decision reviews/0010-…-codex.decision.json (gpt-6-astra, max effort).
+- Correction (label): "pre-declared" / docstring "fixed before any output is seen" is inaccurate as stated.
+  - Accurate wording: R was fixed before the forced-decode outputs were inspected, but after the epoch-8 train-tile p_empty distribution and the production outcomes were known (6 empty train tiles with p_empty < 0.5 were already recorded at 21:00 CST).
+  - The threshold was not tuned on forced outputs.
+  - No inspection of valid, pilot or control p_empty before R is documented.
+  - The deployed script is read-only and was not edited; this entry is the correction.
+- Correction ("natural argmax"): verified on records.jsonl that n_allowed = 11 first tokens in 84/84 records.
+  - So p_empty ≤ 0.5 compares <empty> against the combined mass of 10 non-empty starts, not against the single best alternative.
+  - Not a calibrated probability of gene presence.
+- Verified: shuffled control = intact DNA of a donor train tile placed in a recipient window (decision_audit_e08.py:176-178).
+  - Exact donor reproduction is expected from deterministic decoding.
+  - The informative part is precision vs the recipient reference: 0.048 vs 0.578.
+- Verified at epoch 8:
+  - R changes a non-empty production output in exactly 1 window (valid, valid → invalid).
+  - R never empties a non-empty production output (0 windows).
+  - So "R: p_empty > 0.5 → <empty>" and Codex's "→ keep production" coincide at epoch 8. They can differ at epoch 12 → the author must choose before epoch 12.
+- Codex changes to the recommendation:
+  - production stays primary; R is an additional exploratory mode, separate from the frozen endpoint, invalid outputs counted as failures;
+  - the epoch-12 re-test is a persistence check on the same reused cohort, not independent confirmation, and cannot show whether e8 was chance;
+  - fix now, before epoch-12 outputs: checkpoint, cohort and splits, de novo masking, grammar and decoder, probability calculation, threshold 0.5 inclusive, invalid handling, the unchanged endpoint, paired per-tile transitions vs same-checkpoint production, and split-specific CDS P/R over all reference windows;
+  - optional screen (newly specified after e8, labelled as such): more non-empty valid than production, endpoint pass, no decrease in valid CDS precision or recall, no increase in control positives;
+  - R2: do not promote on its e8 result, but freezing it now as a separately labelled exploratory epoch-12 candidate is scientifically proper.
+- No adoption made; the author decides. Epoch-12 outputs do not exist yet (job 3512574 pending).
+
+## 2026-11-02 22:20 PST — Author decision on rule R
+- Author: "1. R 추가" → rule R adopted as an ADDITIONAL exploratory decode mode; production stays primary; frozen endpoint unchanged.
+- Item 2 answer "그대로 유지" is ambiguous (current R definition "p_empty > 0.5 → <empty>" vs Codex "→ keep production") → clarification asked; not yet fixed.
+- Item 3: author asked what R2 is → explained; no decision yet.
+
+## 2026-11-02 21:09:45 PST — Epoch-12 decode-mode registration FIXED (author: "나, R2 후보")
+- Author decisions: R′ = FORCED if p_empty ≤ 0.5 else keep P (replaces R); R2 registered as exploratory candidate; P stays primary.
+- A2_DECODE_MODES_PREREG_E12_20261102.md sha256 8f27c5116a60d281ca736f2cdb07b17de8954a56b051e27f6a571498e8013073 (revision 2), fixed at 2026-11-02 21:09:45 PST.
+- Cohort: a2_decode_modes_prereg_e12_20261102/COHORT_E12.json bd2a64d6… (cohort_e12.py 7f2d46ef…, run on pgl-gpu CPU). 60 windows; allowed first tokens at src_40c96b8 = {0..9, <empty>}.
+- Codex: round 11 REVISE (bind cohort, decoder/probability contract, endpoint/invalid definitions, CDS NA rule, completeness gate, GPU-h claim) → revision 2 → round 12 APPROVE, no remaining changes.
+- Epoch-12 outputs do not exist at fixing time: job 3512574 state  PENDING .
+- Next: implement the epoch-12 audit script (failing-first tests + Codex review) before epoch-12 checkpoints arrive.
+
+## 2026-11-02 21:43 PST — Epoch-12 audit implementation ready (pgl-gpu a2/audit_modes_v2_20261102, read-only)
+- Scripts: decision_audit_ckpt.py 9ed7ffd5…, analyze_modes.py 4c8dd99c…, test_audit_modes.py 5049a130…
+  - copies in a2_decode_modes_prereg_e12_20261102/
+- Tests:
+  - r1 by a delegated writer: 42 failed on stubs → 42 pass.
+  - Codex round 13 REJECT (4 findings):
+    - ROWS file not bound to its registered sha256 / reference association;
+    - missing artifacts must give INCOMPLETE, not a crash;
+    - R2 and control positivity must use the exact-token empty predicate;
+    - the report must flag the missing P-vs-previous-P comparison.
+  - v1 epoch-8 check (a2/audit_modes_v1_20261102, kept) failed closed (exit 1) at the cohort check:
+    - setup loads 12 extra pilot_reported windows (pilot ranks 1–12);
+    - fixed with registered_windows().
+  - r2: 32 fail on r1 → 51/51 pass. Codex round 14 APPROVE.
+- Epoch-8 reproduction (v2/check_e08): PARITY_OK, 60/60; AUDIT_RC 0; ANALYZE_RC 0; COMPLETE; report_complete true.
+  - P: 21/48, train/valid CDS TP and pred bp identical to decision_audit_e08 production (17721/28983, 15136/32020).
+  - R′: 32/48, 27 signatures, controls 0. CDS identical to the e08 rule R (valid P 0.5038, R 0.2797), as expected since R′ = R at epoch 8.
+  - R2: 33/48, 28 signatures, controls 0; valid P 0.4911, R 0.3538 = e08 post-hoc numbers.
+  - Screen at epoch 8: R′ False (valid recall drop), R2 True.
+    - Software check only: R2 was defined from these epoch-8 results, so this is not evidence.
+- Next: job 3512574 → fetch epochs 9–12 (runner_v2) → production probe/decode epoch 12 → decision_audit_ckpt.py on epoch_12 with --base-run of its txnum-v1 tile_results, analyze with --prev-summary = v2/check_e08/summary.json.
+
+## 2026-11-05 15:45 CST — B6 continuation link 3512574 (→ epoch 12, STOP 24597) STARTED on gh018
+- Started earlier than the Slurm estimate (11-06 10:14). Storage guard printed: quota remaining 568.4 GB ≥ required 107.4 GB.
+- Budget ≤ 192 GPU-h (48 h × 4). Next: confirm resume from epoch_08 state, then wait for STAGE_STOP at 24597.
+- 17:19 CST: train.log (links/3512574) "resumed from /work/runs/b6_a2_bridge/B6/epoch_08: epoch 8 step 0 global_step 16398" on 4 ranks; global_step 16600; latest_state saved at 16600; data_order epoch 9 n_rows 196774. Rate ≈ 186 updates/h since 16:14 → ≈ 44 h for 8,199 updates (48 h limit; previous link 3480041 needed 182.36 GPU-h ≈ 45.6 h for the same count).
+
+## 2026-11-06 13:19 CST — job 3512574 progress (observed)
+- sacct: RUNNING, elapsed 21:34:05; train.log global_step 20260 (epoch index 9); no Traceback (grep hits are torch pytree deprecation warnings only).
+- Rate since 11-05 17:19 (16600): 3660 / 20.0 h ≈ 183/h. Remaining to STOP 24597: 4337 updates ≈ 23.7 h → projected end ≈ 11-07 13:00 CST, total ≈ 45.6 h, margin ≈ 2.4 h under 48 h (projection, not observed).
+- DeltaAI ControlMaster had expired (12 h ControlPersist); re-authenticated by the user, waiter b4tjk45nq can poll again.
+
+## 2026-11-07 — job 3512574 verified; epoch-12 registered analysis started
+- sacct 3512574 COMPLETED 0:0, elapsed 1-22:03:11 (46.05 h, end 13:48:42 CST). Payload: "trainer exit 0", "stage stop verified" (epoch_12, global_step 24597, reason stop_at_global_step, stop_rule_triggered false); no TRAINING_DONE file; STAGE_STOP.json present; step_18447…24597 and epoch_09…12 present.
+- Charge for this link: 46.05 h × 4 GPU ≈ 184.2 GPU-h (≤ 192 approved link). Cumulative continuation ≈ 184 of ≤ 672 GPU-h.
+- Eval loss (eval.json): e08 0.58457 → e09 0.56789 → e10 0.55315 → e11 0.54066 → e12 0.53204 (each is_best, bad_epochs 0); train loss 0.57368 → 0.50960.
+- pgl-gpu: new dir a2/run_e12_20261107/ (audit copies verified vs SHA256SUMS: decision_audit_ckpt 9ed7ffd5, analyze_modes 4c8dd99c, test 5049a130, COHORT_E12 bd2a64d6 = prereg copy). run_e12_B6.sh sha256 c5bc6cba…: runner_v2 fetch 18447 20497 22547 24597 → ckpt_e12/B6, probe → probe_B6_e12_20261107, then decision_audit_ckpt.py on epoch_12 (hashes from HASHES.tsv; companion step_24597/meta.json) and analyze_modes.py with --prev-summary audit_modes_v2_20261102/check_e08/summary.json.
+- Tests on pgl-gpu: 50 passed, 1 failed (test_real_cohort_allowed_set_is_digits_and_empty reads the workstation path of COHORT_E12.json — FileNotFoundError; same file sha256 bd2a64d6). Started nohup; epoch_09 fetched (model b887cb6b…).
+
+## 2026-11-07 15:40 CST — epoch-12 registered decode-mode analysis: COMPLETE (A2_DECODE_MODES_PREREG_E12 rev 2)
+- run_e12_20261107/run.nohup: FETCH_OK 12:01 PST (epoch_09…12 models b887cb6b / 8224d677 / 06e8d2b4 / 5690038b; HASHES.tsv 67e1f26d…), RUNNER_OK 13:19, audit VERDICT PARITY_OK 60/60 (751 s pgl-gpu), AUDIT_RC 0, ANALYZE_RC 0, summary COMPLETE, report_complete true. epoch_12 meta 81f4dc52…, companion step_24597/meta.json from HASHES.tsv.
+- Endpoint (frozen thresholds) per mode at epoch 12:
+  - P (primary): non-empty valid 34/48 (train 12, valid 10, pilot 12), 33 signatures, controls 0/12 → PASS. CDS train P 0.8600 / R 0.4371; valid P 0.6990 / R 0.5262.
+  - R′: 41/48 (18/11/12), 39 signatures, controls 0/12 → PASS. CDS train 0.8292 / 0.5022; valid 0.7180 / 0.6240.
+  - R2: identical to R′ (all 35 P-non-empty windows with p_empty ≤ 0.5 had FORCED == P token-normalized GSF, so the two rules select the same outputs at epoch 12).
+- Transitions vs P: 7 gains (train empty→nev 6, valid empty→nev 1), 0 losses. Descriptive screen: R′ favourable, R2 favourable (all 5 criteria true). Reused cohort, persistence test only; R2 was defined from epoch-8 data.
+- P epoch 8 → epoch 12 (training effect, same windows, same decoder): non-empty valid 21 → 34; valid CDS P 0.4727 → 0.6990, R 0.3032 → 0.5262; train CDS P 0.6114 → 0.8600, R 0.2204 → 0.4371; controls 0 → 0. Per-window: 14 gains (pilot 7, train 5, valid 2), 1 loss (train_rn4742 nev → invalid, "invalid window coordinates"), valid invalid → empty 1.
+- p_empty medians e8 → e12: train 0.358 → 0.241, valid 0.135 → 0.008, pilot 0.207 → 0.007, controls 0.966 → 0.968 (range 0.83–0.99).
+
+## 2026-11-07 15:45 CST — next B6 link submitted: DeltaAI job 3551245 (→ epoch 16, STOP 32796)
+- Pre-submit: 3512574 verified (above); STAGE_STOP global_step 24597, no TRAINING_DONE; ops dir b6_a2_continue_e12_a4b37ca_20261102 SHA256SUMS OK (sbatch accepts STOP 32796, tested set); sbatch runs storage_preflight and B6_OBS_CACHE_REQUIRE_PREBUILT=1; squeue empty; accounts bilv-dtai-gh 984 h remaining of 2501.
+- Same command as 3512574 with STOP=32796 → 3551245, PENDING (Priority), limit 2-00:00:00. Budget ≤ 192 GPU-h (link 2 of the author-approved ≤ 672; spent ≈ 184).
+
+## 2026-11-07 — exploratory (NOT registered): gene- and exon-level match, epoch 8 vs 12 (P and R′)
+- Scripts (pgl-gpu a2/run_e12_20261107/): exon_level.py, bnd_dist.py (records.jsonl of check_e08 / e12 + diag_rows e6841e76…). CDS intervals from GSF as in analyze_modes; same strand required.
+- Gene level (reference gene "found" if any predicted CDS base overlaps it on the same strand), P: train 19/69 → 31/69, valid 21/42 → 28/42; predicted genes overlapping a reference: train 19/25 → 31/31, valid 23/25 → 28/34. R′ e12: train 38/69, valid 33/42.
+- Exon level: exact CDS-interval matches 0 at both epochs, all modes (train 0/340, valid 0/253 reference CDS). No reference gene reproduced exactly.
+- Boundary distance (each predicted CDS start/end to the nearest same-strand reference start/end, P train+valid): median 112 bp (e8, n 390) → 30 bp (e12, n 315); within 10 bp: starts 25 → 78, ends 21 → 79; exact boundaries 0.5–1 %.
+- Predicted coordinate last digits are restricted: e8 mostly 3/0/4/8; e12 8 (371/630) and 0 (199/630); reference digits ≈ uniform. The model places exons near reference exons (tens of bp) but does not yet resolve base-level positions.
+
+## 2026-11-07 — exploratory (NOT registered): alternative isoforms, epoch 8 vs 12 (P)
+- Encoding: isoforms = ";"-separated transcript plans after ">" in a gene (signature <txN> / <iso>).
+- Reference (train+valid, diag_rows e6841e76…): 29/111 genes multi-isoform (train 18/69, valid 11/42).
+- P predictions: e8 4 multi-isoform genes, all in 2 valid windows (rn132152, rn4887); e12 5 genes in 2 windows (train_rn122885: 1; valid_rn132152: 4). Pilot 0, all other windows single-isoform.
+- train_rn122885: reference 2 isoforms differing only in UTR ends (5′ 36 bp, 3′ 92 bp); prediction 2 isoforms differing only in UTR ends by 2 bp / 20 bp.
+- valid_rn132152: reference minus-strand gene 24609–29622 has 3 isoforms with different CDS; the predicted gene there (24088–27740, −) has 2 isoforms differing only by a 2 bp UTR shift. The one predicted CDS-differing 3-isoform gene (19801–22260, +) lies where the reference has a single-isoform + gene (20238–24739).
+- No predicted alternative CDS structure matches a reference one; predicted isoform differences are mostly 2 bp UTR-end shifts.
+
+## 2026-11-07 — Option B (post-hoc CDS boundary refinement to DNA motifs): author "B를 진행햐 보자"
+- Step 1 (references only, notes/b6_wp5_prep_20261022/a2_boundary_refine_20261107/ref_motif_check.py, diag_rows e6841e76…): window frame is 0-based half-open as stored (all 36 rows is_rc false); CDS includes the stop codon. + strand: acceptor seq[a-2:a] AG 244/244; donor seq[b:b+2] GT 242/244 (GC 2); start seq[a:a+3] ATG 67/67; stop seq[b-3:b] TGA/TAA/TAG 67/67. − strand (transcript sense): acceptor rc(seq[b:b+2]) AG 229/229; donor rc(seq[a-2:a]) GT 228/230 (GC 2); start rc(seq[b-3:b]) ATG 53/53; stop rc(seq[a:a+3]) 52/52.
+- Plan fixed BEFORE any refinement is computed on predictions:
+  - Rule family v1: each predicted CDS boundary moves to the nearest position within ±k bp where its motif holds (role from the transcript plan: start ATG / stop codon inside CDS end / acceptor AG / donor GT or GC); tie → smaller shift, then the lower coordinate; no candidate → unchanged; a transcript whose refined CDS would be empty, reversed or overlapping reverts to the original. UTRs unchanged. Applied to every non-empty-valid output.
+  - Development: epoch-8 P outputs only. k is chosen from {3, 5, 10, 15, 20, 30, 50} as the value maximising exact CDS-boundary recall on epoch-8 TRAIN windows (valid epoch 8 reported, not used for selection); ties → smaller k.
+  - Then frozen (rule + k + scripts by sha256), Codex review, registration; evaluation on epoch 12 (refinement not yet computed there) and epoch 16 (not yet trained), train and valid separately.
+  - Disclosure: epoch-12 P outputs and their boundary-distance statistics (median 30 bp, last-digit bias) were inspected before this plan.
+  - Metrics: exact CDS boundaries (recall/precision), exact CDS intervals, boundary distance median, strand-aware CDS bp precision/recall (as analyze_modes), refined vs unrefined on the same outputs.
+
+## 2026-11-07 21:56 PST — boundary refinement v1 REGISTERED (revision 4), Codex APPROVE (ccloop round 18)
+- Reviews: round 15 REVISE (terminal-codon containment, evaluator input contract, unrounded decision, distance counts, role/UTR reporting) → r2; round 16 REVISE (one-to-one row coverage, full cohort counts, input errors, UTR overlap on reverted originals) → r3; round 17 REVISE (value types; non-empty-valid with null prediction counted as empty) → r4; round 18 APPROVE. Each revision added failing-first tests (r2 17 fail/12 pass on r1; r3 7/28 on r2; r4 4/37 on r3); r4 42/42 pass on pgl-gpu. Earlier files kept in r1/ r2/ r3/.
+- Registration PREREG_BOUNDARY_REFINE_V1_20261107.md sha256 98f94f2454b98b8eab2d17c5067c3007dba041d600821908fed66759d3fe995f; code SHA256SUMS_r4 (refine_boundaries b4e738a3…, eval_refine 6fc47a4e…, test_refine e7781091…, test_eval f4223f6f…). k = 15 (pre-declared criterion on epoch-8 train; unchanged across revisions; dev outputs r2 = r3 = r4).
+- Note: first r4 run on real epoch-8 records was INCOMPLETE (schema) because pilot rn is null in the audit contract; null allowed for pilot/empty only (test added). Epoch-12 refinement had not been computed at registration.
+
+## 2026-11-07 22:00 PST — boundary refinement v1 (registered r4, k = 15) on epoch 12: criterion MET in train and valid
+- pgl-gpu a2/boundary_refine_20261107/frozen_r4 (SHA256SUMS_r4 OK, 42/42 tests) → e12/result.json sha256 ebea6f9a…; COMPLETE; status train empty 11 / nev 12 / invalid 1, valid nev 10 / empty 2.
+- train (k0 → k15): exact CDS boundaries 2 → 54 of 668 reference (predicted 276 → 276); exact CDS intervals 0 → 6 of 340 (predicted 138); median typed-boundary distance 25 → 27 bp (n 276, omitted 0); CDS bp P 0.8600 → 0.8637, R 0.4371 → 0.4385; utr_overlap_genes 0 → 21 of 31; reverted 0; role conflicts 0.
+- valid (k0 → k15): boundaries 3 → 53 of 498 (predicted 352 → 353); intervals 0 → 7 of 253 (predicted 177); median 35 → 34 bp (n 352/353, omitted 0); CDS bp P 0.6990 → 0.7000, R 0.5262 → 0.5270; utr_overlap 1 → 17 of 34; role conflicts 1.
+- Registered criterion (boundary recall strictly up; bp P and R each drop ≤ 0.01) met in both splits. Narrow post-processing effect on a reused cohort; refined outputs have no validity status (UTR overlaps); not evidence of model learning. For contrast, epoch-8 development at k = 15: train 1 → 11 of 668.
+
+## 2026-11-10 PST — boundary refinement r5 CANDIDATE (code-review hardening), Codex review PENDING
+- Trigger: /code-review of r4 (10 findings). On real data, findings 1-5 do not occur in the epoch-8/12 outputs (55 predictions, 36 references parse cleanly). The one role-conflict gene (valid_rn132152) passes the every-plan containment check, so the registered epoch-12 result ebea6f9a… stands.
+- r5 changes: GSFError on malformed GSF → INCOMPLETE; mixed-strand genes left unchanged and counted; terminal containment checked with every plan's roles (option a, author "진행해주세요"); --k >= 0; null rn for pilot/empty only; dead split check removed; single parser parse_gene. ref_motif_check.py unchanged.
+- Fail-first: 15 new tests fail on r4 (15 failed / 42 passed); r5 57/57 (pgl-gpu transgenic_wp5 env, work_r5/).
+- Equivalence: r4 vs r5 on e08 (k 3–50) and e12 (k 15) identical except the new mixed_strand_genes key (all 0). Fresh r4 rerun reproduces dev_e08_r4.json 3751ddc7… and e12/result.json ebea6f9a… byte for byte (work_r5/eq/).
+- PREREG updated to revision 5 (fixes the "eval r3" label). Candidate hashes: SHA256SUMS_r5_candidate. r4 files are kept in r4/.
+- Codex review not done: the first run hung on stdin, and the rerun hit the usage limit (until 2026-11-11 09:49). Not frozen or deployed; frozen_r4 is still the registered code. Next: Codex review of the r4→r5 diff (prompt in session scratchpad) → if APPROVE, rename to SHA256SUMS_r5 and deploy frozen_r5 → use it for epoch 16 (job 3551245, pending).
+
+## 2026-11-12 PST — boundary refinement r5 FROZEN (Codex round 4 APPROVE) and deployed
+- B6 3551245 RUNNING since 11-11 19:49 CST (gh046); at 11-12 16:40 CST global_step 28,400 / 32,796, ~182 steps/h, ETA ~11-13 16–17 CST (~45 h of the 48 h limit). eval_loss e12 0.5320 → e13 0.5238. bilv-dtai-gh 900 h remaining.
+- Codex reviews of r5: round 1 REVISE (over-long coordinate → ValueError traceback; `<empty>` sentinel rejected), round 2 REVISE (10^400 coordinate overflowed median; mixed-strand gene skipped UTR-overlap reporting), round 3 REVISE (mixed-strand skipped role_conflicts; deeply nested JSON → RecursionError), round 4 APPROVE. Each round added fail-first tests (4/57, 4 of 5 with the edge control passing, 3/66); final 69/69. Intermediate files kept in r5a/, r5b/, r5c/.
+- Added rule (round 2): every train/valid prediction and reference coordinate must lie in [0, window length], else INCOMPLETE. 0 of 984 real prediction features and 0 reference features are outside their windows.
+- Real-data equivalence rerun after every round: r5 output = r4 output on e08 (k 3–50) and e12 (k 15) except the new mixed_strand_genes key (0). The registered e12 result ebea6f9a… stands.
+- Frozen: SHA256SUMS_r5 (refine_boundaries f70d52c2…, eval_refine c1edfd5c…, test_refine b4adbc04…, test_eval 30c9956a…, PREREG 5cb853b9…). Deployed read-only to pgl-gpu a2/boundary_refine_20261107/frozen_r5 (sha OK, 69/69 there). frozen_r4 is kept. Epoch 16 will be scored with frozen_r5 at k = 15.
+
+## 2026-11-16 — B6 3551245 verified (epoch 16); epoch-16 registration fixed; run started
+- sacct 3551245 COMPLETED 0:0, start 11-11 19:49:30, end 11-13 17:19:42 CST, elapsed 1-21:30:12 (45.5 h). Payload log
+  b6_prep_20260925/logs/b6-a2-continue-3551245.out: "trainer exit 0", "stage stop verified" (epoch_16, global_step
+  32796, stop_at_global_step, stop_rule_triggered false). No TRAINING_DONE (expected). latest_state absent by design.
+  epoch_16 has model + accelerate_state {model, optimizer, scheduler, random_states_0..3}; best -> epoch_16; step_32796
+  PRUNE_EXEMPT. bilv-dtai-gh 802 h remaining of 2501.
+- Eval loss e12 0.53204 → e13 0.52380 → e14 0.51700 → e15 0.51145 → e16 0.50524 (each is_best, bad_epochs 0);
+  train loss e16 0.47363; eval_evidence_loss e16 0.49211.
+- The pronghorn→dtai ControlMaster (ControlPersist 12h) had expired 11-13; author re-authenticated 11-16 07:51 PST.
+- Registration A2_DECODE_MODES_PREREG_E16_20261116.md rev 1 (extends E12 rev 2 and boundary-refine rev 5 by reference;
+  substitutions only: epoch_16 checkpoint, epochs 13–16 probed, P e16 vs P e12). Codex review: APPROVE, no findings.
+  Fixed 2026-11-16 08:01:29 PST, sha256 e45bbf8452d9af0850de8c9483144734f49fef615a4ef1a05c9afb130b16239f. No epoch-16
+  decode output existed at fixing time (only the checkpoint fetch, which produces no outputs, had started).
+- pgl-gpu a2/run_e16_20261116: fetch 26646 28696 30746 32796 → ckpt_e16/B6 (fetch.nohup), then run_e16_B6.sh
+  (3bea41ce…: probe_B6_e16_20261116 → audit/ (decision_audit_ckpt.py unchanged, --epoch-label epoch_16) → audit/summary.json
+  (analyze_modes --prev-summary e12) → refine/result.json (frozen_r5, k 15)), log run.nohup.
+
+## 2026-11-16 09:43 PST — epoch-16 registered analysis COMPLETE (A2_DECODE_MODES_PREREG_E16 rev 1, e45bbf84…)
+- run.nohup: FETCH_RC=0 08:05 (HASHES.tsv fce548db…; epoch_16 meta e394d08d…, model 0b2a827b…, companion step_32796
+  0d55e3e6…), RUNNER_OK 09:28, audit VERDICT PARITY_OK 60/60 (838.8 s), AUDIT/ANALYZE/REFINE RC 0. Outputs read-only:
+  audit/summary.json eb60c23b…, audit/out/records.jsonl 8c68448d…, refine/result.json 18ab6264….
+- Endpoint (all three modes pass): P nev 44/48 (train 20, valid 12, pilot 12), 42 signatures, controls 0/12.
+  R′ = R2: nev 46/48 (train 22), 43 signatures, controls 0/12.
+- CDS P: train precision 0.8339 / recall 0.6430; valid 0.7976 / 0.8089. R′ = R2: train precision 0.8152 (recall same),
+  valid identical to P.
+- R′ and R2 again selected identical outputs. They differ from P only on train_rn103884 (p_empty 0.247) and
+  train_rn250506 (0.337): P empty → FORCED nev; these add 1,417 predicted bp with 0 TP. train_rn12584 (0.768) and
+  train_rn742 (0.640) stay empty. Screen: R′ and R2 "favourable" (more nev; valid P/R unchanged; controls 0).
+- P e12 → e16 (training effect): nev 34 → 44; train empty 11 → 4, invalid 1 → 0; valid nev 10 → 12; train CDS
+  P 0.8600 → 0.8339, R 0.4371 → 0.6430; valid P 0.6990 → 0.7976, R 0.5262 → 0.8089.
+- Boundary refinement v1 (frozen_r5, k 15): COMPLETE; helpful in train and valid (helpful_both k15 true).
+  Train boundary recall 0.0195 → 0.2380 (13 → 159 of 668), bp P 0.8339 → 0.8404, R 0.6430 → 0.6451, interval recall
+  0 → 0.0765; valid 0.0080 → 0.2530 (4 → 126 of 498), bp P 0.7976 → 0.8052, R 0.8089 → 0.8119, interval recall 0 → 0.0791.
+  Unrefined dist median train 12 bp, valid 17 bp (e12: tens of bp). Caveat: refined CDS overlap a UTR in 33/55 train and
+  23/39 valid genes (k 0: 1/55, 0/39); 1 train gene reverted.
+- Production decoder choice (P / R′ / R2) and any adoption of refinement remain the author's decision.
+
+## 2026-11-16 — post-hoc look at epoch-16 records (exploratory, after the registered results; not for tuning)
+- FORCED outputs of the 4 P-empty train windows: rn103884 (p_empty 0.247, forced by R′/R2) = one CDS at 19746–20139, ref gene at
+  1994–5816; rn250506 (0.337, forced) = one CDS at 21096–22120, ref genes at 2454–3294 and 29191–30221; rn742 (0.640,
+  not forced) = one CDS at 16539–16799, ref at 9823–11780; rn12584 (0.768, not forced) FORCED ≈ reference
+  (CDS 21090–21529 vs ref 21072–21510). n = 4; the 0.5 threshold did not separate useful from useless forcing here.
+- Epoch 12 for comparison: R′ = R2 gained 7 nev and raised valid P/R 0.699/0.526 → 0.718/0.624. At epoch 16 valid has
+  no P-empty window, so R′/R2 cannot differ from P on valid.
+- Last digits of P CDS coordinates (train+valid, n 934): 9 (315), 2 (265), 0 (128), 6 (111), 8 (68), others 47.
+  Epoch 12 was 8 and 0. The restriction persists and the preferred digits moved.
+- Budget ledger: continuation links 184.2 + 182.0 ≈ 366 GPU-h of the stated ≤ 672 (PROGRESS line "Stated budget").
+
+## 2026-11-16 — coordinate last-digit bias: training targets are NOT the cause (exploratory, CPU only)
+- Label path (src_40c96b8 datasets.py:389–418): geneList.gff → GFFTokenizer._tokenize, digits as single tokens, no
+  coordinate transform.
+- Targets, pronghorn corpus/b5_full_b6_v1.db (rn % 50 = 7 sample; micromamba.sif + /data/gpfs/home/wyim/micromamba/bin/python,
+  PYTHONPATH=$PREP/duckdb_runtime, memory_limit 6GB): train 3,920 rows, CDS coordinates n 123,218, every last digit
+  0.099–0.103; UTR n 70,086, 0.098–0.103; valid 529 rows the same (0.096–0.106). Uniform.
+- Predictions (P, train+valid CDS coordinates): e12 n 630, last digit 8 = 0.589, 0 = 0.316 (even 0.905);
+  e16 n 934, 9 = 0.337, 2 = 0.284, 0 = 0.137, 6 = 0.119, 8 = 0.073 (even 0.637). mod 3 ≈ uniform at both epochs.
+- Signed offset to the nearest same-strand reference boundary, |d| ≤ 15: e12 210 of 630, flat; e16 499 of 934, nearly
+  flat with a small excess at −1…+2 (34, 17, 29, 28 vs ≈ 15 elsewhere).
+- Architecture: decoder cross-attends 6× downsampled encoder states (modeling_HyenaTransgenic.py:257–286; its own
+  docstring notes the loss of single-nucleotide precision, mitigated by a skip path).
+- Reading: the last digit is close to guessed (collapsed to a few tokens under beam search); a base-level signal is only
+  starting at epoch 16. Not a data bug; more epochs are not blocked by this check.
+
+## 2026-11-16 — next B6 link submitted: DeltaAI job 3613806 (→ epoch 20, STOP 40995)
+- Author approval 2026-11-16 ("2번 승인", confirmed as "에포크 17–20 학습 제출"): ≤ 192 GPU-h (48 h × 4 GPU), link 3 of
+  the stated ≤ 672; spent ≈ 366.
+- Pre-submit: 3551245 verified (above); STAGE_STOP global_step 32796, no TRAINING_DONE; ops dir
+  b6_a2_continue_e12_a4b37ca_20261102 SHA256SUMS OK (sbatch accepts STOP 40995, ENDS includes epoch 20); squeue empty;
+  /work/nvme/bilv 585.6 G of 1000 G (run dir 215 G); bilv-dtai-gh 802 h remaining of 2501.
+- Same command as 3551245 with STOP=40995 → 3613806, PENDING (Priority), limit 2-00:00:00.
+- Note: pronghorn→dtai ControlMaster lasts 12 h from the 11-16 07:51 PST login; later checks need a new login.
+
+## 2026-11-16 — teacher-forced digit accuracy by position (exploratory, NON-SCORING; pgl-gpu a2/tf_digits_20261116)
+- tf_digits.py a447fc8a… (reuses decision_audit_ckpt.Env; b6_denovo input; decoder input = </s> + label[:-1]); 36
+  train/valid windows of COHORT_E12; outputs e08/e12/e16.json (e40831c3… / 22c2dfcd… / 6bcbe231…) + records.
+- All coordinates, argmax among the 10 digits, by position from the end of the number (1 = last digit):
+  - train: e08 0.269 / 0.335 / 0.590 / 0.894 / 0.983; e12 0.249 / 0.365 / 0.721 / 0.926 / 0.991;
+    e16 0.245 / 0.416 / 0.794 / 0.941 / 0.992 (n 1,016 numbers).
+  - valid: e08 0.222 / 0.316 / 0.562 / 0.875 / 0.988; e12 0.220 / 0.377 / 0.698 / 0.935 / 0.988;
+    e16 0.239 / 0.394 / 0.739 / 0.933 / 0.989 (n 706). Non-digit tokens 0.92 at every epoch.
+- copy_split.py: a number already present earlier in the same label ("copy", e.g. UTR end = CDS start; train 166,
+  valid 96) is reproduced at 0.99–1.00. For numbers seen for the first time ("novel"; train 850, valid 610):
+  - last digit: train 0.126 / 0.104 / 0.098, valid 0.100 / 0.097 / 0.121 (e08 / e12 / e16) = chance (0.10), no trend;
+  - tens digit: train 0.209 / 0.242 / 0.304, valid 0.213 / 0.279 / 0.300;
+  - hundreds digit: train 0.525 / 0.674 / 0.759, valid 0.511 / 0.664 / 0.708.
+- Reading: with the true prefix given, the model has no base-level information about a new coordinate's last digit at
+  any of the three epochs; resolution improves from the high-order digits down (hundreds fast, tens slowly). Train
+  windows behave like valid (each seen ~once per epoch, so this does not separate memorisation). Whether this is a
+  limit of the 6× downsampled encoder states or of training length is NOT decided by this test.
+
+## 2026-11-16 — published model resolves the last digit (exploratory, NON-SCORING; Opus subagent, numbers rechecked)
+- pgl-gpu a2/pub_digits_20261116 (pub_digits.py 88340630…, summary.json 05c4bf7b…, shift/summary.json cee4f0c6…).
+  Model: jlomas/HyenaTransgenic-768L12A6-400M snapshot 49c938f8 (v1 vocab, single-gene 6,144 bp-multiple regions);
+  the same 6× Conv1d downsampling before the decoder (snapshot modeling_HeynaTransgenic.py:228–245, :412).
+- 110 single-gene examples cut from the 36 diag_rows windows. Sanity: teacher-forced feature names 0.994, strand 1.000;
+  greedy decode 110/110 parseable, mean CDS bp Jaccard 0.817. Label feature order and all-'A' phase were inferred
+  empirically (lowest NLL), not read from the training data.
+- Teacher-forced, novel coordinates (recomputed independently from the records): last digit 0.802 (n 1,451), tens
+  0.837, hundreds 0.890; copy 0.996 / 1.000 / 0.965 (n 259). B6 e16 for comparison: 0.10–0.12 / 0.30 / 0.71–0.76.
+- Memorisation control: 74 Athaliana genes with the region start moved by 1, 3, 5 bp (222 examples): novel last digit
+  0.787 (n 3,093); greedy CDS boundaries land on the shifted reference in 659/800, 659/806, 669/804 and on the
+  original (memorised) coordinate in 2, 0, 2. Free-running offsets: CDS start exact 443, CDS end exact 454, with 72 / 68
+  boundaries having no reference within 15 bp.
+- Reading: 6× downsampling does not prevent base-level coordinates in this model family. Caveats: easier setup
+  (one centred gene, ≤ 4-digit coordinates, 6,144 bp regions vs B6's 30,720 bp multi-gene windows and 5 digits),
+  likely trained on these genomes (shift control covers Athaliana only), different size/training length. It does not
+  say how much training B6 needs.
+
+## 2026-11-16 — boundary refinement v2 prototype on dev data (exploratory; e8/e12 TRAIN only; e16 and valid untouched)
+- Author: "제안 대로 진행 한다" (digit accuracy as progress indicator at epoch 20; design refinement v2; revisit training
+  if the last digit is still at chance at epoch 20).
+- pgl-gpu a2/boundary_refine_v2_dev_20261116/proto_v2.py: per transcript plan, motif candidates within ±k for every CDS
+  boundary; choose the minimal-displacement chain that is an ORF (ATG, stop only as last codon, length % 3 = 0);
+  no ORF chain → v1 result.
+- e12 train (31 genes): genes with an ORF chain 0 at k 15, 1 at k 30, 13 at k 50. Boundary precision / recall, all genes:
+  k 15 v1 = v2 = 0.196 / 0.081; k 30 v1 0.217 / 0.090, v2 0.214 / 0.088; k 50 v1 0.232 / 0.096, v2 0.293 / 0.121
+  (exact-interval precision 0.058 → 0.116). Within the 13 ORF genes at k 50: precision 0.302 → 0.462.
+- e8 train (25 genes): ORF chain for 0 / 1 / 1 genes; no effect.
+- Reading: a whole-gene ORF constraint cannot act at ±15 because at least one boundary per gene is farther off (or an
+  exon is missing/extra); it needs a wide window and helps only genes whose predicted exon set is already right.
+
+## 2026-11-16 — refinement v2 / v2s design reviewed before implementation
+- Author: "1번 하고 opus 로 2번 하면 되지 않아? 만들기 전에 codex 리뷰하고" → v2 (ORF + UTR rule) by Claude, v2s (v2 + splice
+  PWM) by an Opus subagent, design reviewed by Codex first.
+- a2_boundary_refine_20261107/DESIGN_BOUNDARY_REFINE_V2_20261116.md draft 3, sha256 3e736d83cac7e7e452fa5a2914b26f50930529e293f5ba4423b95f2d13ac92da.
+  Codex round 1 REVISE (10: terminal-codon containment, locks vs later-plan roles, − strand tie frame, UTR mapping
+  ambiguity, "zero overlaps" claim, phase contract, cross-family leak, PWM exclusion by genomic identity, open v2s
+  grid, comparator arms); round 2 REVISE (3 on v2s: missing-base scoring, pwm fallback ties, empty eligible set);
+  round 3 APPROVE.
+- Fixed by the design: dev = e8/e12 TRAIN only; e16 retrospective, e20 prospective; both families frozen in one
+  registration before either touches evaluation data; four arms (identity, v1 frozen_r5 k15, v2, v2s); "better than v1"
+  criterion; K = 50; v2s grid λ {0, 0.05, 0.1, 0.2, 0.5} × fallback {v1, pwm}.
+
+## 2026-11-16 — refinement v2 implemented (candidate; not frozen, not registered)
+- a2_boundary_refine_20261107/v2/: refine_v2.py a75b0d54… (imports the unchanged r5 refine_boundaries.py f70d52c2…),
+  test_refine_v2.py 25 tests pass (pgl-gpu transgenic_wp5 python). Tests were written before the module; because the
+  module did not exist on the base, teeth were checked by mutation instead: 13 of 15 single-rule mutations are caught
+  after adding 5 tests (containment of the stop codon, ATG start, lock vs later-plan candidates, fallback k, exon order).
+- Dev run (dev_v2.py; TRAIN split only, K = 50): e12 31 genes → orf 13, v1_fallback 18, utr_revert 1, returned CDS/UTR
+  overlaps 0; boundary precision / recall v1 (k 15) 0.196 / 0.081 → v2 0.279 / 0.115; exact-interval precision
+  0.043 → 0.109; CDS bp precision 0.864 → 0.882. e8: orf 1 of 25; 0.036 / 0.017 → 0.039 / 0.018.
+- v2s: Opus subagent (splice PWM, design section "v2s rule"); v2 API handed over (score / lam / fallback hooks).
+- Codex review of the v2 implementation started. Still to do: four-arm evaluator, freeze, one registration for v2 + v2s.
+- Design amendment 1 (before any v2s dev scoring): PWM junctions = CDS-flanked introns only; train-row sampling rule;
+  cohort rn = DB rn − 1 (matching by coordinates). Design file now sha256 374a5482bc5084dbf90eb3aca05082c7a703b1ee5296c04d5d4248acf64bd476 (draft 3 text unchanged).
+- v2 four-arm evaluator v2/eval_refine_v2.py + 5 tests (30 with the module tests). Real-data check on epoch 12, arms
+  identity + v1 only: v1 arm = registered e12/result.json k15 block except the r5 key mixed_strand_genes (0).
+- Codex review of the v2 implementation, round 1: REVISE, 4 findings (CDS listed twice in a plan labelled orf; UTR
+  overlap check skipped across strands; plans without CDS; gene counters). DP state merging judged sound (12,000 chain
+  and 2,000 multi-plan exhaustive comparisons by the reviewer). Fixed: refine_v2.py 7c5d3117…, tests 39 (34 module +
+  5 evaluator); 3 of the new tests fail on the pre-fix copy. Non-coding plans made explicitly exempt (design
+  amendment 2; design file sha256 6fb8b233…). Dev numbers unchanged (e12 orf 13 / fallback 18, 0.279 / 0.115).
+  Round 2 (implementation + four-arm evaluator) started.
+- v2s Phase 1 (Opus subagent; pgl-gpu a2/boundary_refine_v2_dev_20261116/v2s, pronghorn $PREP/boundary_v2s_20261116):
+  sampled 12,482 train rows (1/16 by md5 of geneModel; 18 dropped by the cohort exclusion); 174,623 deduplicated
+  junction keys, CDS-flanked donor 78,875 / acceptor 79,508 (canonical GT 85,575, GC 1,426, AG 87,363 over all);
+  0 keys with differing context across copies (checks the rc mapping). PWM (scope B) pwm_params_cds.json fda0394d…:
+  information donor 6.74 bits, acceptor 7.46 bits; consensus scores 11.88 / 18.66 vs random means −15.9 / −19.2.
+  splice_pwm.py 3d8ac36c…, 11 tests. Extraction ran 87 s on the pronghorn login node (peak RSS 6.3 GB).
+- Side observation from the extraction, NOT verified here: 5,663 train rows genomically overlap some valid/test row
+  (none of them overlaps the 12 valid cohort tiles). To be checked against the corpus leak-masking design.
+- Codex implementation review round 2: REVISE, 2 findings (evaluator could mix record snapshots; lock_fail lost for a
+  plan repeating a locked CDS). Fixed: refine_v2.py 594912d0…, eval_refine_v2.py 9a61fd0b… (inputs read once, sha256
+  must be unchanged after the r5 gate, input hashes reported); 3 new tests fail on the pre-fix copies. Round 3 running.
+- v2s Phase 2 (Opus subagent; dev data only, TRAIN records of e12/e8): all 10 grid points eligible; selected
+  λ = 0.05, fallback = pwm (tie with λ 0.1 on e12 boundary recall 61/334, decided by e8 23/668 vs 22/668).
+  Rule file v2s_rule.json 60eaf5fb… (PWMs + selection), splice_pwm.py d2784a1a…, 48 tests, grid_table.json 9e712b7c….
+  Rechecked independently by Claude with refine_v2 594912d0: e12 train boundary recall v1 27/334 → v2 77/668 → v2s
+  61/334; boundary precision 0.196 → 0.279 → 0.442; exact-interval precision 0.043 → 0.109 → 0.283; CDS bp precision
+  0.864 → 0.882 → 0.885. e8 train boundary recall 11/668 → 12/668 → 23/668.
+- Combined suite in v2/ (r5 evaluator tests + v2 + evaluator + splice_pwm): 129 passed. Codex review of the v2s
+  implementation started. Nothing frozen or registered yet; no epoch-16 or valid-split record has been refined.
+- Codex implementation review round 3: REVISE, 2 findings on the evaluator (a change restored during the r5 run was
+  missed; input hashes keyed by basename collide). Fixed: eval_refine_v2.py 0968b61b… reads the three inputs once, runs
+  the unchanged r5 evaluator on a private copy of those bytes and computes the other arms from the same bytes; hashes
+  by role. 2 new tests fail on the pre-fix copy; suite 129 passed. Round 4: APPROVE (v2 module refine_v2.py 594912d0…
+  approved in round 3 apart from the evaluator findings).
+- Codex review of the v2s implementation (splice_pwm.py d2784a1a…): REVISE, 2 findings, both rule-file validation
+  (selection.lam not checked against the grid / finiteness; PWM geometry not checked). Extraction, fitted parameters
+  and selection were reproduced by the reviewer. Fix handed to the subagent (failing-first tests required).
+- v2s fix by the subagent: splice_pwm.py f9339ffd… (load_hooks validates λ against the grid and finiteness, fallback
+  name; validate_params checks background and PWM geometry), 41 tests added, 23 fail on d2784a1a; rule file
+  v2s_rule.json 60eaf5fb… unchanged and reproduces the dev grid row. Reviewed copy kept in v2s/reviewed_d2784a1a/.
+- Codex v2s review round 2: REVISE, 1 finding (geometry fields accepted equal-valued floats). Fixed by Claude:
+  splice_pwm.py 3c863c8e… (one line: geometry fields must be int), test_splice_pwm.py 540c9c7e… (+4 cases, all 4 fail
+  on f9339ffd). Round 3: APPROVE, no findings.
+- Suite in v2/ on pgl-gpu (transgenic_wp5 python, `-m pytest -q -p no:cacheprovider`): 174 passed = r5 evaluator 39 +
+  v2 rule 35 + four-arm evaluator 7 + splice PWM 93, with refine_v2.py 594912d0…, eval_refine_v2.py 0968b61b…,
+  splice_pwm.py 3c863c8e…, v2s_rule.json 60eaf5fb…. Dev numbers rechecked with these files: e12 train boundary recall
+  v2s 61/334, e8 23/668.
+- Registration draft PREREG_BOUNDARY_REFINE_V2_20261116.md + SHA256SUMS_v2; Codex review of the registration: REVISE,
+  4 findings (checksum command vs layout, full rows digest and path, wording on valid/test rows, review/test records
+  missing from PROGRESS) — addressed.
+
+## 2026-11-16 11:59:33 PST — boundary refinement v2 + v2s registration FIXED
+- PREREG_BOUNDARY_REFINE_V2_20261116.md rev 1, sha256 ea64648cb1671e5a8b67121b2876ac25ea9cabba5ddcf4f8390b91e1a978235b.
+  Codex review of the registration: round 1 REVISE (4), round 2 REVISE (1: wording that claimed the freeze records
+  before they existed; reworded as prescribed).
+- Frozen: SHA256SUMS_v2 (refine_boundaries.py f70d52c2…, eval_refine.py c1edfd5c…, refine_v2.py 594912d0…,
+  eval_refine_v2.py 0968b61b…, splice_pwm.py 3c863c8e…, v2s_rule.json 60eaf5fb…, tests, design 6fb8b233…).
+- pgl-gpu a2/boundary_refine_20261107/frozen_v2/ (read-only 0444 / 0555): `sha256sum -c SHA256SUMS_v2` all OK,
+  registration sha OK, suite 174 passed there (11:59 PST).
+- At fixing time no v2 / v2s output existed for any epoch-16 record or any valid-split record.
+
+## 2026-11-16 12:00 PST — registered v2 / v2s evaluation on epoch 16 (RETROSPECTIVE): both better than v1 in train and valid
+- pgl-gpu run_e16_20261116/refine_v2/result.json e1d90846… (frozen_v2, SHA256SUMS_v2 OK; RC 0; COMPLETE; four arms;
+  records 8c68448d…). The v1 arm equals the registered epoch-16 v1 result (159/668, 126/498).
+- Train (668 reference boundaries; 55 predicted genes: orf 23, fallback 32):
+  boundary recall identity 13 → v1 159 (0.238) → v2 192 (0.287) → v2s 285 (0.427); boundary precision 0.027 / 0.331 /
+  0.399 / 0.593; exact-interval precision 0 / 0.108 / 0.154 / 0.398, recall 0 / 0.077 / 0.109 / 0.282; CDS bp
+  precision 0.8339 / 0.8404 / 0.8486 / 0.8545, recall 0.6430 / 0.6451 / 0.6455 / 0.6543; dist median 12 / 11 / 7 / 0.
+- Valid (498 reference boundaries; 39 genes: orf 13, fallback 26):
+  boundary recall 4 → 126 (0.253) → 148 (0.297) → 235 (0.472); boundary precision 0.009 / 0.279 / 0.327 / 0.520;
+  exact-interval precision 0 / 0.089 / 0.150 / 0.350, recall 0 / 0.079 / 0.134 / 0.312; CDS bp precision 0.7976 /
+  0.8052 / 0.8162 / 0.8254, recall 0.8089 / 0.8119 / 0.8110 / 0.8209; dist median 17 / 17 / 15 / 0.
+- "Better than v1": v2 true/true, v2s true/true → better_than_v1_both {v2: true, v2s: true}.
+- Counters: within-plan CDS/UTR overlap genes returned 0 in both splits for v2 and v2s (v1: 33 train, 23 valid);
+  cross-plan overlap 1 train gene; utr_revert 0, utr_ambiguous 0, lock_fail 0. Stored phase letters disagree with the
+  chain in 35/55 train and 31/39 valid genes before refinement and are not rewritten (33–35 / 29 after).
+- Caveats: retrospective (epoch-16 unrefined and v1 aggregates were known before the design), same 60 loci as every
+  earlier analysis, valid is not a strict holdout. Prospective check = epoch 20 (job 3613806). No rule is adopted.
+
+## 2026-11-16 12:30 PST — context handoff
+- 3613806 PENDING (Priority) at 12:30 PST (squeue + sacct). No watcher runs for it in this session.
+- Updated: .atl/resume.md (new top block), .atl/todo.md (new top checklist), .atl/quarantine.md (+ "2026-11-16 추가"),
+  .atl/intent.md (+ 2026-11-16 section), CLAUDE.md (start-here pointers, GPU link rule, ControlMaster note),
+  AGENTS.md (pointer sentence), README.md (+ "Handoff notes" section), root quarantine.md (archive marker).
+  New: ISSUE.md (register), INTENTION.md / TODO.md / resume.md (pointers to .atl/). Nothing committed.
+- Subagents of this session (pub-digits, v2s-pwm) are idle; their outputs are on pgl-gpu a2/pub_digits_20261116 and
+  a2/boundary_refine_v2_dev_20261116/v2s (copies under a2_boundary_refine_20261107/v2s).
