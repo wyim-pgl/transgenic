@@ -42,7 +42,7 @@ no API key, $0).
 
 ## Session recovery
 
-When resuming interrupted work, read `.atl/resume.md` first, then the current top checklist in `.atl/todo.md`; consult `.atl/quarantine.md` before repeating a failed approach. Follow the latest handoff linked from resume for current branches, agents, and job IDs; older handoffs are historical snapshots. Verify live Slurm status before resubmitting jobs. Implementation branches are not merged into main; build/query graft in the selected worktree to see those changes.
+When resuming interrupted work, read `.atl/resume.md` first, then the current top checklist in `.atl/todo.md`; consult `.atl/quarantine.md` before repeating a failed approach. Open issues and pending author decisions are in `ISSUE.md`; purpose and decisions in `.atl/intent.md` (root `INTENTION.md`, `TODO.md`, `resume.md` are pointers to the `.atl/` files). The detailed log of the current work is `notes/b6_wp5_prep_20261022/PROGRESS.md`. Follow the latest handoff linked from resume for current branches, agents, and job IDs; older handoffs are historical snapshots. Verify live Slurm status before resubmitting jobs. Implementation branches are not merged into main; build/query graft in the selected worktree to see those changes.
 
 ## Continuous TODO execution
 

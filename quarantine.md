@@ -1,5 +1,7 @@
 # quarantine.md — 저장소 격리소
 
+> **CAUTION 2026-11-16 — ARCHIVED BELOW.** 이 파일(루트 `quarantine.md`, 대소문자 구분 없는 파일시스템에서는 `QUARANTINE.md` 와 같은 파일)은 2026-10-12 이전의 과거 기록이다. 반복하지 않을 접근의 현재 정본은 [.atl/quarantine.md](.atl/quarantine.md) (최신 절 "2026-11-16 추가")이다.
+
 > **현재 정본(2026-10-12):** [.atl/quarantine.md](.atl/quarantine.md), [.atl/resume.md](.atl/resume.md), [RESTART_HANDOFF_20261012](notes/RESTART_HANDOFF_20261012.md). C2 컴파일 이력에 따른 재개 차이 원인 확인; 운영 수정은 아직 미구현. 아래는 역사 기록이다.
 
 > **재시작 포인터 — 2026-09-23 10:15 PDT:** 현재 상태는 [.atl/resume.md](.atl/resume.md)와 [RESTART_HANDOFF_20260923](notes/RESTART_HANDOFF_20260923.md)에 있다. A46은 승인됐고(09-22) A48이 추가됐으며, WP1 코드는 `/tmp/b6-wp1-20260922`에서 커밋 없이 개발 중이다. 새 재발 방지 항목은 [.atl/quarantine.md §1o](.atl/quarantine.md)에 있다. 아래의 09-16 포인터는 역사 기록이다.

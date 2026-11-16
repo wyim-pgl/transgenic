@@ -1230,3 +1230,11 @@ python train/train_HyenaTransgenic_RTX4090.py \
 This project is licensed under the [Creative Commons Attribution-NoDerivatives 4.0 International License (CC-BY-ND 4.0)](https://creativecommons.org/licenses/by-nd/4.0/).
 
 You are free to share and redistribute the material for any purpose, including commercially, as long as you give appropriate credit and do not distribute modified versions.
+
+## Handoff notes
+
+Working records for the B6 production run (not part of the public documentation): current state
+[.atl/resume.md](.atl/resume.md), tasks [.atl/todo.md](.atl/todo.md), open issues [ISSUE.md](ISSUE.md), purpose and
+decisions [.atl/intent.md](.atl/intent.md), approaches not to repeat [.atl/quarantine.md](.atl/quarantine.md), agent
+rules [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md), detailed log
+[notes/b6_wp5_prep_20261022/PROGRESS.md](notes/b6_wp5_prep_20261022/PROGRESS.md).

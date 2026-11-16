@@ -1,10 +1,29 @@
 # TODO — B6 파일럿 연속 실행 / Delta CPU / 전체 Graphify
 
+## 2026-11-16 현재 체크리스트 (이 절이 현재 지시; 아래는 이전 기록)
+
+- [x] 11-13 B6 3551245 (→ 에포크 16) 완료·검증. 11-16 에포크 16 디코더 감사 + v1 보정 평가 완료. [PROGRESS](../notes/b6_wp5_prep_20261022/PROGRESS.md)
+- [x] 11-16 좌표 끝자리 진단(타깃 균일 / teacher forcing 자리별 정확도 / 공개 모델 대조).
+- [x] 11-16 경계 보정 v2·v2s 설계(Codex 승인)→구현→Codex 승인→등록·고정→에포크 16 회고 평가.
+- [ ] **3613806 (→ 에포크 20, STOP 40995) 종료 확인**: `sacct -j 3613806 -X`, payload 로그 "stage stop verified", STAGE_STOP epoch_20, TRAINING_DONE 없음, epoch_17…20 + step companions. 11-16 12:30 PST 현재 PENDING. → ISSUE W1
+- [ ] 에포크 20 디코더 감사 **등록(출력 전)** → `runner_v2` fetch 34845 36895 38945 40995 → probe → `decision_audit_ckpt.py --epoch-label epoch_20` → `analyze_modes.py --prev-summary` e16 summary. (run_e16_20261116/run_e16_B6.sh 를 본뜬다.)
+- [ ] 에포크 20 에서 frozen_v2 네 방식 평가(등록 문서 그대로, 재조정 금지) + 자리별 정확도(tf_digits.py; 마지막 자리가 0.10 을 벗어나는지).
+- [ ] 저자 결정 요청: production 디코더(P 권고), 보정 규칙 채택 여부. → ISSUE W2, W3
+- [ ] train 행 5,663개가 valid/test 행과 유전체상 겹친다는 관찰 확인(누출 마스킹 설계와 대조). → ISSUE T1
+- [ ] 에포크 21–22 구간 설계: STOP 45094 는 에포크 경계가 아님(별도 설계 필요). → ISSUE T2
+- [ ] 저자가 요청하면 notes/.atl 커밋 (현재 `notes/b6_wp5_prep_20261022/` 전체가 untracked).
+
+
 정본: [resume](resume.md), [B6 진행 기록](../notes/b6_pilot_resume_20261020/PROGRESS.md). 기존 승인 범위의 다음 실행 가능한 항목을 추가 승인 없이 이어간다. 과학적·소유권·자원 게이트는 유지한다. 과거 상세 완료 체크리스트는 [10-20 기록](todo_history_20261020.md)에 보존했다.
 
+- [x] B6 3459748 replay equal:true (10-27, ≤5 GPU-h validation); C2 submitted 3469437 (pending). Next: C2 replay → monitor both to 8,199 → probes.
+- [x] Storage: nvme quota raised to 1000G (10-26); guard PASS (projected 567.9 GiB); pilot archive move shelved (script revised after Codex r8 REJECT, unreviewed). Run ops/storage_guard_20261026 guard before C2/retry/Stage-2 links.
+- [ ] **10-25 A2 Stage 1 (승인: 200 GPU-h 상한)**: ✅ bridge a4b37ca Codex APPROVE(8차) · ✅ nvme 이관(23202166, 여유≈170GB) · ✅ probe wrapper a103abe APPROVE · ✅ snapshot `repo_b6_a2_a4b37ca` 스테이징·사전검사 · ✅ **B6 제출 DeltaAI 3459748**(25 h, STOP 8199, 예상 시작 10-31) → B6 `BRIDGE_REPLAY.json` equal:true 확인 → C2 제출(같은 명령, ARM=C2) → epoch 3/4 probe+decode endpoint(wrapper a103abe, txnum-v1 주, frozen 병기) → 저자 보고. 재시도는 남은 GPU-h/4로 --time 축소. 사용 GPU-h 0.016. [기록](../notes/b6_wp5_prep_20261022/PROGRESS.md), [스테이징](../notes/b6_wp5_prep_20261022/STAGING_A2_a4b37ca_20261026.md)
+- [ ] 10-25 amendment 초안 Codex 재리뷰 → 저자에게 최종본 제시. txnum-v1 채점 채택: Codex가 위임받아 채택(규칙 3.5). 과거 frozen grammar 디코드 영향 감사.
 - [ ] **10-21 우선순위: ccloop으로 현재 B6/C2 모델 학습·검증 완성.** 현재 모델의 미완료 단계만 교차 검토하고 다음 실행 가능한 작업을 수행한다. 네 종 Helixer 확장 목표는 사용자 일시중지이며 BUSCO/BLAST/OMArk/CDS/mRNA/exon/UTR 요구는 보존한다. [ccloop 진행 기록](../notes/ccloop_current_model_20261021/PROGRESS.md).
 - [x] 현재모델ccloop 첫계획교차검토: Claude300초timeout 후Kimi대체검토 수락. 실제모델완료/게이트통과로해석하지않음.
 - [x] DeltaCPU scorer23105376: 고정gffcompare0.12.6 바이너리SHA결속·실제x86/0GPU synthetic chain fixture PASS,7초/COMPLETED0:0. 공유C2final4099meta재확인.
+- [x] **10-22 WP5 준비 1·2번 완료**(`b6-wp5-prep-20261022` 87b8f33, Codex APPROVE, 72 passed; [기록](../notes/b6_wp5_prep_20261022/PROGRESS.md)). - [x] 저자 결정 8개 반영(WP5_AUTHOR_DECISIONS_20261022.json). - [x] ID 대응표 추출 6209305·고정 edb9bb6(Codex APPROVE). - [ ] C5 명세 검토 - [ ] C2 pilot 예측(GPU, 비용 추정 후 승인) - [ ] 채점용 A-ONT1/A-CCS23 pilot 정렬 - [ ] B6 최종(3429921) (원래 항목:(B6 최종 전 GPU 없이). writer 위임: worktree `/tmp/b6-wp5-prep`, 브랜치 `b6-wp5-prep-20261022`(from 198ce14). (1) 300 pilot 유전자좌 입력·채점 목록 `notes/b6_wp5_prep_20261022/WP5_INPUT_SCORE_MANIFEST.json`(fail-closed, 입력/채점 소인 검사, C2 final·B6/C5 자리표시, WP2c 산출물), (2) `revision/scripts/b6/wp5_evaluate.py`(GFFCompare 개수 → pooled F1, paired locus bootstrap, G1/G2 판정, 합성 300 유전자좌 시험). 동결 문서에 없는 규칙은 기본값 없이 필수 인자로 두고 사용자 결정. 다음: Codex 리뷰.
 - [ ] WP5 readiness: 고정300loci/pairedbootstrap/G1/G2와C2/B6fixed-step·C5·입력/스코어링분리·실행환경을결속한다. 기존MVP50전용평가기그대로사용금지. B6final4099미생성; 준비근거와부족한연결을현재모델진행기록에남긴다.
 
 - [x] C2 컴파일 이력 복구198ce14, 실제4GPU3369694/3370048 정확일치 PASS, 본학습3379630의4099/final/epoch평가/DONE/accounting/controller complete 확인. 원본200·진단256 보존.

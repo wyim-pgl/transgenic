@@ -47,3 +47,18 @@
 | pronghorn기본tmux서버kill | protocol불일치때전용socket codex-archive-20261009사용. 기존서버보호. |
 
 추가고정규칙: pronghorn s1-pgl/s2-core만사용(s3-sponsored금지). Slurm.extern OOM0:125는저자지시에따라판정에서제외하되batch OOM은실제실패다. 증거DB786GB·원본checkpoint200·B5latest/best/최근epoch는보호한다. 사용자10-12명시승인에따라수정·검증후C2본학습에승인을다시묻지않는다.
+
+## 2026-11-16 추가 (B6 에포크 16 / 경계 보정)
+
+| 반복하지 않을 접근 | 확인된 사실/대안 |
+|---|---|
+| "예측 좌표 끝자리 쏠림은 학습 타깃이 뭉쳐 있어서"라는 가정 | 타깃은 균일(corpus DB 2% 표본, 끝자리 각 0.099–0.103). 쏠림은 모델이 마지막 자리를 모르는 상태에서 빔 탐색이 근소하게 높은 숫자를 고르기 때문. [PROGRESS](../notes/b6_wp5_prep_20261022/PROGRESS.md) 11-16. |
+| teacher-forced 마지막 자리 정확도 ≈0.24 를 "염기 단위 신호가 있다"로 해석 | 앞에 나온 좌표를 베끼는 경우(UTR 끝 = CDS 시작)가 ≈1.0 이라 부풀려진 값. 처음 나오는 좌표만 보면 ≈0.10 (무작위). copy/novel 을 반드시 분리한다(`a2/tf_digits_20261116/copy_split.py`). |
+| "6× 축소 구조라서 염기 단위 좌표가 불가능"이라는 가정 | 같은 축소 구조의 공개 모델(jlomas/HyenaTransgenic-768L12A6-400M)은 마지막 자리 0.80, 입력을 1/3/5 bp 밀면 예측도 따라 움직임. 구조 변경 arm 을 지금 추진할 근거 없음. 단 공개 모델 과제가 더 쉽다(단일 유전자 6 kb, 4자리). |
+| 경계 보정 v1 (가장 가까운 모티프, ±15) 을 출력 규칙으로 사용 | 보정 후에도 경계의 ≈70 % 가 틀리고 CDS–UTR 겹침 유전자가 train 33/55, valid 23/39. v2/v2s 가 대체 후보(등록 ea64648c…). v1 은 비교 기준으로만 유지. |
+| 전체 유전자 읽기틀(ORF) 조건을 ±15 bp 에서 사용 | 개발 자료(e12 train 31 유전자)에서 ORF 조합이 0개. ±50 에서 13개. v2 는 K = 50 + 실패 시 v1/pwm 보정. |
+| R′ / R2 (강제 비어있지 않은 디코딩) 를 에포크 16 에서 production 으로 승격 | P 와 다른 곳은 train 2창뿐이고 둘 다 CDS 겹침 0 (예측 1,417 bp, TP 0). valid 에는 P 가 빈 창이 없어 차이가 날 수 없음. 임계값 0.5 를 e16 사후 관찰(n = 4)로 조정하지 않는다. |
+| 평가기에서 "보정 반경 0"을 무보정 대조로 사용 | v2 는 반경 0 에서도 v1 k15 보정으로 떨어질 수 있다. 무보정·v1·v2·v2s 를 같은 원자료에서 각각 계산(`eval_refine_v2.py`). |
+| pgl-gpu 컨테이너의 `python3` 로 pronghorn DuckDB 질의 | `_duckdb` 모듈은 cpython-311 용. `singularity exec -B /data/gpfs …micromamba.sif /data/gpfs/home/wyim/micromamba/bin/python` + `PYTHONPATH=$PREP/duckdb_runtime` 를 쓴다. |
+| cohort 파일의 `rn` 으로 corpus DB 행을 조회 | cohort/diag 의 rn = DB rn − 1. 유전체 좌표(species, chromosome, start, fin)로 대응한다. |
+| `codex exec` 를 stdin 연결한 채 실행 | 입력 대기로 멈춘다. 항상 `< /dev/null`. |

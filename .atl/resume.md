@@ -1,5 +1,17 @@
 # Resume — 현재 B6/C2 모델 완성 우선 / B6 본학습 대기 / Delta CPU 사용 가능
 
+📌 **2026-11-16 12:30 PST 최신 (이 블록이 현재 상태; 아래 블록들은 이전 기록):**
+- **학습:** B6 `runs/b6_a2_bridge/B6` 에포크 16 완료 — DeltaAI 3551245 COMPLETED 0:0 (step 32,796, eval_loss 0.5052, 매 에포크 is_best). 다음 구간 **3613806** (STOP 40995 = 에포크 20, ≤192 GPU-h, 저자 승인 11-16) 은 11-16 12:30 PST 실측 **PENDING (Priority)**. 누적 연장 예산 ≈366 / 672 GPU-h, 계정 bilv-dtai-gh 잔여 802 h. 이 세션에는 3613806 감시가 없다 — 상태는 `sacct -j 3613806 -X` 로 직접 확인. pronghorn→dtai ControlMaster 는 로그인 후 12 h 만 유지(11-16 07:51 PST 로그인): 만료되면 저자가 `ssh pronghorn; ssh -fN dtai` (Duo).
+- **에포크 16 등록 분석 완료** ([등록](../notes/b6_wp5_prep_20261022/A2_DECODE_MODES_PREREG_E16_20261116.md) e45bbf84…, Codex APPROVE): PARITY_OK 60/60. P 유효 예측 44/48 (e12 34), 대조 0/12; valid CDS 정밀도/재현율 0.798/0.809 (e12 0.699/0.526), train 0.834/0.643. R′=R2 는 train 2창만 다르고 둘 다 TP 0 → **P 유지 권고, 저자 결정 대기**.
+- **경계 문제 진단:** 학습 타깃 좌표 끝자리는 균일(DB 확인). teacher forcing 에서 처음 나오는 좌표의 **마지막 자리 정확도 ≈0.10 = 무작위** (e8/e12/e16, train·valid 동일), 십의 자리 0.21→0.30, 백의 자리 0.51→0.71. 같은 6× 축소 구조의 공개 모델은 0.80 (입력 이동 대조로 암기 아님 확인) → **구조 한계가 아니라 B6 학습 상태**.
+- **경계 사후 보정 v2 / v2s 등록·고정** ([등록](../notes/b6_wp5_prep_20261022/a2_boundary_refine_20261107/PREREG_BOUNDARY_REFINE_V2_20261116.md) ea64648c…, [설계](../notes/b6_wp5_prep_20261022/a2_boundary_refine_20261107/DESIGN_BOUNDARY_REFINE_V2_20261116.md)): 고정 코드 pgl-gpu `a2/boundary_refine_20261107/frozen_v2/` (SHA256SUMS_v2, 테스트 174). 에포크 16 **회고 평가** (`run_e16_20261116/refine_v2/result.json` e1d90846…): 경계 재현율 train v1 0.238 / v2 0.287 / v2s 0.427, valid 0.253 / 0.297 / 0.472; 둘 다 "v1보다 낫다" 충족. **전향 평가는 에포크 20**. 어떤 규칙도 출력에 채택되지 않았다(저자 결정).
+- **정본:** [PROGRESS.md](../notes/b6_wp5_prep_20261022/PROGRESS.md) (11-16 항목들). 이 파일 → [TODO](todo.md) → PROGRESS → [quarantine](quarantine.md) → 루트 [ISSUE.md](../ISSUE.md) 순서로 읽는다.
+- **다음 실행:** (1) 3613806 종료 확인(STAGE_STOP epoch_20 @40995, "stage stop verified") → (2) 에포크 20 디코더 감사 등록(E16 등록과 같은 형식, 출력 전) → fetch/probe/audit → (3) frozen_v2 로 네 방식 평가 + `a2/tf_digits_20261116/tf_digits.py` 로 자리별 정확도 → (4) 저자에게 디코더·보정 규칙 결정 요청.
+
+📌 **2026-11-02 최신:** B6 연장 3480041 COMPLETED (epoch 8 @16,398, 182.36 GPU-h), C2 3469437 COMPLETED (epoch 4 @8,199, 95.46 GPU-h). **어떤 데이터로 학습했는지는 [A2_RUN_DATA_MANIFEST.md](../notes/b6_wp5_prep_20261022/A2_RUN_DATA_MANIFEST.md) / `.json`만 본다** (B6 = 실제 9종 corpus + evidence ON; C2 = 같은 데이터, evidence OFF 대조군; config 차이는 `arm`뿐; c0 provenance 28/28 해시 일치). 진행 기록: notes/b6_wp5_prep_20261022/PROGRESS.md.
+
+🧊 **2026-10-26 (이전):** A2 Stage 1 진행 중. B6 bridge 학습 **DeltaAI 3459748** 대기(ghx4 4GPU, 25 h, 4,000→8,199, 4,099 bitwise replay 게이트, 예상 시작 10-31). 코드 `repo_b6_a2_a4b37ca`(bridge a4b37ca, Codex APPROVE), probe wrapper a103abe(APPROVE). C2는 B6 replay 통과 후 제출. 상한 200 GPU-h. 정본: [WP5/A2 기록](../notes/b6_wp5_prep_20261022/PROGRESS.md), ccloop `~/.local/state/ccloop/transgenic-model-progress-20261024`.
+
 현재 실행 정본: [B6 진행 기록](../notes/b6_pilot_resume_20261020/PROGRESS.md). 이 파일 → [TODO](todo.md) → 정본 진행 기록 → [quarantine](quarantine.md) 순서로 읽는다. C2의 상세 정본은 [기존 handoff](../notes/RESTART_HANDOFF_20261012.md)와 [C2 기록](../notes/C2_REPLAY_PROGRESS_20261012.md)다. 이전 상태는 [10-20 이전 resume](resume_history_20261020.md)에 보존했다.
 
 ## 사용자 지시와 범위
