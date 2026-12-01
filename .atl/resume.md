@@ -2,6 +2,10 @@
 
 **2026-11-26 코드 리뷰 수정:** boundary refinement 개발 평가기의 겹친 CDS 분모 계산 수정, v2s 의존 파일 3개 복원. 338 tests PASS / 독립 리뷰 APPROVE / 동결 해시 유지. 로컬 수정, 미커밋·미배포이며 실제 데이터 재평가는 하지 않았다. 아래 학습 상태는 이번 작업에서 재확인하지 않음. 상세: [PROGRESS.md](../notes/b6_wp5_prep_20261022/PROGRESS.md) 마지막 코드 리뷰 수정 항목.
 
+📌 **2026-12-01 02:10 PST 최신 (이 블록이 현재 상태):** 실행 중인 작업 없음. B6 학습 종료(에포크 22 = 배포 체크포인트, 디코더 P, 보정 v2s), 에포크 22 등록 평가 완료, pronghorn b6_prepare 정리 완료(job 6334475: 삭제 440.5 GiB, pgl-gpu 이관 1,340 GiB, FAIL 0; pgl fileset 71 %). 운영 C0 DB 본체는 이제 pgl-gpu `/data/sda1/wyim/archive/transgenic_b6prepare_20261130/` 에만 있다(복원 명령은 RECEIPT.tsv). **저자 결정 대기:** `merged/b6_v1`(732 GiB) 유지/이관. 정본: [PROGRESS.md](../notes/b6_wp5_prep_20261022/PROGRESS.md).
+
+📌 **2026-11-30 16:35 PST:** 기록 커밋 40afd02 (main, push 안 함). 배포 체크포인트 = 에포크 22 (저자 11-30). **pronghorn job 6334475 (b6prep_cleanup) 실행 중**: b6_prepare 삭제 후보 26개 삭제(완료) + 운영 C0 본체 28개·HSP 큰 파일을 pgl-gpu `/data/sda1/wyim/archive/transgenic_b6prepare_20261130/` 로 tar 이관(진행 중, 약 10 h 예상). 확인: `ssh pronghorn 'tail /data/gpfs/assoc/pgl/data/disk_survey_20261118/b6prepare_to_gpu_20261130/move.log'` (끝나면 ALL_DONE; FAIL 줄이 있으면 원본은 남아 있고 같은 스크립트를 다시 제출하면 이어감). `merged/b6_v1`(732 GiB)은 판단 보류로 그대로.
+
 📌 **2026-11-30 16:15 PST 최신 (이 블록이 현재 상태):** **B6 학습 종료(22 에포크) + 등록된 에포크 22 평가 완료.** 실행 중인 작업 없음(DeltaAI, pgl-gpu).
 - 결과(등록 208ade22…, pgl-gpu `a2/run_e22_20261130`, `a2/tf_digits_e22_20261130`): PARITY_OK 60/60, P 유효 47/48(valid 구간 valid_rn132152 가 invalid 로 바뀜), R′ = R2 = P. CDS P/R train 0.890/0.688, valid 0.852/0.798 (e20 valid 0.831/0.857). v2·v2s 양 split 에서 v1 보다 나음(valid 경계 재현율 v2s 0.528, e20 0.586). 새 좌표 끝자리: train 0.119 "at chance", valid 0.138 "above chance" → 등록 규칙상 "에포크 22 에서 우연 이상"이 아님(e20 에서는 양쪽 모두 이상).
 - **저자 결정 대기:** (1) 배포 체크포인트 → **11-30 결정: 에포크 22**, (2) b6_prepare 하위 항목 이관·삭제([INVENTORY](../notes/evidence_cleanup_20261118/INVENTORY.md)), (3) notes/.atl 커밋.

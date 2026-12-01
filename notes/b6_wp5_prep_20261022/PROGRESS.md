@@ -873,3 +873,19 @@ User instruction (10-22): start WP5 preparation items 1 (input/scoring inventory
 ## 2026-11-30 — author decision: released checkpoint = epoch 22
 - Author ("에포크 22 (권장): 사용"): the B6 production / released checkpoint is `epoch_22` (update 45,094; model sha256 da780969ff736726380a4bb51cb9d0d30987a76bcc39e09d069116f6034da630; DeltaAI `runs/b6_a2_bridge/B6/epoch_22`, pgl-gpu `a2/ckpt_e22/B6/epoch_22`). With the 11-20 decisions: decoder P, boundary refinement v2s.
 - Decided knowing: valid CDS recall on the 12 valid windows is lower at epoch 22 than at epoch 20 (0.798 vs 0.857), one valid window (valid_rn132152) is invalid at epoch 22, and the cause was not examined.
+
+## 2026-11-30 16:32 PST — records committed (40afd02); b6_prepare cleanup job 6334475 started on pronghorn
+- Commit 40afd02 on main (author Won Yim <wyim@unr.edu>, no trailers, not pushed): this session's records only. Left uncommitted (not mine): `.atl/skill-registry*`, `notes/b6_pilot_resume_20261020/PROGRESS.md`, `a2_boundary_refine_20261107/v2/dev_v2.py`, `test_dev_tools.py`, `v2s/*.py`, `graft/`, `data/manifests/*`.
+- Author 11-30 ("진행해"): b6_prepare cleanup per [INVENTORY](../evidence_cleanup_20261118/INVENTORY.md) §0·§1, after TRAINING_DONE. Script `notes/evidence_cleanup_20261118/b6prepare_cleanup_20261130.sh` (sha256 fc534765…; pronghorn `/data/gpfs/assoc/pgl/data/disk_survey_20261118/b6prepare_to_gpu_20261130/`), derived from the 11-18 move script. Tested end to end on a small fixture (26 deleted, 37 moved, sidecars and links kept, restore byte-equal, rerun skips) and by `DRY=1` on the real tree (63 targets validated).
+  - DELETE (26 dirs, ≈440 GiB): 15 C0 dirs not in `merge_prod.sbatch` INPUTS, 7 failed/cancelled/superseded hsp_v3 dirs, `dryrun_20260929`, 3 obs_cache oom/spill entries. A file listing of each is kept (`deleted.<name>.listing.tsv`).
+  - MOVE (≈1,450 GiB) to pgl-gpu `/data/sda1/wyim/archive/transgenic_b6prepare_20261130/`: the 28 production `*.c0.db` bodies (one tar each) and files > 100 MB of the 9 production hsp_v3 dirs. Stream sha256 = stored sha256, then `tar -d` against the source, then only those files are removed. `.PROVENANCE.txt`, `.sha256`, qc json, `align/` links stay.
+  - Not touched: `merged/b6_v1` (732 GiB, undecided), corpus, obs_cache/train_v1 + mmap_v1, wp2c_b6_v1, metadata, source*.
+- Job 6334475 (cpu-s1-pgl-0, account cpu-s1-pgl-0; cpu-s2-core-0 would have started at 22:25), RUNNING 16:32 PST. Log `move.log`, receipt `RECEIPT.tsv` in that directory (receipt copied to the pgl-gpu archive dir). Delete phase finished within a minute; move phase running.
+- Correction: I had told the author "delete ≈ 0.55 TB, move ≈ 1.2 TB"; the inventory figures are 440 GiB and 1,451 GiB (reported).
+
+## 2026-12-01 02:04 PST — b6_prepare cleanup job 6334475 complete
+- sacct COMPLETED, elapsed 09:31:47. move.log: 26 DELETED (440.5 GiB), 37 MOVED (28 C0 bodies + 9 hsp_v3 sets, 1,340.1 GiB), 0 FAIL, ALL_DONE. RECEIPT.tsv 63 lines on pronghorn; 37 move lines copied to pgl-gpu.
+- Checked after the job: under `b6_prepare/c0` 0 `*.c0.db` remain and 28 `*.c0.db.PROVENANCE.txt` remain; 28 C0 dirs and 9 hsp_v3 dirs remain; no hsp_v3 file > 100 MB remains; `merged/b6_v1/evidence_c0.db` untouched. pgl-gpu `/data/sda1/wyim/archive/transgenic_b6prepare_20261130/`: 37 tar files, no `.partial`, 1.4 T; HDD 3.8 T used / 3.5 T free (53 %).
+- pronghorn pgl fileset: 43 T used of 60 T (71 %); it was 53 T (88 %) before this job and 94 % on 11-18.
+- Restore of one item: the command in its RECEIPT line (`ssh gpu cat <tar> | tar -C <b6_prepare> -xf -`). Rebuilding C0, re-merging or rerunning WP2c read_ends from the C0 DBs needs that restore first. The pgl-gpu HDD is a single disk without backup; the C0 bodies now exist only there.
+- Open (author): `merged/b6_v1` (732 GiB) keep on pronghorn or move.

@@ -10,7 +10,9 @@
 - [x] (11-30 저자 결정: **에포크 22 사용**) 저자 결정: 배포 체크포인트(에포크 22 vs 20). 에포크 22 valid CDS 재현율 0.798(e20 0.857), 정밀도 0.852(e20 0.831); valid_rn132152 invalid 원인 확인은 요청 시.
 - [x] (11-30 15:10 PST 등록 확정 208ade22…, Codex 3차 승인; 16:12 PST 실행 완료, 전 단계 RC 0, 보고함) 3672189 종료 후: 에포크 22 평가 등록을 출력 전에 확정(E20 등록의 치환, 디코더 P, 보정 v2s, 60개 구간 다섯 번째 재사용) → fetch 43044 45094 → 평가.
 - [x] pronghorn `evidence/` 용량 정리 (a) 인벤토리, 읽기 전용: `notes/evidence_cleanup_20261118/HANDOFF.md` (2026-11-18, 사용자가 a 선택) → [INVENTORY.md](../notes/evidence_cleanup_20261118/INVENTORY.md) 11-18 완료. b6_prepare 2,747 GiB: 유지 123 / 이관(3613806 후) 1,451 / 삭제 후보 440 / 보류(merged) 732. b6_prepare 밖 폴더는 사용자 결정으로 job 6270398 이 pgl-gpu 이관 중(학습·A2 불필요, C0 재현·WP5 cage 재검증 시 복원).
-- [ ] 저자 결정: b6_prepare 하위 항목 이관·삭제 (INVENTORY §0·§1). B6 학습은 11-27 종료됨. 저자 결정 후 진행.
+- [ ] 저자 결정: `merged/b6_v1` (732 GiB, DeltaAI HDD에 같은 해시 사본) 유지/이관.
+- [x] (12-01 02:04 PST 완료: 삭제 26, 이관 37, FAIL 0) pronghorn job 6334475 (b6_prepare 정리, 11-30 저자 승인) 종료 확인: move.log ALL_DONE, FAIL 0, RECEIPT.tsv.
+- [x] (11-30 저자 "진행해") 저자 결정: b6_prepare 하위 항목 이관·삭제 (INVENTORY §0·§1). B6 학습은 11-27 종료됨. 저자 결정 후 진행.
 - [x] 11-13 B6 3551245 (→ 에포크 16) 완료·검증. 11-16 에포크 16 디코더 감사 + v1 보정 평가 완료. [PROGRESS](../notes/b6_wp5_prep_20261022/PROGRESS.md)
 - [x] 11-16 좌표 끝자리 진단(타깃 균일 / teacher forcing 자리별 정확도 / 공개 모델 대조).
 - [x] 11-16 경계 보정 v2·v2s 설계(Codex 승인)→구현→Codex 승인→등록·고정→에포크 16 회고 평가.
