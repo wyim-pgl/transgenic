@@ -751,3 +751,125 @@ User instruction (10-22): start WP5 preparation items 1 (input/scoring inventory
   New: ISSUE.md (register), INTENTION.md / TODO.md / resume.md (pointers to .atl/). Nothing committed.
 - Subagents of this session (pub-digits, v2s-pwm) are idle; their outputs are on pgl-gpu a2/pub_digits_20261116 and
   a2/boundary_refine_v2_dev_20261116/v2s (copies under a2_boundary_refine_20261107/v2s).
+
+## 2026-11-16 13:18 PST — 3613806 still PENDING; epoch-20 registration CANDIDATE prepared (not fixed)
+- `sacct -j 3613806 -X` PENDING 0:0; `squeue --start` START_TIME N/A, reason Priority, limit 2-00:00:00 (15:18 CST).
+  pronghorn→dtai connection worked (login 11-16 07:51 PST, expires ≈19:51 PST).
+- Drafted, before any epoch-17–20 checkpoint exists: `A2_DECODE_MODES_PREREG_E20_20261116.md` rev 1 CANDIDATE
+  (substitutions of E16 rev 1: epoch_20 @40995, epochs 17–20 probed, prev-summary = e16 summary eb60c23b…; v2/v2s
+  four-arm prospective evaluation per PREREG_V2 unchanged + frozen_r5 k15 continuity; teacher-forced digit accuracy with
+  a pre-stated Clopper–Pearson "above chance" reading). Run kit `a2_e20_prep/` (run_e20_B6.sh, copy_split_e20.py =
+  one-line epoch-list change of copy_split.py, last_digit_ci_e20.py, unchanged tf_digits.py, SHA256SUMS_tf).
+- Checks on existing e16 records only: copy_split_e20 reproduces e16 novel/copy figures; CI script gives train 83/850
+  (0.079–0.120), valid 74/610 (0.096–0.150), both at chance; CI matches scipy beta to 6 decimals. frozen_v2 174 passed,
+  frozen_r5 69 passed in their frozen dirs (transgenic_wp5 python). pgl-gpu free 48 GB (e16 fetch peak need 18.6 GB).
+- Codex review of the candidate requested. Fixing (sha in PROGRESS) only after review and before any fetch.
+
+## 2026-11-16 13:36:06 PST — epoch-20 registration FIXED (A2_DECODE_MODES_PREREG_E20 rev 1)
+- sha256 b13ec8770890c5c8b7d1e18194bf0edce1ae6ce1207e245043218d1d8f47fcf1 (`.sha256` beside it). Codex round 1 REVISE
+  (output refusal missed test/digit logs → fixed), round 2 APPROVE (no finding on (a) rules, (b) script incl. injected
+  failures, (c) Clopper–Pearson vs scipy and novel/copy split, (d) reading rule).
+- 3613806 rechecked PENDING, elapsed 0, immediately before fixing: no epoch-17–20 checkpoint exists.
+- Deployed read-only on pgl-gpu: a2/run_e20_20261116/{registration, run_e20_B6.sh 9e292200…}; a2/tf_digits_e20_20261116/
+  {tf_digits.py a447fc8a…, copy_split_e20.py 6db4c43b…, last_digit_ci_e20.py 30fcbf11…, SHA256SUMS_tf}; all sha OK.
+- When 3613806 ends: verify (sacct COMPLETED 0:0, "stage stop verified" epoch_20 @40995, no TRAINING_DONE) →
+  `bash runner_v2/fetch_a2_ckpts.sh B6 a2/ckpt_e20/B6 34845 36895 38945 40995` → `PREREG_SHA=b13ec877… bash
+  run_e20_20261116/run_e20_B6.sh` (nohup, log run_e20_20261116/run.nohup).
+
+## 2026-11-17 10:03 PST — pgl-gpu HDD remounted; finished checkpoints archived to it
+- Cause of pgl-gpu disk pressure: the 7.3 TB NTFS HDD (fstab `/data/sda1`, set up 08-26 per lab wiki) failed to mount at
+  the 08-31 18:31 reboot ("wrong fs type…", exit 32); ntfs3 on 6.8.0-138 was loaded, the read-only mount logged
+  "It is recommened to use chkdsk" (dirty volume). Author remounted it rw (sudo). The four wiki symlinks
+  (data/Deschampsia, data/opuntia, eggnog_data, temp) resolve again; data 294 GB intact.
+- Moved (copy → per-file sha256 check → remove original → symlink at old path; `archive_move_20261117.sh`, log beside it):
+  a2/ckpt_e05, ckpt_e678, ckpt_e12, ckpt_e16, b5_seed123_archive_copy, b6_epoch01_copy →
+  `/data/sda1/wyim/archive/pgl_gpu_20261117/` (RECEIPT.tsv + per-dir *.src.sha256 manifests; 167 files, all OK).
+  Hardlinks to a2/B6/step_04099 became separate copies on NTFS. Root free 47 → 81 GB. Old paths still work (symlinks).
+
+## 2026-11-17 11:50 — pgl-gpu archive move 2 done
+- `archive_move2_20261117.sh` (log beside it in `/home/pgl/scratch1/wyim/`): 0 failures. Flat (copy, sha256 per file, rm, symlink at the old path): `wyim/transgenic_data/b5` (1,447 files, 81.8 GB), `wyim/bin/Sylvan/LUCA.h5` (9.4 GB), `wyim/bin/Sylvan/toydata` (6.8 GB). Tar (`tar -d` content diff passed, original removed; restore `tar -C <parent> -xf <tar>`): `bin/Sylvan/results` (24 GB), `bin/Sylvan/singularity` (68 GB), 9 HF hub models (≈188 GB). Receipt `/data/sda1/wyim/archive/pgl_gpu_20261117/RECEIPT.tsv` (21 lines, moves 1 + 2).
+- Root: 434 GB free (76 %), was 47 GB before move 1. sda1: 714 GB used of 7.3 TB.
+- Pending: option 1 (fstab gid=1000 remount, user runs sudo), then per-user dirs + README; ntfsfix -d for the dirty flag.
+
+## 2026-11-18 — pgl-gpu HDD shared and dirty flag cleared
+- fstab sda1 now gid=1000 (pgl); remounted (user, sudo). `/data/sda1/{eli,framazan,jlomas,marcelino}` created (pgl, 2775); README rewritten (shared-use rules); link `/home/pgl/scratch1/hdd` -> `/data/sda1`. ntfs3 stores per-file owner/mode for Linux-created files (observed); cross-user write not yet tested by another user.
+- `ntfsfix -d /dev/sda1` (user, unmounted): "processed successfully"; remounted rw with the same options. Should survive the next reboot.
+
+## 2026-11-18 22:00 PST — pronghorn evidence/ inventory (read-only)
+- [INVENTORY](../evidence_cleanup_20261118/INVENTORY.md): b6_prepare 2,747 GiB = keep 123 / move after 3613806 1,451 (production C0 bodies + HSP) / delete-candidate 440 / undecided 732 (merged, DeltaAI copy); jobs 6270423, 6270424 (pronghorn, read-only); folders outside b6_prepare are being moved to pgl-gpu by 6270398 (user decision), not needed for epochs 21–22 or A2 eval.
+
+## 2026-11-20 04:30 CST — 3613806 verified (epoch 20); fetch + registered E20 run started
+- sacct 3613806 COMPLETED 0:0 (batch and extern), elapsed 1-21:20:43, end 11-19 23:59:58 CST. Payload log: "trainer exit 0", "stage stop verified" checkpoint epoch_20, global_step 40995, reason stop_at_global_step, stopper best 0.48729 at epoch 20 (bad_epochs 0). No TRAINING_DONE. Epoch times 11.5 / 11.3 / 11.3 / 11.3 h.
+- pgl-gpu: `fetch_a2_ckpts.sh B6 a2/ckpt_e20/B6 34845 36895 38945 40995` (log `ckpt_e20/fetch.log`; space check OK, 37 small files byte-equal) chained to `PREREG_SHA=b13ec877… bash run_e20_20261116/run_e20_B6.sh` (nohup `run_e20_20261116/run.nohup`).
+
+## 2026-11-20 04:19 PST — registered epoch-20 run complete (all RC 0)
+- Fetch: FETCH_OK 02:42 (epoch_20 model sha 991080b2…, HASHES.tsv d1a7f60f…). Tests OK; RUNNER_OK; AUDIT/ANALYZE/REFINE_V2/REFINE_R5/TF_DIGITS RC 0; E20_DONE 04:19.
+- A (decode modes; summary.json c2fc205e…): VERDICT PARITY_OK 60/60 (781 s), report COMPLETE. P nev 47/48 (train 23 + 1 empty, valid 12, pilot 12), controls 12/12 empty, control positives 0. CDS bp P/R: train 0.827/0.631, valid 0.831/0.857. R′ = R2 differ from P on one window (train_rn12584, p_empty 0.441, FORCED → non-empty-valid; train recall 0.631→0.636, valid unchanged); screen favourable for both. Training effect P e16→e20: nev 44→47; valid CDS 0.798/0.809 → 0.831/0.857; train 0.834/0.643 → 0.827/0.631.
+- B (refine_v2 result d5b542df…): v2 and v2s better than v1 in both train and valid (better_than_v1_both v2 true, v2s true). Boundary recall train id/v1/v2/v2s 0.028/0.298/0.362/0.496, valid 0.040/0.349/0.373/0.586; interval recall valid 0.000/0.130/0.178/0.423; CDS bp not lower. frozen_r5 k15 (f0055b6d…) helpful_both true and equals the v1 arm exactly in both splits.
+- C (tf digits; e20.json c5334141…): novel last digit train 106/850 = 0.125 (CI 0.103–0.149), valid 84/610 = 0.138 (0.111–0.168): "above chance" in both (at chance at e16). Novel tens 0.409/0.375, hundreds 0.791/0.766; copy last digit 1.000/1.000.
+- Pending author decisions: production decoder (P recommended per registration), refinement adoption (v2s), training continuation design for epochs 21–22.
+
+## 2026-11-20 — author decisions after the epoch-20 report
+- (1) Production decoder: **P** (unchanged). (2) Boundary refinement: **v2s adopted** (author; it met the registered "better than v1 in both splits" criterion at epoch 20). Adoption = v2s is the refinement applied to P output from now on; it stays outside the A2 endpoint (registration: NON-SCORING) until a scored use is registered. (3) Epochs 21–22: **design a separate link** (no submission without its own approval and stated GPU-h).
+- Budget ledger: link 3 (3613806) 45.345 h × 4 GPU ≈ 181.4 GPU-h; continuation total ≈ 366 + 181 ≈ 548 of the stated ≤ 672; the last link was stated as ≤ 96.
+- Final-link design drafted: `B6_FINAL_LINK_E22_DESIGN_20261120.md` (option A: no --stop-at-global-step, trainer ends at max_epochs 22 with TRAINING_DONE; epoch 22 = update 45,094 with 12 pending micro never applied, existing trainer behaviour; early stop impossible in 2 epochs; recommended limit 28 h ≤ 112 GPU-h, total ≤ 660 of 672; account balance 621). Nothing built or submitted; waits for author approval.
+
+## 2026-11-20 13:47 CST — final link (epochs 21–22) built, reviewed, deployed; NOT submitted
+- Author 11-20: option A; "시간 제한 없음" → Slurm limit = ghx4 maximum 48 h (cap 192 GPU-h; expected ≈ 23 h ≈ 92 GPU-h). A full 48 h would bring the continuation total to 548 + 192 = 740 > the stated 672: to be confirmed at submission.
+- `b6_final_link_20261120/b6_final_link.sbatch` (sha256 d7c285a4…) derived from b6_continue_link.sbatch ac1734e0…: MODE=final only, no STOP / no --stop-at-global-step, start check (epoch_20 @40995, STAGE_STOP 40995, stopper not exhausted; exit 2), final payload check (TRAINING_DONE, epoch_21 @43044 pending 18, epoch_22 @45094 pending 12 without stage stop, full file sets, companions 3–22, STAGE_STOP unchanged, BRIDGE_REPLAY, exactly one epoch_end 21 and 22 over links/*/train.log; exit 3), unfinished link exit 4 (resubmit unchanged). Training arguments, binds, environment unchanged.
+- Tests `test_final_sbatch.sh` (a5467de7…): 41 ok / 0 FAIL on the new script, 19 FAIL on the parent (failing-first). Codex: round 1 REVISE (3: bare start guards exit 1; weak gate/exit tests; missing epoch_end log check) → fixed → round 2 APPROVE, no findings.
+- DeltaAI: read-only `ops/b6_a2_final_e22_a4b37ca_20261120/` (SHA256SUMS OK; tests 41 ok / 0 FAIL there). Pre-submit: squeue empty, no TRAINING_DONE, run dir 272 G, /work 489 G free, `sbatch --test-only` accepted (estimate: start 11-30 09:23 on gh099). Account balance 621 GPU-h (morning figure; the 13:47 `accounts` call printed nothing).
+- Submit command (after author confirmation): same --export as 3613806 with MODE=final, no STOP, job name b6-a2-final, script ops/b6_a2_final_e22_a4b37ca_20261120/b6_final_link.sbatch.
+
+## 2026-11-23 11:54 CST — final link (epochs 21–22) SUBMITTED: DeltaAI job 3664279
+- Author confirmation 11-23 ("확인") to the 11-20 question "상한 192 GPU-h(48시간 제한)로 제출할까요?": limit 48 h × 4 GPU = cap 192 GPU-h, expected ≈ 23 h ≈ 92 GPU-h. A full 48 h would make the continuation total 548 + 192 = 740 > the earlier stated 672 (told to the author before confirmation).
+- Re-check immediately before submission (11:53 CST): ops `SHA256SUMS` OK (sbatch d7c285a4…), squeue empty, no job since 11-20, no TRAINING_DONE, STAGE_STOP epoch_20 @40995 (bad_epochs 0, best 0.48729), /work 489 G free, account bilv-dtai-gh balance 621 GPU-h.
+- Submitted with the recorded command (job name b6-a2-final, MODE=final, no STOP): **3664279**, PENDING (Priority), limit 2-00:00:00, gres/gpu:4, start estimate N/A. stdout `b6_prep_20260925/logs/b6-a2-final-3664279.out`.
+- On completion verify by the payload, not the Slurm state: "final link verified", TRAINING_DONE, epoch_21 @43044 (pending 18), epoch_22 @45094 (pending 12), STAGE_STOP unchanged. Exit 4 (no TRAINING_DONE, e.g. time limit) → resubmit the same script unchanged, with its own author confirmation.
+- Next after completion: epoch-22 evaluation needs a new registration fixed before any epoch-21/22 output (decoder P, refinement v2s; fifth reuse of the 60 windows).
+
+## 2026-11-24 12:20 CST — 3664279 FAILED at start (wrong SIF path in my submit command); resubmitted as 3672189
+- 3664279: started 11-24 10:04:17 on gh130, FAILED 1:0 after 12 s: `sha256sum: /work/nvme/bilv/wcyim/transgenic/containers/transgenic-ngc-26.08.sif: No such file`. Cause: my submit command used `$W/containers/…`; the image is at `/work/nvme/bilv/wcyim/containers/…` (as in the 3613806 SubmitLine). The 11-20 "submit command" note and `--test-only` had the same wrong path (`--test-only` does not check it). The trainer never started: no `links/3664279`, no TRAINING_DONE, STAGE_STOP unchanged. Cost ≈ 0.01 GPU-h; the queue wait (≈ 22 h) was lost.
+- Resubmitted 12:20 CST, same script (ops SHA256SUMS OK), same variables except `SIF=/work/nvme/bilv/wcyim/containers/transgenic-ngc-26.08.sif` (file present, 11.1 GB): **3672189**, PENDING (Priority), limit 2-00:00:00. Same approval and budget as 3664279 (cap 192 GPU-h, expected ≈ 92); reported to the author.
+- Lesson: copy the submit variables from the previous link's `sacct -o SubmitLine`, and `ls` every path in `--export` before submitting.
+
+## 2026-11-26 20:01 CST — 3672189 RUNNING; handoff records updated
+- 3672189 started 11-26 11:55:31 CST on gh111 (earlier than the 11-26 20:35 estimate). stdout: "start check ok: epoch_20 at 40995". At 20:01 CST: elapsed 8 h 05 m, train.log last global_step 42,480, no `epoch_end` line yet, no epoch_21, no TRAINING_DONE. Expected end ≈ 11-27 11:00 CST (estimate from 11.3–11.5 h per epoch).
+- Unverified reading: `"epoch": 20` in train.log is a 0-based index for the 21st epoch.
+- Handoff: `.atl/resume.md` top block, `.atl/todo.md`, `.atl/intent.md`, `.atl/quarantine.md` §1s, `ISSUE.md`, `CLAUDE.md` (GPU section), root pointers. Not committed.
+
+## 2026-11-26 — boundary refinement review fixes (local)
+
+- User requested implementation of both findings from the full review of `a2_boundary_refine_20261107/`.
+- `v2/dev_v2.py` now uses the registered `eval_refine.metrics` instead of summing overlapping reference CDS lengths. Identity recall for `[0,9)` plus `[3,12)` on the same strand is now 1.0 (previously 0.6667). Invalid predictions still contribute reference bases. Output keys and four-decimal rounding are retained; undefined metrics are JSON null, matching the common evaluator (including empty-reference cases that previously divided by zero).
+- Restored `v2s/{eval_refine,refine_boundaries,refine_v2}.py` as byte-identical copies from `v2/`, matching the existing `v2s/SHA256SUMS` entries. Both `dev_v2s.py` and `confirm_rule.py` now pass dependency loading and code-hash checks. Their full real-data runs were not performed: this host lacks `/home/wyim/wp5/diag_20261024/diag_rows.jsonl` and the remote development inputs.
+- Added `test_dev_tools.py`: overlapping same-strand CDS on both strands, opposite-strand overlap, invalid predictions, undefined metrics, and manifest-checked dependency loading plus PWM fallback. Before the fix: 5 failed / 1 passed; after: 6 passed.
+- Validation on the installed `lab_docx` Python 3.11.17 / pytest 9.2.0: **338 passed** (70.59 s), command from the boundary-refinement directory: `/mnt/f/scratch/bin/micromamba/envs/lab_docx/bin/python -m pytest -q -p no:cacheprovider --import-mode=importlib test_eval.py test_refine.py test_dev_tools.py v2 v2s/test_splice_pwm.py`.
+- `SHA256SUMS_r5` 5/5 and `SHA256SUMS_v2` 12/12 match; frozen production code, parameters, registrations, and historical outputs are unchanged. The v2 manifest was checked against `v2/` plus the root design document, as described in the registration. Independent code review: APPROVE, no actionable findings. Scoped `git diff --check` passed; local graft index rebuilt (55 Python files).
+- Local edits only; no commit, push, remote deployment, evaluation, or new job. Training status above was not rechecked as part of this code fix. Next model milestone remains verification of 3672189 and the separately registered epoch-22 evaluation.
+
+## 2026-11-30 16:31 CST — final link 3672189 verified: B6 training complete (22 epochs, TRAINING_DONE)
+- sacct: 3672189 batch step COMPLETED 0:0, 11-26 11:55:31 → 11-27 10:45:17 CST, elapsed 22:49:46 (gh111). 22.83 h × 4 GPU ≈ 91.3 GPU-h; continuation total ≈ 548 + 91.3 ≈ 639.6 GPU-h (≤ the stated 672).
+- Payload stdout: "start check ok: epoch_20 at 40995", "trainer exit 0", "final link verified: TRAINING_DONE, epoch_21 @43044, epoch_22 @45094, epoch_end 21 and 22 logged". `TRAINING_DONE` = 2026-11-27T10:45:09.
+- meta.json read directly: epoch_21 global_step 43044, pending_micro 18; epoch_22 global_step 45094, pending_micro 12. Companions step_43044, step_45094 present. Run dir 304 G.
+- Losses (train / de novo validation / evidence validation): epoch 21 0.4417 / 0.48588 / 0.47336; epoch 22 0.4377 / 0.48567 / 0.47312. De novo validation by epoch 17–22: 0.4996, 0.4942, 0.4902, 0.4873, 0.4859, 0.4857 (lowest at every epoch; stopper best_epoch 22, bad_epochs 0). The gain from epoch 21 to 22 is 0.0002.
+- The "epoch": 20 field in train.log step lines was the 0-based index of the 21st epoch (confirmed by the epoch_end 21 line).
+- Next: epoch-22 evaluation registration, fixed before any epoch-21/22 checkpoint is fetched or decoded (decoder P, refinement v2s; fifth reuse of the 60 windows). Not started.
+
+## 2026-11-30 15:09:52 PST — epoch-22 registration FIXED (before any epoch-21/22 fetch)
+- `A2_DECODE_MODES_PREREG_E22_20261130.md` revision 1, sha256 208ade22ebbef0eafde7302e7ddd62854e2d61876100f2590b8c11443d866d5c. Substitution of the epoch-20 registration: checkpoint epoch_22 @45094 (companion step_45094), epochs 21–22 fetched and probed, previous summary = epoch 20 (c2fc205e…), four-arm refinement and digit accuracy unchanged. Disclosed: epoch-21/22 losses and best_epoch 22 already known; P and v2s were chosen on the same 60 windows at epoch 20 (fifth reuse, not independent confirmation).
+- Run script `a2_e22_prep/run_e22_B6.sh` sha256 722b1cf5… (diff vs run_e20_B6.sh: epoch / step / path / label / previous-summary substitutions and the header comment). Digit scripts in `a2_e22_prep/SHA256SUMS_tf`.
+- Codex: round 1 REVISE (6), round 2 REVISE (2 text), round 3 APPROVE.
+- At fixing: no epoch-21/22 checkpoint on pgl-gpu (`a2/ckpt_e22` does not exist), no epoch-22 output anywhere.
+- 15:12 PST: deployed to pgl-gpu `a2/run_e22_20261130/` (registration 208ade22…, script 722b1cf5…) and `a2/tf_digits_e22_20261130/` (SHA256SUMS_tf OK); started the chain `fetch_a2_ckpts.sh B6 a2/ckpt_e22/B6 43044 45094` (REUSE_04099) → `PREREG_SHA=208ade22… run_e22_B6.sh`, log `a2/run_e22_20261130/run.nohup` (ends with CHAIN_RC), fetch log `a2/ckpt_e22/fetch.log`. Fetch passed its space check and small-file comparison (21 files byte-equal).
+
+## 2026-11-30 16:12 PST — registered epoch-22 run complete (registration 208ade22…)
+- Chain on pgl-gpu: FETCH_OK 15:15, TESTS_OK 15:15, RUNNER_OK 15:59, AUDIT_RC / ANALYZE_RC / REFINE_V2_RC / REFINE_R5_RC = 0, TF_DIGITS_RC = 0, E22_DONE 16:12:58, CHAIN_RC 0. epoch_22 model sha256 da780969…; HASHES.tsv 7f474a46….
+- **A. Decode modes.** PARITY_OK 60/60 (797 s). P non-empty-valid 47/48 (train 24, valid 11, pilot 12), controls 0 positives. One valid window, valid_rn132152, is **invalid** at epoch 22 (non-empty-valid at epoch 20); the train window that was empty at epoch 20 is now non-empty-valid. R′ = R2 = P on every window; screen "not favourable" for both (no additional non-empty-valid window). CDS bp precision / recall, P: train 0.890 / 0.688 (e20 0.827 / 0.631); valid 0.852 / 0.798 (e20 0.831 / 0.857). Valid recall fell by 0.059 (tp_bp 42,752 → 39,815); whether this is only the invalid window has not been checked. summary.json sha256 5da717ea….
+- **B. Refinement (four arms; a further application, not a prospective test).** v2 and v2s better than v1 in both splits (`better_than_v1_both`: both true). Boundary recall id / v1 / v2 / v2s: train 0.030 / 0.317 / 0.374 / 0.543; valid 0.016 / 0.365 / 0.382 / 0.528 (e20 valid v2s 0.586). Interval recall valid 0.000 / 0.178 / 0.221 / 0.423 (e20 v2s 0.423). CDS bp P / R with v2s: train 0.909 / 0.700; valid 0.878 / 0.809. frozen_r5 k15 equals the v1 arm in both splits. result.json sha256 366a6464… (v2), ce9ed4d6… (r5).
+- **C. Digits (teacher forced, novel coordinates).** Last digit: train 101/850 = 0.119 (95 % CI 0.098–0.142) "at chance" (frozen label: interval compatible with 0.10); valid 84/610 = 0.138 (0.111–0.168) "above chance". So **not** "above chance at epoch 22" by the registered both-splits rule (it was at epoch 20: train 106/850). The train change is 5 of 850 coordinates; no test between epochs is registered. Tens 0.416 / 0.423 (e20 0.409 / 0.375); hundreds 0.791 / 0.774; copy last digit 1.000 / 1.000. e22.json sha256 8e12e0a7….
+- Reading: same 60 windows, fifth use; not independent confirmation. Nothing is adopted or withdrawn by this run. For the author: (1) which checkpoint is released (epoch 22 = lowest validation loss and end of the planned run; on these 12 valid windows epoch 20 has higher CDS recall, epoch 22 higher precision); (2) v2s adoption stands by its criterion at epoch 22.
+
+## 2026-11-30 — author decision: released checkpoint = epoch 22
+- Author ("에포크 22 (권장): 사용"): the B6 production / released checkpoint is `epoch_22` (update 45,094; model sha256 da780969ff736726380a4bb51cb9d0d30987a76bcc39e09d069116f6034da630; DeltaAI `runs/b6_a2_bridge/B6/epoch_22`, pgl-gpu `a2/ckpt_e22/B6/epoch_22`). With the 11-20 decisions: decoder P, boundary refinement v2s.
+- Decided knowing: valid CDS recall on the 12 valid windows is lower at epoch 22 than at epoch 20 (0.798 vs 0.857), one valid window (valid_rn132152) is invalid at epoch 22, and the cause was not examined.

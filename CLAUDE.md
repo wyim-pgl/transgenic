@@ -7,7 +7,7 @@ working rules that the B6 production run depends on.
 
 1. `.atl/resume.md` (top 📌 block, dated) → the log it links (since 2026-10-22: `notes/b6_wp5_prep_20261022/PROGRESS.md`;
    older handoff: `notes/RESTART_HANDOFF_20261006.md`). Open issues and pending author decisions: `ISSUE.md`.
-2. `.atl/todo.md` top checklist = the current instruction; `.atl/quarantine.md` §1r/§1q/§1p before retrying anything.
+2. `.atl/todo.md` top checklist = the current instruction; `.atl/quarantine.md` §1s/§1r/§1q/§1p before retrying anything.
 3. `.atl/intent.md` = why and which readiness gates must hold. Earlier detailed log: `notes/b6_production_start_20260925/PROGRESS.md`.
 4. Verify live Slurm state (`sacct -j <ids> -X`) before resubmitting anything.
 
@@ -77,8 +77,10 @@ working rules that the B6 production run depends on.
   the ObsCache fix and a ≈8 GPU-h smoke, approved 10-05); B5 seed 123 restart chain approved 10-04; WP6 and the B5 seeds 456/789 still
   need their own confirmation.
 - B6 A2 continuation runs in 48 h links (4 GPUs, ≤ 192 GPU-h each, stated total ≤ 672), each approved separately after the
-  previous link is verified: epochs 9–12 and 13–16 done; epochs 17–20 = job 3613806 (approved 2026-11-16). The link for
-  epochs 21–22 needs its own design (STOP 45094 is not an epoch boundary) and its own approval.
+  previous link is verified: epochs 9–12 and 13–16 done; epochs 17–20 = job 3613806 (approved 2026-11-16). Epochs 17–20 done (verified 11-20).
+  Final link, epochs 21–22: `b6_final_link.sbatch` without a stop target (ends at max_epochs 22 with TRAINING_DONE), 48 h limit,
+  cap 192 GPU-h, approved 2026-11-23; job 3672189 COMPLETED 11-27 (TRAINING_DONE, verified 11-30): B6 training is finished. A resubmission after exit 4 needs its own confirmation.
+  Copy submit variables from the previous link's `sacct -o SubmitLine` and `ls` every path first (`.atl/quarantine.md` §1s).
 - The pronghorn→dtai ControlMaster lasts 12 h after the user's login; when it has expired, ask the user to log in again
   (`ssh pronghorn`, then `ssh -fN dtai`, NCSA Duo). Do not treat the failed connection as a job failure.
 

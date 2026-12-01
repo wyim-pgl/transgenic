@@ -1,0 +1,127 @@
+== wp5_pilot ls
+total 42
+drwxr-xr-x 12 wyim p-wyim 8192 Oct 23 16:12 .
+drwxr-xr-x 42 wyim p-wyim 8192 Oct 23 15:56 ..
+drwxr-xr-x  4 wyim p-wyim 4096 Oct 23 16:19 pooled
+drwxr-xr-x  2 wyim p-wyim 4096 Oct 23 15:57 SRR22719002
+drwxr-xr-x  2 wyim p-wyim 4096 Oct 23 15:58 SRR22719003
+drwxr-xr-x  2 wyim p-wyim 4096 Oct 23 15:57 SRR22719004
+drwxr-xr-x  2 wyim p-wyim 4096 Oct 23 15:57 SRR22719005
+drwxr-xr-x  2 wyim p-wyim 4096 Oct 23 15:57 SRR22719006
+drwxr-xr-x  2 wyim p-wyim 4096 Oct 23 15:57 SRR22719007
+drwxr-xr-x  2 wyim p-wyim 4096 Oct 23 16:07 SRR28341943
+drwxr-xr-x  2 wyim p-wyim 4096 Oct 23 16:12 SRR28341944
+drwxr-xr-x  2 wyim p-wyim 4096 Oct 23 16:12 SRR28341945
+commands.json
+commands.stderr
+junctions.qc.json
+junctions.tsv
+panel.bam
+panel.bam.bai
+panel_reads.fa
+panel_reads.txt
+panel.sam
+receipt.json
+== hsp v3 sbatch refs
+      1 evidence/b6_est_molecule_map
+      1 evidence/b6_hsp_project
+      2 evidence/b6_prepare_20260925
+      1 evidence/est
+      1 evidence/est_align
+      1 evidence/est_blastx
+== a19 DONE sample
+ref_md5=64ed1e492e5255027306220b514b5daf
+faa_md5=453cb32b02e0799950d7d5f4de5f62ac
+params=--gff --outs=0.97 -N 20
+gff_md5=bafa93afe48bdf065db6998d7b3525c6
+source_gff_md5=cdb5c3bb1a69e4c7b017a0c851586d29
+a19_filter=same_species_or_descendant_dropped
+lineage_sha256=402bca970569cc2c0192ba185c12c8fcaed99ecafd71f46a5e19f4f2789615ce
+blocks_kept=21531019
+blocks_dropped_same_species=44349
+protein_alignments_a19/Gmax:
+accept
+DONE
+Gmax.protein.gff.gz
+PROVENANCE.txt
+
+protein_alignments/Gmax:
+accept
+accept_v1_ambiguous_leak
+chunks
+DONE
+Gmax.mpi
+Gmax.protein.gff.gz
+miniprot.err
+miniprot.index.err
+PROVENANCE.txt
+== RETIRED README
+# RETIRED_DO_NOT_USE — 경로 격리
+
+여기 있는 것은 **증거로 쓰지 않기로 결정된 데이터**다. 삭제하지 않고 옮겨 둔 이유는 결정을 되돌릴 수
+있게 하기 위해서이고, 원래 위치에 두면 드라이버·빌더가 다시 집어 가기 때문이다.
+
+빌더·정렬·라벨 생성 어디에서도 이 디렉토리를 입력으로 받지 말 것.
+
+## `training_pacbio_subreads_20260903/` (원래 `evidence/training/pacbio/`)
+
+**저자 결정 2026-09-03: 제외** (이슈 #60).
+
+학습용으로 내려받은 PacBio **51런 전부가 `_subreads.fastq.gz`**이고 CCS/FLNC는 0건이었다.
+프로토콜 v1.3/v1.5는 PacBio를 Sequel II 이상 **그리고 CCS/FLNC 수준만** 허용한다. subreads는
+consensus를 만들기 전의 원시 다중 패스 리드(오류율 약 10–15 %)라 접합 판정이 indel 노이즈에
+지배된다. ENA에 이 런들의 CCS는 존재하지 않고(`submitted_ftp` 비어 있음), 원본 BAM 없이는
+CCS를 재생성할 수 없다 — 프로토콜 §3이 PRJNA822292·PRJNA983493 등을 같은 이유로 이미 제외했다.
+
+| 종 | 데이터셋 | 런 | 크기 |
+|---|---|---|---|
+| *S. bicolor* | baijiu_PRJNA1034755 · wray_PRJNA1275171/1275229/1275264/1275290/1275324/1275413/1275435 | 31 | 33 GB |
+| *P. trichocarpa* | jgi_F1hybrid_PRJNA709498 · PRJNA709499 | 6 | 8.1 GB |
+| *V. vinifera* | zhuosexiang_9tissue_PRJNA1185815 | 9 | 2.1 GB |
+| *A. thaliana* | inflorescence_PRJNA596358 · seedlingPi_PRJNA649694 | 0 
+== est_blastx
+Athaliana
+Bdistachyon
+Gmax
+inputs.json
+inputs.sha256
+logs
+Osativa
+Ppatens
+Ptrichocarpa
+run.sbatch
+== pacbio/ont roles
+pacbio/Zmays_kinnex_hybrid_PRJNA1290227: roles_rows=4 b6inputs_rows=4
+pacbio/Athaliana_zhang2023_PRJNA911826: roles_rows=6 b6inputs_rows=6
+ont/Zmays_roottip_PRJNA822071: roles_rows=6 b6inputs_rows=6
+ont/Athaliana_cui2020_PRJNA594286: roles_rows=6 b6inputs_rows=6
+ont/Slycopersicum_heinz_PRJEB37834: roles_rows=1 b6inputs_rows=1
+ont/Athaliana_cui2020_PRJNA594286	SRR10611193	Athaliana	reference	PromethION	RNA-Seq
+ont/Athaliana_cui2020_PRJNA594286	SRR10611194	Athaliana	reference	PromethION	RNA-Seq
+ont/Athaliana_cui2020_PRJNA594286	SRR10611195	Athaliana	reference	PromethION	RNA-Seq
+== longread prov sample
+run            SRR10611193
+species        Athaliana
+dataset        training/ont/Athaliana/cui2020_PRJNA594286
+role           c2_training_eligible   (by run identity in DATASET_ROLES.longread_v1.tsv, md5 c2f4c2e8fe68b3e522abb8298e1999ff)
+reads          /data/gpfs/assoc/pgl/data/Transgenic/evidence/training/ont/Athaliana/cui2020_PRJNA594286/SRR10611193.fa.gz
+reads_md5      9365350aa86fc761a2ab796a86b0ccbb
+reference      /data/gpfs/assoc/pgl/data/Transgenic/genomes/Athaliana_167_TAIR10.fa
+reference_md5  513e5ef30845ed754b00816a99abbf8e
+orientation    §3.3 item 2 FAIL, agreement 0.5074011902945216 -> no -uf
+audit          /data/gpfs/assoc/pgl/data/Transgenic/evidence/orientation_audit_v1/Athaliana/cui2020_PRJNA594286/SRR10611193/audit.json
+audit_md5      ec418173a0b1ad90c2214a9782d7e408
+audit_scorer   65949011a59729f1bcba3a34ae8353b6   (md5 of 67_orientation_audit.py that produced the verdict)
+umi_status     unknown (§3.3 item 3: ENA metadata publishes no kit or UMI field for these runs; counts are READS, never molecules, and no endpoint deduplication is performed)
+minimap2       2.28-r1209
+samtools       samtools 1.3.1
+command        minimap2 -t 32 -ax splice  -k14 -G 200000 --secondary=no --cs=long /data/gpfs/assoc/pgl/data/Transgenic/genomes/Athaliana_167_TAIR10.fa /data/gpfs/assoc/pgl/data/Transgenic/evidence/training/ont/Athaliana/cui2020_PRJNA594286/SRR1061119
+started        2026-09-05T04:12:41-07:00
+finished       2026-09-05T05:06:53-07:00
+wall_seconds   3252
+bam            /data/gpfs/assoc/pgl/data/Transgenic/evidence/longread_align_v1/Athaliana/cui2020_PRJNA594286/SRR10611193/SRR10611193.bam
+bam_md5        4a236fe5c2008ad7d7f8155e2e586f79
+paf            /data/gpfs/assoc/pgl/data/Transgenic/evidence/longread_align_v1/Athaliana/cui2020_PRJNA594286/SRR10611193/SRR10611193.paf.gz
+paf_md5        3ae240c5536c8cca7fe62d7afdb30afd
+contig_alias   /data/gpfs/assoc/pgl/data/Transgenic/evidence/longread_align_v1/Athaliana/cui2020_PRJNA594286/SRR10611193/contig_alias.tsv
+slurm_job      6148978_19 on cpu-48

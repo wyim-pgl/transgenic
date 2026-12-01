@@ -1,0 +1,12 @@
+group	files	recorded_sha_match	dtai_sha_match	nvme_size_match	nvme_absent	hdd_size_match	hdd_absent	recorded_sha_MISMATCH	dtai_sha_MISMATCH	nvme_size_MISMATCH	hdd_size_MISMATCH
+bindings	3	0	0	3	0	0	3	0	0	0	0
+c0 sidecars	160	0	0	160	0	160	0	0	0	0	0
+corpus	6	2	0	6	0	5	1	0	0	0	0
+hsp_v3 sidecars	32	0	0	0	32	0	32	0	0	0	0
+intervals	27	0	0	27	0	27	0	0	0	0	0
+merged	1	1	0	0	1	1	0	0	0	0	0
+obs_cache/train_v1	511	0	511	511	0	0	511	0	0	0	0
+obs_cache/train_v1.mmap_v1	910	0	0	910	0	0	910	0	0	0	0
+zero	54	0	0	48	6	48	6	0	0	0	0
+
+mismatches: 0

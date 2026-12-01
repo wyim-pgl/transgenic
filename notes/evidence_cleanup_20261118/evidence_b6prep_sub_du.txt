@@ -1,0 +1,149 @@
+=== c0
+300113	c0/Athaliana_ont_v2
+147378	c0/Osativa_ont_v2
+104419	c0/Sbicolor_pacbio_v1
+91259	c0/Athaliana_ont_v2.oom_6172713
+85393	c0/Gmax_ont_n100
+84638	c0/Gmax_protein_v1
+81571	c0/Vvinifera_protein_v1
+81011	c0/Sitalica_ont_v2
+62041	c0/Ptrichocarpa_protein_v1
+52384	c0/Vvinifera_ont_n500
+51991	c0/Osativa_protein_v1
+50994	c0/Athaliana_protein_v1
+47542	c0/Sbicolor_protein_v1
+47080	c0/Ptrichocarpa_pacbio_v1
+46005	c0/Bdistachyon_protein_v1
+45299	c0/Sitalica_protein_v1
+44780	c0/Ppatens_protein_v1
+23273	c0/Athaliana_ont_v1
+21612	c0/Sitalica_ont_v1
+21364	c0/Gmax_ont_v1
+13849	c0/Vvinifera_pacbio_n100
+13845	c0/Vvinifera_pacbio_n500
+13831	c0/Vvinifera_pacbio_v1
+12309	c0/Ptrichocarpa_ont_v1
+6933	c0/Ppatens_ont_v1
+2671	c0/Gmax_est_v1
+2671	c0/Gmax_est_n100
+2551	c0/Osativa_est_v1
+1975	c0/Athaliana_est_v1
+1207	c0/Vvinifera_est_n500
+1202	c0/Vvinifera_est_n100
+1201	c0/Vvinifera_est_v1
+1060	c0/Vvinifera_ont_v2
+972	c0/Ppatens_est_v1
+944	c0/Gmax_ont_v2
+580	c0/Bdistachyon_est_v1
+580	c0/Bdistachyon_est_n100
+548	c0/Sbicolor_est_v1
+247	c0/Ptrichocarpa_est_v1
+123	c0/Sitalica_est_v1
+1	c0/Vvinifera_ont_v1
+1	c0/Vvinifera_ont_n100
+1	c0/Osativa_ont_v1
+=== hsp_v3
+30541	hsp_v3/Gmax.oom_6173591
+27055	hsp_v3/Gmax
+23263	hsp_v3/Osativa
+17633	hsp_v3/Athaliana
+15949	hsp_v3/Gmax.timeout_6172729
+14637	hsp_v3/Vvinifera.superseded_n100
+14637	hsp_v3/Vvinifera
+10825	hsp_v3/Osativa.timeout_6172700
+8432	hsp_v3/Ppatens
+7808	hsp_v3/Bdistachyon
+6491	hsp_v3/Sbicolor
+2875	hsp_v3/Ptrichocarpa
+1339	hsp_v3/Gmax.cancelled_n50
+1091	hsp_v3/Sitalica
+1027	hsp_v3/Bdistachyon.cancelled_n50
+925	hsp_v3/Vvinifera.cancelled_n50
+=== obs_cache
+51226	obs_cache/train_v1.mmap_v1
+8046	obs_cache/train_v1
+3597	obs_cache/train_v1.oom_6185476
+210	obs_cache/train_v1.oom_6186344
+1	obs_cache/train_v1.RESTORE_NOTE_20261003.txt
+1	obs_cache/b6_build_obs_cache.spill-w66q0qcy.oom_6186344
+=== merged/b6_v1
+749859	merged/b6_v1/evidence_c0.db
+1	merged/b6_v1/evidence_c0.db.tmp
+1	merged/b6_v1/evidence_c0.db.sha256
+1	merged/b6_v1/evidence_c0.db.rehash_20261002.txt
+=== merged/b6_v1/evidence_c0.db
+=== merged/b6_v1/evidence_c0.db.rehash_20261002.txt
+=== merged/b6_v1/evidence_c0.db.sha256
+=== merged/b6_v1/evidence_c0.db.tmp
+=== dryrun_20260929
+85084	dryrun_20260929/sbicolor_v8
+47213	dryrun_20260929/bdistachyon_limited
+46842	dryrun_20260929/bdistachyon
+1	dryrun_20260929/sbicolor
+=== dryrun_20260929/bdistachyon
+46564	dryrun_20260929/bdistachyon/evidence_c0.db
+279	dryrun_20260929/bdistachyon/cache_train
+1	dryrun_20260929/bdistachyon/evidence_c0.db.sha256
+=== dryrun_20260929/bdistachyon_limited
+47213	dryrun_20260929/bdistachyon_limited/evidence_c0.db
+1	dryrun_20260929/bdistachyon_limited/evidence_c0.db.sha256
+=== dryrun_20260929/sbicolor
+=== dryrun_20260929/sbicolor_v8
+81701	dryrun_20260929/sbicolor_v8/evidence_c0.db
+3383	dryrun_20260929/sbicolor_v8/cache_train_v11
+1	dryrun_20260929/sbicolor_v8/evidence_c0.db.sha256
+1	dryrun_20260929/sbicolor_v8/cache_train
+=== metadata
+15475	metadata/ont
+2171	metadata/pacbio
+836	metadata/ont_retry
+304	metadata/est
+=== wp2c_b6_v1
+11366	wp2c_b6_v1/read_ends
+8085	wp2c_b6_v1/completeness
+8	wp2c_b6_v1/admitted_chains
+=== wp2c_b6_v1/admitted_chains
+8	wp2c_b6_v1/admitted_chains/Athaliana
+c0/Athaliana_est_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Athaliana_ont_v1 align audit_view out tool_provenance.json tool_provenance.json.sha256 
+c0/Athaliana_ont_v2 align audit_view out out_failed_6173686 tool_provenance.json tool_provenance.json.sha256 
+c0/Athaliana_ont_v2.oom_6172713 align audit_view out tool_provenance.json tool_provenance.json.sha256 
+c0/Athaliana_protein_v1 out tool_provenance.json tool_provenance.json.sha256 
+c0/Bdistachyon_est_n100 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Bdistachyon_est_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Bdistachyon_protein_v1 out tool_provenance.json tool_provenance.json.sha256 
+c0/Gmax_est_n100 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Gmax_est_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Gmax_ont_n100 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Gmax_ont_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Gmax_ont_v2 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Gmax_protein_v1 out tool_provenance.json tool_provenance.json.sha256 
+c0/Osativa_est_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Osativa_ont_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Osativa_ont_v2 align out out_failed_6172995 tool_provenance.json tool_provenance.json.sha256 
+c0/Osativa_protein_v1 out tool_provenance.json tool_provenance.json.sha256 
+c0/Ppatens_est_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Ppatens_ont_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Ppatens_protein_v1 out tool_provenance.json tool_provenance.json.sha256 
+c0/Ptrichocarpa_est_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Ptrichocarpa_ont_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Ptrichocarpa_pacbio_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Ptrichocarpa_protein_v1 out tool_provenance.json tool_provenance.json.sha256 
+c0/Sbicolor_est_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Sbicolor_pacbio_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Sbicolor_protein_v1 out tool_provenance.json tool_provenance.json.sha256 
+c0/Sitalica_est_v1 align out out_arrow_retry tool_provenance.json tool_provenance.json.sha256 
+c0/Sitalica_ont_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Sitalica_ont_v2 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Sitalica_protein_v1 out out_failed_6172693_6172764 tool_provenance.json tool_provenance.json.sha256 
+c0/Vvinifera_est_n100 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Vvinifera_est_n500 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Vvinifera_est_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Vvinifera_ont_n100 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Vvinifera_ont_n500 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Vvinifera_ont_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Vvinifera_ont_v2 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Vvinifera_pacbio_n100 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Vvinifera_pacbio_n500 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Vvinifera_pacbio_v1 align out tool_provenance.json tool_provenance.json.sha256 
+c0/Vvinifera_protein_v1 out out_superseded_n100 tool_provenance.json tool_provenance.json.sha256 

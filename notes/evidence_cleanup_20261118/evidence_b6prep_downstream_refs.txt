@@ -1,0 +1,115 @@
+== protein prov audit_align_v1 context
+/protein_alignments_a19", "--audit-root", "/data/gpfs/assoc/pgl/data/Transgenic/evidence/audit_align_v1"
+== refs from wp2c_b6_v1 (small text files)
+     39 evidence/b6_prepare_20260925/c0
+     28 evidence/b6_prepare_20260925/wp2c_b6_v1
+      6 evidence/cage_v1/mapped_b6_v1
+      6 evidence/b6_prepare_20260925/source_v31
+      6 evidence/b6_prepare_20260925/merged
+      4 evidence/b6_prepare_20260925/inputs
+      2 evidence/b6_prepare_20260925/source_v30
+== refs from wp5_c5_b6_v1 (small text files)
+      4 evidence/b6_prepare_20260925/source_v31
+      3 evidence/b6_prepare_20260925/wp5_c5_spill_6211035
+      3 evidence/b6_prepare_20260925/wp5_c5_b6_v1
+      3 evidence/b6_prepare_20260925/wp2c_b6_v1
+      2 evidence/b6_prepare_20260925/merged
+      1 evidence/b6_prepare_20260925/inputs
+== refs from wp5_diag_20261024 (small text files)
+      2 evidence/b6_prepare_20260925
+== refs from wp5_id_bridge_6209305 (small text files)
+      2 evidence/b6_prepare_20260925/source_v28
+      1 evidence/b6_prepare_20260925/wp5_id_bridge_6209305
+== refs from boundary_v2s_20261116 (small text files)
+      1 evidence/b6_prepare_20260925/corpus
+== refs from inputs (small text files)
+    125 evidence/training/ont
+     49 evidence/training/pacbio
+     38 evidence/longread_align_v1/Athaliana
+     35 evidence/audit_align_v1/Athaliana
+     34 evidence/longread_align_v1/Sbicolor
+     28 evidence/longread_align_v1/Osativa
+     27 evidence/longread_align_v1/Gmax
+     20 evidence/longread_align_v1/Vvinifera
+     14 evidence/longread_align_v1/Ptrichocarpa
+      9 evidence/protein_alignments
+      9 evidence/longread_align_v1/Sitalica
+      7 evidence/longread_align_v1/Ppatens
+      3 evidence/ont/Athaliana_FLIC_PRJNA1087576
+      1 evidence/b6_prepare_20260925/inputs
+== refs from logs (small text files)
+    492 evidence/b6_prepare_20260925/transgenic_comparison
+    234 evidence/b6_prepare_20260925/zero
+    184 evidence/b6_prepare_20260925/metadata
+     95 evidence/b6_prepare_20260925/c0
+     70 evidence/b6_prepare_20260925/hsp_v3
+     60 evidence/mvp_decode
+     48 evidence/b6_prepare_20260925/source_v17
+     48 evidence/b6_prepare_20260925/source_v13
+     45 evidence/b6_prepare_20260925/source_v20
+     45 evidence/b6_prepare_20260925/source_v15
+     44 evidence/b6_prepare_20260925/source_v27
+     44 evidence/b6_prepare_20260925/source_v26
+     44 evidence/b6_prepare_20260925/source_v24
+     44 evidence/b6_prepare_20260925/source_v21
+     44 evidence/b6_prepare_20260925/source_v19
+== wp2c ls
+wp2c_b6_v1/admitted_chains:
+total 3
+drwxr-xr-x 3 wyim p-wyim 4096 Oct 23 17:11 .
+drwxr-xr-x 5 wyim p-wyim 4096 Nov  1 10:17 ..
+drwxr-xr-x 2 wyim p-wyim 4096 Oct 23 17:11 Athaliana
+
+wp2c_b6_v1/completeness:
+total 8278147
+drwxr-xr-x 2 wyim p-wyim       4096 Nov  7 09:32 .
+drwxr-xr-x 5 wyim p-wyim       4096 Nov  1 10:17 ..
+-rw-r--r-- 1 wyim p-wyim 8476700672 Nov  7 09:32 completeness_b6_v1.Athaliana.db
+-rw-r--r-- 1 wyim p-wyim       8917 Nov  7 09:32 completeness_b6_v1.Athaliana.db.PROVENANCE.json
+-rw-r--r-- 1 wyim p-wyim         98 Nov  7 09:32 completeness_b6_v1.Athaliana.db.sha256
+
+wp2c_b6_v1/read_ends:
+total 11638403
+drwxr-xr-x 2 wyim p-wyim        4096 Nov  1 10:17 .
+drwxr-xr-x 5 wyim p-wyim        4096 Nov  1 10:17 ..
+-rw-r--r-- 1 wyim p-wyim 11917602816 Nov  1 09:19 read_ends_b6_v1.Athaliana.db
+-rw-r--r-- 1 wyim p-wyim       15642 Nov  1 09:19 read_ends_b6_v1.Athaliana.db.PROVENANCE.json
+-rw-r--r-- 1 wyim p-wyim          95 Nov  1 09:19 read_ends_b6_v1.Athaliana.db.sha256
+-rw-r--r-- 1 wyim p-wyim          74 Nov  1 10:17 read_ends_b6_v1.Athaliana.db.validate.json
+-rw-r--r-- 1 wyim p-wyim 18910 Nov  7 10:16 wp5_c5_b6_v1/c5_b6_v1.pilot.gff3
+-rw-r--r-- 1 wyim p-wyim    86 Nov  7 10:16 wp5_c5_b6_v1/c5_b6_v1.pilot.gff3.sha256
+-rw-r--r-- 1 wyim p-wyim 16471 Nov  7 10:16 wp5_c5_b6_v1/c5_b6_v1.pilot.loci.tsv
+-rw-r--r-- 1 wyim p-wyim  5196 Nov  7 10:16 wp5_c5_b6_v1/c5_b6_v1.pilot.receipt.json
+
+wp5_c5_b6_v1:
+total 210
+drwxr-xr-x  2 wyim p-wyim  4096 Nov  7 10:16 .
+drwxr-xr-x 60 wyim p-wyim  8192 Nov 16 10:55 ..
+-rw-r--r--  1 wyim p-wyim 18910 Nov  7 10:16 c5_b6_v1.pilot.gff3
+-rw-r--r--  1 wyim p-wyim    86 Nov  7 10:16 c5_b6_v1.pilot.gff3.sha256
+-rw-r--r--  1 wyim p-wyim 16471 Nov  7 10:16 c5_b6_v1.pilot.loci.tsv
+-rw-r--r--  1 wyim p-wyim  5196 Nov  7 10:16 c5_b6_v1.pilot.receipt.json
+{
+ "status": "author_approved",
+ "approved_by": "author (Won Yim), interactive Claude Code session",
+ "approved_on": "2026-10-23",
+ "note": "Approved as recommended (driver draft, independently checked by Kimi in ccloop round 6). terminus_position=cluster_medoid: C5 termini come from the same eval_input TSS/TES clusters evidence mode uses (B1 rule 13 'same input evidence set'). cds_includes_stop_codon=true: verified against the frozen TAIR10 reference (md5 0264c349; AT1G01010.1 CDS ends at Chr1:5630, bases 5628-5630 = TAA).",
+ "params": {
+  "locus_window_flank_nt": 150,
+  "read_locus_rule": "overlap",
+  "intron_weight": "a18_2_units",
+  "support_product": "intron_weight_product",
+  "exon_connectivity": "read_adjacency",
+  "terminus_attachment": "read_terminal_intron",
+  "terminus_position": "cluster_medoid",
+  "min_introns": 1,
+  "orf_start_codons": [
+   "ATG"
+  ],
+  "orf_aa_count": "excluding_stop",
+  "orf_tie_rule": "most_5prime",
+  "cap_stage": "before_orf",
+  "cds_dedup_keep": "best_ranked_path",
+  "cds_includes_stop_codon": true
+ }
+}

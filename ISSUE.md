@@ -1,14 +1,18 @@
 # ISSUE — transgenic_local 이슈 등록부
 
-마지막 갱신: 2026-11-16 12:30 PST. 현재 상태는 [.atl/resume.md](.atl/resume.md), 할 일은 [.atl/todo.md](.atl/todo.md),
+마지막 갱신: 2026-11-16 13:36 PST. 현재 상태는 [.atl/resume.md](.atl/resume.md), 할 일은 [.atl/todo.md](.atl/todo.md),
 근거 수치는 [PROGRESS.md](notes/b6_wp5_prep_20261022/PROGRESS.md) (11-16 항목). 여기에는 확인된 이슈만 적는다.
 
 ## Blocker
 없음.
 
 ## Waiting (의존성 또는 결정 대기)
+- **2026-11-23 현황 (아래 W1–W4, T2 를 대체).** 3613806 완료·검증(에포크 20). 에포크 20 등록 평가 완료. 저자 결정 11-20: 생산 디코더 P (W2 종결),
+  경계 보정 v2s 채택 (W3 종결), 마지막 구간 A안 (W4·T2 종결: STOP 없는 `b6_final_link.sbatch`). **완료(11-27 10:45 CST, 11-30 검증, TRAINING_DONE, ≈91.3 GPU-h; B6 학습 종료. 다음은 에포크 22 평가 등록): DeltaAI 3672189 (11-24 재제출; 3664279는 SIF 경로 오타로 시작 직후 실패, 에포크 21–22, 제한 48 h,
+  상한 192 GPU-h, 예상 ≈92).** 새 좌표 끝자리 정확도는 에포크 20 에서 양 split 모두 우연 이상(0.125 / 0.138). 종료 뒤 에포크 22 평가는 새 등록이 먼저다.
+- **2026-11-30 현황.** B6 학습 종료(TRAINING_DONE, 22 에포크). 등록된 에포크 22 평가 완료: PARITY_OK, v2·v2s 기준 충족, 끝자리 정확도는 train 이 다시 "at chance"(0.119) 라 양 split 기준 미충족. valid 구간 하나(valid_rn132152)가 invalid. **11-30 저자 결정: 배포 체크포인트는 에포크 22** (디코더 P, 보정 v2s).
 - **W1. 학습 작업 3613806 대기 중.** DeltaAI, B6 에포크 17–20 (STOP 40995, ≤192 GPU-h). 11-16 12:30 PST 실측
-  PENDING (Priority). 에포크 20 전향 평가가 여기에 달려 있다. 확인: `ssh pronghorn 'ssh -o BatchMode=yes dtai "sacct -j 3613806 -X"'`.
+  PENDING (Priority); 13:36 PST 재확인 PENDING. 에포크 20 등록은 확정·배치 완료(b13ec877…), 실행만 남았다. 확인: `ssh pronghorn 'ssh -o BatchMode=yes dtai "sacct -j 3613806 -X"'`.
   pronghorn→dtai 연결은 저자 로그인 후 12 h 만 유지된다(만료 시 저자가 Duo 로 재로그인). 출처: PROGRESS 11-16.
 - **W2. production 디코더 결정 (저자).** P / R′ / R2. 에포크 16 근거로 P 유지 권고(R′·R2 는 train 2창만 다르고 TP 0).
 - **W3. 경계 보정 규칙 채택 여부 (저자).** v2·v2s 가 에포크 16 회고 평가에서 v1 보다 나음. 에포크 20 전향 결과를 본 뒤 결정 권고.

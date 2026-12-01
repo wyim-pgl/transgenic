@@ -1,0 +1,125 @@
+Wed Nov 18 11:31:23 PM CST 2026
+total 308
+drwxrws---+ 12 wcyim delta_bilv   4096 Oct  8 02:59 .
+drwxr-xr-x+ 42 wcyim delta_bilv   4096 Oct 26 01:43 ..
+drwxr-xr-x+  2 wcyim delta_bilv   4096 Oct  9 10:37 bindings
+drwxr-xr-x+ 45 wcyim delta_bilv   4096 Sep 28 12:39 c0
+drwxr-xr-x+  2 wcyim delta_bilv   4096 Oct  3 17:22 corpus
+-rw-rw----+  1 wcyim delta_bilv   6780 Oct  6 09:25 dtai_gpu_smoke_es.sbatch
+-rw-rw----+  1 wcyim delta_bilv   6318 Oct  6 01:11 dtai_gpu_smoke.sbatch
+-rw-rw----+  1 wcyim delta_bilv   6810 Oct  8 03:01 dtai_gpu_smoke_static.sbatch
+-rw-rw----+  1 wcyim delta_bilv   4338 Oct  7 17:09 dtai_oom_isolate.sbatch
+-rw-rw----+  1 wcyim delta_bilv   1982 Oct  7 22:00 dtai_pytest_torch.sbatch
+-rw-r--r--+  1 wcyim delta_bilv   1223 Oct  4 05:33 dtai_submit_pilot.sh
+-rwxrw----+  1 wcyim delta_bilv   2204 Oct  6 09:26 dtai_submit_pilot_v2.sh
+-rwxrw----+  1 wcyim delta_bilv   2278 Oct  8 03:01 dtai_submit_pilot_v3.sh
+-rw-r--r--+  1 wcyim delta_bilv   1815 Oct  3 22:23 dtai_verify_inputs.sbatch
+-rwxrw----+  1 wcyim delta_bilv   1942 Oct  6 01:26 dtai_verify_inputs_v2.sbatch
+-rwxrw----+  1 wcyim delta_bilv   1952 Oct  8 03:01 dtai_verify_inputs_v3.sbatch
+drwxrws---+  2 wcyim delta_bilv   4096 Oct  1 21:16 hsp_v3_sidecars
+drwxr-xr-x+  2 wcyim delta_bilv   4096 Sep 26 13:33 intervals
+drwxrws---+  2 wcyim delta_bilv   4096 Nov 18 02:39 logs
+drwxrws---+  4 wcyim delta_bilv   4096 Oct  6 00:43 obs_cache
+-rw-rw----+  1 wcyim delta_bilv  60596 Oct  3 17:49 obs_cache_train_v1.dtai.sha256
+-rw-rw----+  1 wcyim delta_bilv    266 Oct  1 22:07 PRESTAGE_SHA256.txt
+-rw-rw----+  1 wcyim delta_bilv 119708 Oct  4 17:21 removed_dangling_symlinks_20261004.txt
+-rw-rw----+  1 wcyim delta_bilv    633 Oct  8 02:55 run_one_trainer_test.sh
+-rw-rw----+  1 wcyim delta_bilv    949 Oct  8 02:59 run_torch_tests_233574a.sh
+dr-xr-xr-x+ 17 wcyim delta_bilv   4096 Sep 30 12:58 source_v13
+dr-xr-xr-x+ 17 wcyim delta_bilv   4096 Oct  3 05:03 source_v18
+-rw-r--r--+  1 wcyim delta_bilv   1931 Oct  3 22:21 verify_training_inputs.py
+drwxr-xr-x+ 10 wcyim delta_bilv   4096 Sep 29 16:53 zero
+===DU
+59272	obs_cache
+22736	corpus
+127	source_v18
+127	source_v13
+66	intervals
+22	zero
+4	c0
+1	verify_training_inputs.py
+1	run_torch_tests_233574a.sh
+1	run_one_trainer_test.sh
+1	removed_dangling_symlinks_20261004.txt
+1	PRESTAGE_SHA256.txt
+1	obs_cache_train_v1.dtai.sha256
+1	logs
+1	hsp_v3_sidecars
+1	dtai_verify_inputs_v3.sbatch
+1	dtai_verify_inputs_v2.sbatch
+1	dtai_verify_inputs.sbatch
+1	dtai_submit_pilot_v3.sh
+1	dtai_submit_pilot_v2.sh
+1	dtai_submit_pilot.sh
+1	dtai_pytest_torch.sbatch
+1	dtai_oom_isolate.sbatch
+1	dtai_gpu_smoke_static.sbatch
+1	dtai_gpu_smoke.sbatch
+1	dtai_gpu_smoke_es.sbatch
+1	bindings
+===HDD
+/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/:
+total 40
+drwxrws---+  9 wcyim delta_bilv 4096 Oct  3 21:41 .
+drwxrws---+ 10 wcyim delta_bilv 4096 Oct 20 19:20 ..
+drwxr-xr-x+ 45 wcyim delta_bilv 4096 Sep 28 12:39 c0
+drwxr-xr-x+  2 wcyim delta_bilv 4096 Sep 27 20:27 corpus
+drwxrws---+  2 wcyim delta_bilv 4096 Oct  1 21:16 hsp_v3_sidecars
+drwxr-xr-x+  2 wcyim delta_bilv 4096 Sep 26 13:33 intervals
+drwxrws---+  3 wcyim delta_bilv 4096 Oct  3 21:41 merged
+-rw-rw----+  1 wcyim delta_bilv  266 Oct  1 22:07 PRESTAGE_SHA256.txt
+dr-xr-xr-x+ 17 wcyim delta_bilv 4096 Sep 30 12:58 source_v13
+drwxr-xr-x+ 10 wcyim delta_bilv 4096 Sep 29 16:53 zero
+
+/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/merged/:
+total 12
+drwxrws---+ 3 wcyim delta_bilv 4096 Oct  3 21:41 .
+drwxrws---+ 9 wcyim delta_bilv 4096 Oct  3 21:41 ..
+drwxrws---+ 2 wcyim delta_bilv 4096 Oct  4 02:41 b6_v1
+
+/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/merged/b6_v1:
+total 767856296
+drwxrws---+ 2 wcyim delta_bilv         4096 Oct  4 02:41 .
+drwxrws---+ 3 wcyim delta_bilv         4096 Oct  3 21:41 ..
+-rw-r--r--+ 1 wcyim delta_bilv 786283638784 Oct  2 15:46 evidence_c0.db
+-rw-rw----+ 1 wcyim delta_bilv            0 Oct  4 02:41 evidence_c0.db.dtai_rehash
+-rw-r--r--+ 1 wcyim delta_bilv           81 Oct  2 17:18 evidence_c0.db.sha256
+===HDDLS
+archives
+archives_b6_nvme_20260925.dtai.sha256
+b6_archive_cleanup_20260925.py
+b6_filestore_test.py
+b6-io-fix-20260924.tar.gz
+b6_prep_20260925
+b6-source-io.sha256
+checkpoint_archive
+CLEANUP_LOG_20261001.txt
+__pycache__
+repo_b6_filestore_20260924
+repo_b6_io_20260924
+run_hdd_cp4.sh
+runs
+runs_nvme_sha256_20261001.err
+runs_nvme_sha256_20261001.txt
+test_b6_checkpoint_io.py
+===QUOTA
+Quota usage for user wcyim:
+-----------------------------------------------------------------------------------------------
+|        Directory Path        |  User   |  User   |  User   |   User   |   User   |   User   |
+|                              |  Block  |  Soft   |  Hard   |   File   |   Soft   |   Hard   |
+|                              |  Used   |  Quota  |  Limit  |   Used   |   Quota  |   Limit  |
+-----------------------------------------------------------------------------------------------
+| /u/wcyim                     | 12480K  | 102400M | 103G    | 363      | 750k     | 760k     |
+-----------------------------------------------------------------------------------------------
+
+Quota usage for allocations user wcyim is a member of:
+--------------------------------------------------------------------------------------------------------------
+|        Directory Path        | Allocation | Allocation | Allocation | Allocation | Allocation | Allocation |
+|                              |   Block    |    Soft    |    Hard    |    File    |    Soft    |    Hard    |
+|                              |   Used     |    Quota   |    Limit   |    Used    |    Quota   |    Limit   |
+--------------------------------------------------------------------------------------------------------------
+| /projects/bilv               | 71.27G     | 500G       | 550G       | 220522     | 750000     | 825000     |
+--------------------------------------------------------------------------------------------------------------
+| /work/nvme/bilv              | 607G       | 1000G      | 1.074T     | 100273     | 3400000    | 3740000    |
+--------------------------------------------------------------------------------------------------------------
+| /work/hdd/bilv               | 868.7G     | 1000G      | 1.074T     | 100273     | 3400000    | 3740000    |

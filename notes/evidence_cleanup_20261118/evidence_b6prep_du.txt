@@ -1,0 +1,318 @@
+total 70004
+drwxr-xr-x 60 wyim p-wyim     8192 2026-11-16 10:55 .
+drwxr-xr-x 42 wyim p-wyim     8192 2026-10-23 15:56 ..
+-rwxr-xr-x  1 wyim p-wyim     4161 2026-09-28 16:24 a19_filter_accept.py
+-rwxr-xr-x  1 wyim p-wyim     1138 2026-09-28 16:24 a19_filter_accept.sbatch
+-rwxr-xr-x  1 wyim p-wyim     3076 2026-09-26 11:20 a19_filter_miniprot.py
+-rwxr-xr-x  1 wyim p-wyim     1042 2026-09-26 11:20 a19_filter.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2401 2026-09-26 00:02 athaliana_ont_c0.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2408 2026-09-28 10:39 athaliana_ont_c0_v2_mem200.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2407 2026-09-26 10:07 athaliana_ont_c0_v2.sbatch
+-rw-r--r--  1 wyim p-wyim     2506 2026-09-30 11:00 athaliana_ont_c0_v3_unionfind.sbatch
+-rwxr-xr-x  1 wyim p-wyim     3131 2026-09-26 00:02 athaliana_ont_view.py
+-rwxr-xr-x  1 wyim p-wyim     3131 2026-09-26 10:07 athaliana_ont_view_v2.py
+-rw-r--r--  1 wyim p-wyim 71344239 2026-10-03 15:51 b6-integration-9f003e1.bundle
+drwxr-xr-x  2 wyim p-wyim     4096 2026-10-03 15:41 bindings
+drwxr-xr-x  2 wyim p-wyim     4096 2026-11-16 11:11 boundary_v2s_20261116
+drwxr-xr-x 45 wyim p-wyim     8192 2026-09-28 10:39 c0
+-rwxr-xr-x  1 wyim p-wyim     2237 2026-09-26 10:54 c0_n100.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2237 2026-09-27 13:41 c0_n500.sbatch
+-rwxr-xr-x  1 wyim p-wyim      676 2026-09-29 15:30 c0_rowcounts.py
+-rwxr-xr-x  1 wyim p-wyim     1154 2026-09-29 15:30 c0_rowcounts.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2936 2026-09-26 10:54 c0_view_n100.py
+-rwxr-xr-x  1 wyim p-wyim     2936 2026-09-27 13:41 c0_view_n500.py
+drwxr-xr-x  2 wyim p-wyim     4096 2026-11-16 11:01 corpus
+-rwxr-xr-x  1 wyim p-wyim     2674 2026-09-27 14:51 corpus_apply.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2537 2026-09-26 15:59 corpus_measure.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2599 2026-09-27 14:29 corpus_measure_v2.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2847 2026-10-01 19:02 corpus_validate_c0.sbatch
+-rw-r--r--  1 wyim p-wyim     2995 2026-10-02 16:34 corpus_validate_c0_v14.sbatch
+-rw-r--r--  1 wyim p-wyim     3725 2026-10-02 16:44 corpus_validate_c0_v15.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2791 2026-09-27 17:33 corpus_validate.sbatch
+drwxr-xr-x  6 wyim p-wyim     4096 2026-09-30 01:15 dryrun_20260929
+-rwxr-xr-x  1 wyim p-wyim      866 2026-10-03 20:24 dtai_after_push_submit.sh
+-rwxr-xr-x  1 wyim p-wyim     1410 2026-10-01 19:02 dtai_prestage.sh
+-rwxr-xr-x  1 wyim p-wyim      794 2026-10-03 19:41 dtai_push_merged.sh
+-rwxr-xr-x  1 wyim p-wyim     1464 2026-10-05 22:43 dtai_push_mmap.sh
+-rwxr-xr-x  1 wyim p-wyim     1834 2026-10-03 15:20 dtai_stage2_nvme.sh
+drwxr-xr-x  8 wyim p-wyim     4096 2026-09-25 15:20 duckdb_runtime
+-rwxr-xr-x  1 wyim p-wyim     2289 2026-09-26 10:43 est_c0_n100.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2141 2026-09-25 16:04 est_c0.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2920 2026-09-25 14:05 est_metadata.sbatch
+-rw-r--r--  1 wyim p-wyim      164 2026-09-25 14:06 EST_METADATA_SUBMISSION_ATTEMPT
+-rw-r--r--  1 wyim p-wyim        0 2026-09-25 14:06 EST_METADATA_SUBMISSION_ERROR
+-rw-r--r--  1 wyim p-wyim        8 2026-09-25 14:06 EST_METADATA_SUBMISSION_RESULT
+-rwxr-xr-x  1 wyim p-wyim     1817 2026-09-30 01:42 est_multirun.py
+-rwxr-xr-x  1 wyim p-wyim      995 2026-09-30 01:42 est_multirun.sbatch
+-rwxr-xr-x  1 wyim p-wyim     1764 2026-09-26 10:43 est_view_n100.py
+drwxr-xr-x  2 wyim p-wyim     4096 2026-09-25 23:27 flic_align
+-rwxr-xr-x  1 wyim p-wyim     3013 2026-09-25 14:48 gmax_metadata.sbatch
+-rw-r--r--  1 wyim p-wyim      150 2026-09-25 14:48 GMAX_METADATA_SUBMISSION_ATTEMPT
+-rw-r--r--  1 wyim p-wyim        0 2026-09-25 14:48 GMAX_METADATA_SUBMISSION_ERROR
+-rw-r--r--  1 wyim p-wyim        8 2026-09-25 14:48 GMAX_METADATA_SUBMISSION_RESULT
+drwxr-xr-x  3 wyim p-wyim     4096 2026-09-25 16:30 hsp
+-rwxr-xr-x  1 wyim p-wyim     2840 2026-09-26 00:32 hsp_length_diag.py
+-rwxr-xr-x  1 wyim p-wyim     2392 2026-09-25 16:30 hsp_project.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2473 2026-09-25 23:58 hsp_project_v2.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2503 2026-09-26 10:07 hsp_project_v3.sbatch
+drwxr-xr-x  4 wyim p-wyim     4096 2026-09-26 00:14 hsp_v2
+drwxr-xr-x 18 wyim p-wyim     8192 2026-09-29 22:49 hsp_v3
+drwxr-xr-x  2 wyim p-wyim     4096 2026-10-23 16:21 inputs
+drwxr-xr-x  2 wyim p-wyim     4096 2026-09-26 11:33 intervals
+-rwxr-xr-x  1 wyim p-wyim     2190 2026-09-26 11:29 intervals.sbatch
+drwxr-xr-x  2 wyim p-wyim    32768 2026-11-07 09:32 logs
+drwxr-xr-x  3 wyim p-wyim     4096 2026-10-02 08:14 merged
+-rwxr-xr-x  1 wyim p-wyim     3232 2026-10-01 19:02 merge_prod.sbatch
+-rwxr-xr-x  1 wyim p-wyim     1275 2026-09-29 16:00 merge_test_limited.sbatch
+-rwxr-xr-x  1 wyim p-wyim     1225 2026-09-29 14:53 merge_test.sbatch
+-rwxr-xr-x  1 wyim p-wyim     1322 2026-09-29 23:05 merge_test_sbicolor.sbatch
+-rwxr-xr-x  1 wyim p-wyim     1356 2026-09-30 01:15 merge_test_sbicolor_v8.sbatch
+drwxr-xr-x  6 wyim p-wyim     4096 2026-09-25 23:33 metadata
+drwxr-xr-x  3 wyim p-wyim     4096 2026-09-25 14:48 metadata_est_clone_display_fix
+drwxr-xr-x  3 wyim p-wyim     4096 2026-09-25 16:25 metadata_est_missing_library
+drwxr-xr-x  7 wyim p-wyim     4096 2026-10-05 22:29 obs_cache
+-rw-r--r--  1 wyim p-wyim        8 2026-10-02 16:31 obs_cache_prod.jobid
+-rwxr-xr-x  1 wyim p-wyim     2538 2026-10-03 14:57 obs_cache_prod.sbatch
+-rw-r--r--  1 wyim p-wyim     2722 2026-10-03 14:57 obs_cache_prod_v16.sbatch
+-rw-r--r--  1 wyim p-wyim        8 2026-10-03 05:00 obs_cache_prod_v17.jobid
+-rw-r--r--  1 wyim p-wyim     2722 2026-10-03 14:57 obs_cache_prod_v17.sbatch
+-rw-r--r--  1 wyim p-wyim     1575 2026-10-03 07:03 obs_cache_retry_afternotok.sbatch
+-rw-r--r--  1 wyim p-wyim        8 2026-10-03 07:03 obs_cache_retry.jobid
+-rwxr-xr-x  1 wyim p-wyim     1597 2026-09-29 14:53 obs_cache_test.sbatch
+-rwxr-xr-x  1 wyim p-wyim     1635 2026-09-29 23:05 obs_cache_test_sbicolor.sbatch
+-rwxr-xr-x  1 wyim p-wyim     1676 2026-09-30 02:52 obs_cache_test_sbicolor_v11.sbatch
+-rwxr-xr-x  1 wyim p-wyim     1641 2026-09-30 01:15 obs_cache_test_sbicolor_v8.sbatch
+-rw-r--r--  1 wyim p-wyim     1869 2026-10-05 22:29 obs_mmap_prebuild.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2143 2026-09-25 16:53 ont_c0.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2212 2026-09-26 10:07 ont_c0_v2.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2676 2026-09-26 10:07 ont_c0_views_v2.py
+-rwxr-xr-x  1 wyim p-wyim     2887 2026-09-25 23:33 ont_metadata_athaliana_retry.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2739 2026-09-25 23:21 ont_metadata_athaliana.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2709 2026-09-26 00:00 ont_metadata_flic.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2705 2026-09-25 16:28 ont_metadata.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2163 2026-09-25 16:07 pacbio_c0.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2533 2026-09-25 14:28 pacbio_metadata.sbatch
+-rw-r--r--  1 wyim p-wyim      135 2026-09-25 14:29 PACBIO_METADATA_SUBMISSION_ATTEMPT
+-rw-r--r--  1 wyim p-wyim        0 2026-09-25 14:29 PACBIO_METADATA_SUBMISSION_ERROR
+-rw-r--r--  1 wyim p-wyim        8 2026-09-25 14:29 PACBIO_METADATA_SUBMISSION_RESULT
+-rwxr-xr-x  1 wyim p-wyim     1193 2026-09-30 04:31 pcr_groups.py
+-rwxr-xr-x  1 wyim p-wyim      701 2026-09-30 04:31 pcr_groups.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2480 2026-09-25 14:28 prepare_pacbio_manifest.py
+-rwxr-xr-x  1 wyim p-wyim     2538 2026-09-26 00:00 protein_c0.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2513 2026-09-26 10:07 protein_c0_v3.sbatch
+-rwxr-xr-x  1 wyim p-wyim     2575 2026-09-26 11:20 protein_c0_v4.sbatch
+-rw-r--r--  1 wyim p-wyim     1102 2026-10-02 16:33 pytest_full.sbatch
+-rw-r--r--  1 wyim p-wyim     1141 2026-10-03 02:43 pytest_obscache.sbatch
+-rw-r--r--  1 wyim p-wyim     1076 2026-10-02 16:14 pytest_repair.sbatch
+-rw-r--r--  1 wyim p-wyim      135 2026-09-25 15:23 SITALICA_ARROW_RETRY_ATTEMPT
+-rw-r--r--  1 wyim p-wyim        0 2026-09-25 15:23 SITALICA_ARROW_RETRY_ERROR
+-rw-r--r--  1 wyim p-wyim        8 2026-09-25 15:23 SITALICA_ARROW_RETRY_RESULT
+-rwxr-xr-x  1 wyim p-wyim     1963 2026-09-25 15:23 sitalica_c0_arrow_retry.sbatch
+-rwxr-xr-x  1 wyim p-wyim     1900 2026-09-25 15:10 sitalica_c0.sbatch
+-rw-r--r--  1 wyim p-wyim      132 2026-09-25 15:10 SITALICA_C0_SUBMISSION_ATTEMPT
+-rw-r--r--  1 wyim p-wyim        0 2026-09-25 15:10 SITALICA_C0_SUBMISSION_ERROR
+-rw-r--r--  1 wyim p-wyim        8 2026-09-25 15:10 SITALICA_C0_SUBMISSION_RESULT
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-09-25 14:05 source
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-09-25 14:48 source_clone_display_fix
+-rw-r--r--  1 wyim p-wyim       41 2026-09-25 14:05 SOURCE_COMMIT
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-09-25 23:58 source_masked_x
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-09-25 16:24 source_missing_library
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-09-30 02:32 source_v10
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-09-30 02:52 source_v11
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-09-30 03:14 source_v12
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-09-30 10:58 source_v13
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-02 16:32 source_v14
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-02 16:44 source_v15
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-03 02:43 source_v16
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-03 02:57 source_v17
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-03 03:03 source_v18
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-05 22:14 source_v19
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-05 22:28 source_v20
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-05 22:39 source_v21
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-06 08:20 source_v22
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-07 09:34 source_v23
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-07 19:55 source_v24
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-07 19:55 source_v25
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-07 20:00 source_v26
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-08 00:59 source_v27
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-22 14:35 source_v28
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-23 15:55 source_v29
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-09-26 10:02 source_v3
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-23 16:21 source_v30
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-10-23 16:39 source_v31
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-09-26 13:13 source_v4
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-09-27 14:29 source_v5
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-09-29 16:00 source_v6
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-09-29 23:04 source_v7
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-09-30 01:15 source_v8
+dr-xr-xr-x 17 wyim p-wyim     4096 2026-09-30 02:05 source_v9
+-rw-r--r--  1 wyim p-wyim     1232 2026-10-03 14:58 verify_inputs.sbatch
+-rw-r--r--  1 wyim p-wyim     1931 2026-10-03 14:58 verify_training_inputs.py
+-rwxr-xr-x  1 wyim p-wyim     3074 2026-09-25 16:25 vv_metadata.sbatch
+drwxr-xr-x  2 wyim p-wyim     4096 2026-09-27 05:00 vv_n_diag
+-rwxr-xr-x  1 wyim p-wyim     3523 2026-09-27 05:33 vv_n_diag.sbatch
+drwxr-xr-x  2 wyim p-wyim     8192 2026-09-27 06:36 vv_n_diag_v2
+drwxr-xr-x  5 wyim p-wyim     4096 2026-11-01 10:17 wp2c_b6_v1
+drwxr-xr-x  2 wyim p-wyim     4096 2026-11-07 10:16 wp5_c5_b6_v1
+drwxr-xr-x  2 wyim p-wyim     4096 2026-10-24 16:33 wp5_diag_20261024
+drwxr-xr-x  2 wyim p-wyim     4096 2026-10-22 14:37 wp5_id_bridge_6209305
+drwxr-xr-x 11 wyim p-wyim     4096 2026-10-02 08:14 zero
+-rwxr-xr-x  1 wyim p-wyim     1668 2026-09-28 16:25 zero_list.sbatch
+---DU---
+1569426	c0
+749859	merged
+184522	hsp_v3
+179138	dryrun_20260929
+63078	obs_cache
+22736	corpus
+19458	wp2c_b6_v1
+18784	metadata
+213	duckdb_runtime
+178	hsp_v2
+128	source_v31
+128	source_v30
+128	source_v29
+128	source_v28
+127	source_v9
+127	source_v8
+127	source_v7
+127	source_v6
+127	source_v5
+127	source_v4
+127	source_v3
+127	source_v27
+127	source_v26
+127	source_v25
+127	source_v24
+127	source_v23
+127	source_v22
+127	source_v21
+127	source_v20
+127	source_v19
+127	source_v18
+127	source_v17
+127	source_v16
+127	source_v15
+127	source_v14
+127	source_v13
+127	source_v12
+127	source_v11
+127	source_v10
+127	source_missing_library
+127	source_masked_x
+127	source_clone_display_fix
+127	source
+123	metadata_est_clone_display_fix
+69	b6-integration-9f003e1.bundle
+66	intervals
+45	metadata_est_missing_library
+32	vv_n_diag_v2
+27	zero
+12	hsp
+12	boundary_v2s_20261116
+5	logs
+2	wp5_diag_20261024
+1	zero_list.sbatch
+1	wp5_id_bridge_6209305
+1	wp5_c5_b6_v1
+1	vv_n_diag.sbatch
+1	vv_n_diag
+1	vv_metadata.sbatch
+1	verify_training_inputs.py
+1	verify_inputs.sbatch
+1	SOURCE_COMMIT
+1	SITALICA_C0_SUBMISSION_RESULT
+1	SITALICA_C0_SUBMISSION_ATTEMPT
+1	sitalica_c0.sbatch
+1	sitalica_c0_arrow_retry.sbatch
+1	SITALICA_ARROW_RETRY_RESULT
+1	SITALICA_ARROW_RETRY_ATTEMPT
+1	pytest_repair.sbatch
+1	pytest_obscache.sbatch
+1	pytest_full.sbatch
+1	protein_c0_v4.sbatch
+1	protein_c0_v3.sbatch
+1	protein_c0.sbatch
+1	prepare_pacbio_manifest.py
+1	pcr_groups.sbatch
+1	pcr_groups.py
+1	PACBIO_METADATA_SUBMISSION_RESULT
+1	PACBIO_METADATA_SUBMISSION_ATTEMPT
+1	pacbio_metadata.sbatch
+1	pacbio_c0.sbatch
+1	ont_metadata.sbatch
+1	ont_metadata_flic.sbatch
+1	ont_metadata_athaliana.sbatch
+1	ont_metadata_athaliana_retry.sbatch
+1	ont_c0_views_v2.py
+1	ont_c0_v2.sbatch
+1	ont_c0.sbatch
+1	obs_mmap_prebuild.sbatch
+1	obs_cache_test_sbicolor_v8.sbatch
+1	obs_cache_test_sbicolor_v11.sbatch
+1	obs_cache_test_sbicolor.sbatch
+1	obs_cache_test.sbatch
+1	obs_cache_retry.jobid
+1	obs_cache_retry_afternotok.sbatch
+1	obs_cache_prod_v17.sbatch
+1	obs_cache_prod_v17.jobid
+1	obs_cache_prod_v16.sbatch
+1	obs_cache_prod.sbatch
+1	obs_cache_prod.jobid
+1	merge_test_sbicolor_v8.sbatch
+1	merge_test_sbicolor.sbatch
+1	merge_test.sbatch
+1	merge_test_limited.sbatch
+1	merge_prod.sbatch
+1	intervals.sbatch
+1	inputs
+1	hsp_project_v3.sbatch
+1	hsp_project_v2.sbatch
+1	hsp_project.sbatch
+1	hsp_length_diag.py
+1	GMAX_METADATA_SUBMISSION_RESULT
+1	GMAX_METADATA_SUBMISSION_ATTEMPT
+1	gmax_metadata.sbatch
+1	flic_align
+1	est_view_n100.py
+1	est_multirun.sbatch
+1	est_multirun.py
+1	EST_METADATA_SUBMISSION_RESULT
+1	EST_METADATA_SUBMISSION_ATTEMPT
+1	est_metadata.sbatch
+1	est_c0.sbatch
+1	est_c0_n100.sbatch
+1	dtai_stage2_nvme.sh
+1	dtai_push_mmap.sh
+1	dtai_push_merged.sh
+1	dtai_prestage.sh
+1	dtai_after_push_submit.sh
+1	corpus_validate.sbatch
+1	corpus_validate_c0_v15.sbatch
+1	corpus_validate_c0_v14.sbatch
+1	corpus_validate_c0.sbatch
+1	corpus_measure_v2.sbatch
+1	corpus_measure.sbatch
+1	corpus_apply.sbatch
+1	c0_view_n500.py
+1	c0_view_n100.py
+1	c0_rowcounts.sbatch
+1	c0_rowcounts.py
+1	c0_n500.sbatch
+1	c0_n100.sbatch
+1	bindings
+1	athaliana_ont_view_v2.py
+1	athaliana_ont_view.py
+1	athaliana_ont_c0_v3_unionfind.sbatch
+1	athaliana_ont_c0_v2.sbatch
+1	athaliana_ont_c0_v2_mem200.sbatch
+1	athaliana_ont_c0.sbatch
+1	a19_filter.sbatch
+1	a19_filter_miniprot.py
+1	a19_filter_accept.sbatch
+1	a19_filter_accept.py
+0	SITALICA_C0_SUBMISSION_ERROR
+0	SITALICA_ARROW_RETRY_ERROR
+0	PACBIO_METADATA_SUBMISSION_ERROR
+0	GMAX_METADATA_SUBMISSION_ERROR
+0	EST_METADATA_SUBMISSION_ERROR

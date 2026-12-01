@@ -1,0 +1,122 @@
+1a2,8
+> # FINAL LINK (2026-11-20, design notes/b6_wp5_prep_20261022/B6_FINAL_LINK_E22_DESIGN_20261120.md, author: option A):
+> # derived from ops/b6_a2_continue_e12_a4b37ca_20261102/b6_continue_link.sbatch (sha256 ac1734e0...). Differences:
+> # MODE=final only, no STOP and no --stop-at-global-step (the trainer ends at max_epochs 22 and writes TRAINING_DONE;
+> # epoch 22 closes at update 45,094 with 12 pending micro-batches that are never applied: existing trainer behaviour),
+> # a start check (epoch_20 at 40,995, STAGE_STOP 40,995, no TRAINING_DONE) and a final payload check. A link that ends
+> # without TRAINING_DONE (time limit: latest_state written) exits 4 and is resubmitted unchanged. The inherited
+> # comments below describe the parent script.
+62c69
+< : "${WORK:?}" "${REPO_DIR:?}" "${SOURCE_COMMIT:?}" "${SIF:?}" "${IMAGE_SHA256:?}" "${ARM:?}" "${MODE:?}" "${STOP:?}"
+---
+> : "${WORK:?}" "${REPO_DIR:?}" "${SOURCE_COMMIT:?}" "${SIF:?}" "${IMAGE_SHA256:?}" "${ARM:?}" "${MODE:?}"
+67,68c74,76
+< case "$STOP" in 4099|8199|16398|24597|32796|40995) ;; *)
+<   echo "STOP must be 4099 (validation) or the end of epoch 4/8/12/16/20 (8199/16398/24597/32796/40995)" >&2; exit 2;; esac
+---
+> [ -z "${STOP:-}" ] || { echo "the final link takes no STOP (it runs to max_epochs)" >&2; exit 2; }
+> [ "$MODE" = final ] || { echo "MODE must be final" >&2; exit 2; }
+> [ "$ARM" = B6 ] || { echo "the final link is designed for B6 only" >&2; exit 2; }
+79c87
+<        --save-every-n-steps 200 --batch-size 1 --mixed-precision bf16 --deterministic --stop-at-global-step "$STOP"
+---
+>        --save-every-n-steps 200 --batch-size 1 --mixed-precision bf16 --deterministic
+81,103c89,104
+< if [ "$MODE" = bridge ]; then
+<   : "${PILOT_RUN:?}"
+<   # A bridge starts a new run directory, or restarts one in which an identical bridge crashed before its initial
+<   # commit (no committed checkpoint); the trainer re-validates the recorded attempt and moves it aside into
+<   # bridge_attempt_<ts>/ (never deleted). Anything committed continues with MODE=continue.
+<   if [ -e "$RUN_HOST" ]; then
+<     for p in latest_state/accelerate_state latest_state.prev/accelerate_state TRAINING_DONE STAGE_STOP.json; do
+<       if [ -e "$RUN_HOST/$p" ]; then echo "committed $p: use MODE=continue" >&2; exit 2; fi
+<     done
+<     if compgen -G "$RUN_HOST/epoch_[0-9][0-9]" > /dev/null; then echo "committed epoch: use MODE=continue" >&2; exit 2; fi
+<   fi
+<   [ -f "$WORK/$PILOT_RUN/latest_state/meta.json" ] && [ -f "$WORK/$PILOT_RUN/step_04099/PILOT_FINAL" ]
+<   TRAIN+=(--bridge-from-pilot "/work/$PILOT_RUN/latest_state"
+<           --bridge-pilot-config /work/repo/configs/b6_400m_win_v3_wp5_pilot.json)
+< elif [ "$MODE" = continue ]; then
+<   # The trainer enforces the replay obligation of a bridged run on every resume (owed below 4,099; a passing
+<   # BRIDGE_REPLAY.json required at or past it), so an interrupted bridge link can also be continued here.
+<   [ -f "$RUN_HOST/BRIDGE_FROM_PILOT.json" ]
+<   [ ! -e "$RUN_HOST/TRAINING_DONE" ]
+<   TRAIN+=(--resume auto)
+< else
+<   echo "MODE must be bridge or continue" >&2; exit 2
+< fi
+---
+> # Start state: a bridged run stopped at the end of epoch 20 (or a later latest_state of this same final link).
+> [ -f "$RUN_HOST/BRIDGE_FROM_PILOT.json" ] || { echo "start check failed: no BRIDGE_FROM_PILOT.json in $RUN_HOST" >&2; exit 2; }
+> [ ! -e "$RUN_HOST/TRAINING_DONE" ] || { echo "start check failed: TRAINING_DONE exists (the run is complete)" >&2; exit 2; }
+> python3 - "$RUN_HOST" <<'PRE' || { echo "start check failed" >&2; exit 2; }
+> import json, os, sys
+> run = sys.argv[1]
+> m = json.load(open(os.path.join(run, "epoch_20", "meta.json")))
+> assert m["epoch"] == 20 and m["global_step"] == 40995 and m.get("pending_micro", 0) == 0, m
+> s = json.load(open(os.path.join(run, "STAGE_STOP.json")))
+> assert s["global_step"] == 40995 and s["checkpoint"] == "epoch_20" and s["reason"] == "stop_at_global_step", s
+> assert not s.get("stop_rule_triggered"), s
+> st = m.get("stopper") or {}
+> assert int(st.get("bad_epochs", 0)) < int(st.get("patience", 3)), st
+> print("start check ok: epoch_20 at 40995")
+> PRE
+> TRAIN+=(--resume auto)
+131c132,133
+< python3 - "$RUN_HOST" "$STOP" <<'PY' || exit 3
+---
+> [ -e "$RUN_HOST/TRAINING_DONE" ] || { echo "no TRAINING_DONE: the link ended before max_epochs (latest_state); resubmit this script unchanged" >&2; exit 4; }
+> python3 - "$RUN_HOST" <<'PY' || exit 3
+133,135c135,138
+< run, stop = sys.argv[1], int(sys.argv[2])
+< s = json.load(open(os.path.join(run, "STAGE_STOP.json")))
+< assert s["global_step"] == stop and s["reason"] == "stop_at_global_step", s
+---
+> run = sys.argv[1]
+> assert os.path.isfile(os.path.join(run, "TRAINING_DONE"))
+> s = json.load(open(os.path.join(run, "STAGE_STOP.json")))           # unchanged record of the epoch-20 stage stop
+> assert s["global_step"] == 40995 and s["checkpoint"] == "epoch_20" and s["reason"] == "stop_at_global_step", s
+139,148c142,148
+< ENDS = {G[e]: e for e in (4, 8, 12, 16, 20)}                       # 49,194 * e / 24 is integral: nothing pending
+< assert stop == 4099 or stop in ENDS, stop
+< if stop in ENDS:
+<     last = ENDS[stop]
+<     comps = [(G[e], e) for e in range(3, last + 1)]
+<     assert s["checkpoint"] == "epoch_%02d" % last, s              # the stop update closes this epoch (nothing pending)
+<     ep = os.path.join(run, "epoch_%02d" % last)
+<     need = ["model.safetensors", "meta.json", "eval.json"] + ["accelerate_state/" + f for f in
+<             ("model.safetensors", "optimizer.bin", "scheduler.bin", "random_states_0.pkl", "random_states_1.pkl",
+<              "random_states_2.pkl", "random_states_3.pkl")]                 # a resumable 4-rank epoch checkpoint
+---
+> PENDING = {21: 18, 22: 12}                                        # 49,194 * e mod 24: micro-batches never applied
+> assert G[21] == 43044 and G[22] == 45094
+> need = ["model.safetensors", "meta.json", "eval.json"] + ["accelerate_state/" + f for f in
+>         ("model.safetensors", "optimizer.bin", "scheduler.bin", "random_states_0.pkl", "random_states_1.pkl",
+>          "random_states_2.pkl", "random_states_3.pkl")]
+> for e in (21, 22):
+>     ep = os.path.join(run, "epoch_%02d" % e)
+151,157c151,166
+<     for g, e in comps:                                             # companions (validated by the trainer)
+<         m = json.load(open(os.path.join(run, "step_%05d" % g, "meta.json")))
+<         assert m["checkpoint_kind"] == "epoch_companion" and m["source"]["epoch_dir"] == "epoch_%02d" % e, m["source"]
+< assert not os.path.exists(os.path.join(run, "TRAINING_DONE"))
+< if s.get("stop_rule_triggered"):
+<     print("NOTE: the frozen stop rule triggered at this stage stop; the run is complete under the rule")
+< print("stage stop verified:", s)
+---
+>     m = json.load(open(os.path.join(ep, "meta.json")))
+>     assert m["epoch"] == e and m["global_step"] == G[e] and m["pending_micro"] == PENDING[e], (e, m)
+>     assert not m.get("stage_stop"), (e, m.get("stage_stop"))      # these epochs close without a stage stop
+> for e in range(3, 23):                                            # companions (validated by the trainer)
+>     m = json.load(open(os.path.join(run, "step_%05d" % G[e], "meta.json")))
+>     assert m["checkpoint_kind"] == "epoch_companion" and m["source"]["epoch_dir"] == "epoch_%02d" % e, m["source"]
+> import glob, re                                               # epoch-end records of epochs 21 and 22, over every link log
+> seen = {21: 0, 22: 0}                                             # (a resubmitted final link has more than one log)
+> for log in sorted(glob.glob(os.path.join(run, "links", "*", "train.log"))):
+>     with open(log, errors="replace") as fh:
+>         for line in fh:
+>             hit = re.search(r'"epoch_end": (\d+),', line)
+>             if hit and int(hit.group(1)) in seen:
+>                 seen[int(hit.group(1))] += 1
+> assert seen == {21: 1, 22: 1}, seen
+> print("final link verified: TRAINING_DONE, epoch_21 @43044, epoch_22 @45094, epoch_end 21 and 22 logged")

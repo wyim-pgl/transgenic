@@ -1,0 +1,54 @@
+215044	Athaliana_ont_v2/out
+147378	Osativa_ont_v2/out
+104419	Sbicolor_pacbio_v1/out
+91259	Athaliana_ont_v2.oom_6172713/out
+85393	Gmax_ont_n100/out
+85070	Athaliana_ont_v2/out_failed_6173686
+84638	Gmax_protein_v1/out
+81011	Sitalica_ont_v2/out
+62041	Ptrichocarpa_protein_v1/out
+53283	Vvinifera_protein_v1/out
+52384	Vvinifera_ont_n500/out
+51991	Osativa_protein_v1/out
+50994	Athaliana_protein_v1/out
+47542	Sbicolor_protein_v1/out
+47080	Ptrichocarpa_pacbio_v1/out
+46005	Bdistachyon_protein_v1/out
+45299	Sitalica_protein_v1/out
+44780	Ppatens_protein_v1/out
+28289	Vvinifera_protein_v1/out_superseded_n100
+23273	Athaliana_ont_v1/out
+21612	Sitalica_ont_v1/out
+21364	Gmax_ont_v1/out
+13849	Vvinifera_pacbio_n100/out
+13845	Vvinifera_pacbio_n500/out
+13831	Vvinifera_pacbio_v1/out
+12309	Ptrichocarpa_ont_v1/out
+6933	Ppatens_ont_v1/out
+2671	Gmax_est_v1/out
+2671	Gmax_est_n100/out
+2551	Osativa_est_v1/out
+1975	Athaliana_est_v1/out
+1207	Vvinifera_est_n500/out
+1202	Vvinifera_est_n100/out
+1201	Vvinifera_est_v1/out
+1060	Vvinifera_ont_v2/out
+972	Ppatens_est_v1/out
+944	Gmax_ont_v2/out
+580	Bdistachyon_est_v1/out
+580	Bdistachyon_est_n100/out
+548	Sbicolor_est_v1/out
+247	Ptrichocarpa_est_v1/out
+123	Sitalica_est_v1/out_arrow_retry
+===ALIGNLS
+total 3
+drwxr-xr-x  3 wyim p-wyim 4096 Sep 28 10:39 .
+drwxr-xr-x  6 wyim p-wyim 4096 Sep 30 10:58 ..
+drwxr-xr-x 12 wyim p-wyim 4096 Sep 28 10:39 Athaliana
+total 220204226
+drwxr-xr-x 2 wyim p-wyim         4096 Oct  2 06:04 .
+drwxr-xr-x 6 wyim p-wyim         4096 Sep 30 10:58 ..
+-rw-r--r-- 1 wyim p-wyim 225488941056 Oct  2 05:41 Athaliana.ont.c0.db
+-rw-r--r-- 1 wyim p-wyim        60511 Oct  2 05:53 Athaliana.ont.c0.db.PROVENANCE.txt
+-rw-r--r-- 1 wyim p-wyim         4184 Oct  2 06:04 Athaliana.ont.qc.json
+Sbicolor

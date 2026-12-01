@@ -1,0 +1,2 @@
+pronghorn fresh .arrow sha256 == pronghorn sidecar: 455/455
+pronghorn sidecar == DeltaAI nvme sidecar: 455/455

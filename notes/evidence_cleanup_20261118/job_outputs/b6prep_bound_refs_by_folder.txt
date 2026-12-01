@@ -1,0 +1,10 @@
+    729 b6_prepare_20260925
+    192 training
+    110 audit_align_v1
+     39 audit_align_n100
+     21 audit_align_n500
+     13 est
+      9 protein_alignments_a19
+      9 est_blastx
+      9 ..
+      3 ont

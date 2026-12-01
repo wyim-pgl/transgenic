@@ -1,0 +1,192 @@
+== link targets (align+audit_view), by top dir
+      3 Athaliana_est_v1/align evidence/b6_prepare_20260925/metadata
+      4 Athaliana_est_v1/align evidence/est_align/Athaliana
+    114 Athaliana_ont_v1/align evidence/b6_prepare_20260925/metadata
+    152 Athaliana_ont_v1/align evidence/longread_align_v1/Athaliana
+     35 Athaliana_ont_v1/audit_view evidence/audit_align_v1/Athaliana
+    114 Athaliana_ont_v2/align evidence/b6_prepare_20260925/metadata
+    152 Athaliana_ont_v2/align evidence/longread_align_v1/Athaliana
+     35 Athaliana_ont_v2/audit_view evidence/audit_align_v1/Athaliana
+    114 Athaliana_ont_v2.oom_6172713/align evidence/b6_prepare_20260925/metadata
+    152 Athaliana_ont_v2.oom_6172713/align evidence/longread_align_v1/Athaliana
+     35 Athaliana_ont_v2.oom_6172713/audit_view evidence/audit_align_v1/Athaliana
+      3 Bdistachyon_est_n100/align evidence/b6_prepare_20260925/metadata
+      4 Bdistachyon_est_n100/align evidence/est_align/Bdistachyon
+      3 Bdistachyon_est_v1/align evidence/b6_prepare_20260925/metadata
+      4 Bdistachyon_est_v1/align evidence/est_align/Bdistachyon
+      3 Gmax_est_n100/align evidence/b6_prepare_20260925/metadata_est_clone_display_fix
+      4 Gmax_est_n100/align evidence/est_align/Gmax
+      3 Gmax_est_v1/align evidence/b6_prepare_20260925/metadata_est_clone_display_fix
+      4 Gmax_est_v1/align evidence/est_align/Gmax
+     81 Gmax_ont_n100/align evidence/b6_prepare_20260925/metadata
+    108 Gmax_ont_n100/align evidence/longread_align_v1/Gmax
+     81 Gmax_ont_v1/align evidence/b6_prepare_20260925/metadata
+    108 Gmax_ont_v1/align evidence/longread_align_v1/Gmax
+     81 Gmax_ont_v2/align evidence/b6_prepare_20260925/metadata
+    108 Gmax_ont_v2/align evidence/longread_align_v1/Gmax
+      3 Osativa_est_v1/align evidence/b6_prepare_20260925/metadata
+      4 Osativa_est_v1/align evidence/est_align/Osativa
+     84 Osativa_ont_v1/align evidence/b6_prepare_20260925/metadata
+    112 Osativa_ont_v1/align evidence/longread_align_v1/Osativa
+     84 Osativa_ont_v2/align evidence/b6_prepare_20260925/metadata
+    112 Osativa_ont_v2/align evidence/longread_align_v1/Osativa
+      3 Ppatens_est_v1/align evidence/b6_prepare_20260925/metadata
+      4 Ppatens_est_v1/align evidence/est_align/Ppatens
+     21 Ppatens_ont_v1/align evidence/b6_prepare_20260925/metadata
+     28 Ppatens_ont_v1/align evidence/longread_align_v1/Ppatens
+      3 Ptrichocarpa_est_v1/align evidence/b6_prepare_20260925/metadata
+      4 Ptrichocarpa_est_v1/align evidence/est_align/Ptrichocarpa
+     24 Ptrichocarpa_ont_v1/align evidence/b6_prepare_20260925/metadata
+     32 Ptrichocarpa_ont_v1/align evidence/longread_align_v1/Ptrichocarpa
+     18 Ptrichocarpa_pacbio_v1/align evidence/b6_prepare_20260925/metadata
+     24 Ptrichocarpa_pacbio_v1/align evidence/longread_align_v1/Ptrichocarpa
+      3 Sbicolor_est_v1/align evidence/b6_prepare_20260925/metadata
+      4 Sbicolor_est_v1/align evidence/est_align/Sbicolor
+    102 Sbicolor_pacbio_v1/align evidence/b6_prepare_20260925/metadata
+    136 Sbicolor_pacbio_v1/align evidence/longread_align_v1/Sbicolor
+      3 Sitalica_est_v1/align evidence/b6_prepare_20260925/metadata
+      4 Sitalica_est_v1/align evidence/est_align/Sitalica
+     27 Sitalica_ont_v1/align evidence/b6_prepare_20260925/metadata
+     36 Sitalica_ont_v1/align evidence/longread_align_v1/Sitalica
+     27 Sitalica_ont_v2/align evidence/b6_prepare_20260925/metadata
+     36 Sitalica_ont_v2/align evidence/longread_align_v1/Sitalica
+      3 Vvinifera_est_n100/align evidence/b6_prepare_20260925/metadata_est_missing_library
+      4 Vvinifera_est_n100/align evidence/est_align/Vvinifera
+      3 Vvinifera_est_n500/align evidence/b6_prepare_20260925/metadata_est_missing_library
+      4 Vvinifera_est_n500/align evidence/est_align/Vvinifera
+      3 Vvinifera_est_v1/align evidence/b6_prepare_20260925/metadata_est_missing_library
+      4 Vvinifera_est_v1/align evidence/est_align/Vvinifera
+     33 Vvinifera_ont_n100/align evidence/b6_prepare_20260925/metadata
+     44 Vvinifera_ont_n100/align evidence/longread_align_v1/Vvinifera
+     33 Vvinifera_ont_n500/align evidence/b6_prepare_20260925/metadata
+     44 Vvinifera_ont_n500/align evidence/longread_align_v1/Vvinifera
+     33 Vvinifera_ont_v1/align evidence/b6_prepare_20260925/metadata
+     44 Vvinifera_ont_v1/align evidence/longread_align_v1/Vvinifera
+     33 Vvinifera_ont_v2/align evidence/b6_prepare_20260925/metadata
+     44 Vvinifera_ont_v2/align evidence/longread_align_v1/Vvinifera
+     27 Vvinifera_pacbio_n100/align evidence/b6_prepare_20260925/metadata
+     36 Vvinifera_pacbio_n100/align evidence/longread_align_v1/Vvinifera
+     27 Vvinifera_pacbio_n500/align evidence/b6_prepare_20260925/metadata
+     36 Vvinifera_pacbio_n500/align evidence/longread_align_v1/Vvinifera
+     27 Vvinifera_pacbio_v1/align evidence/b6_prepare_20260925/metadata
+     36 Vvinifera_pacbio_v1/align evidence/longread_align_v1/Vvinifera
+== evidence dirs named in PROVENANCE files of all c0 out dbs
+Athaliana_est_v1/out audit_align_v1
+Athaliana_est_v1/out audit_align_v1/Athaliana
+Athaliana_est_v1/out est/Athaliana
+Athaliana_ont_v2/out ont/Athaliana_FLIC_PRJNA1087576
+Athaliana_ont_v2/out training/ont
+Athaliana_protein_v1/out audit_align_v1
+Athaliana_protein_v1/out b6_prepare_20260925/hsp_v3
+Athaliana_protein_v1/out est_blastx/preflight_20260914
+Athaliana_protein_v1/out protein_alignments_a19
+Athaliana_protein_v1/out protein_alignments_a19/Athaliana
+Bdistachyon_est_n100/out audit_align_n100
+Bdistachyon_est_n100/out audit_align_n100/Bdistachyon
+Bdistachyon_est_n100/out est/Bdistachyon
+Bdistachyon_est_v1/out audit_align_v1
+Bdistachyon_est_v1/out audit_align_v1/Bdistachyon
+Bdistachyon_est_v1/out est/Bdistachyon
+Bdistachyon_protein_v1/out audit_align_v1
+Bdistachyon_protein_v1/out b6_prepare_20260925/hsp_v3
+Bdistachyon_protein_v1/out est_blastx/preflight_20260914
+Bdistachyon_protein_v1/out protein_alignments_a19
+Bdistachyon_protein_v1/out protein_alignments_a19/Bdistachyon
+Gmax_est_n100/out audit_align_n100
+Gmax_est_n100/out audit_align_n100/Gmax
+Gmax_est_n100/out est/Gmax
+Gmax_est_v1/out audit_align_v1
+Gmax_est_v1/out audit_align_v1/Gmax
+Gmax_est_v1/out est/Gmax
+Gmax_ont_n100/out audit_align_n100
+Gmax_ont_n100/out audit_align_n100/Gmax
+Gmax_ont_n100/out training/ont
+Gmax_protein_v1/out audit_align_v1
+Gmax_protein_v1/out b6_prepare_20260925/hsp_v3
+Gmax_protein_v1/out est_blastx/preflight_20260914
+Gmax_protein_v1/out protein_alignments_a19
+Gmax_protein_v1/out protein_alignments_a19/Gmax
+Osativa_est_v1/out audit_align_v1
+Osativa_est_v1/out audit_align_v1/Osativa
+Osativa_est_v1/out est/Osativa
+Osativa_ont_v2/out audit_align_v1
+Osativa_ont_v2/out audit_align_v1/Osativa
+Osativa_ont_v2/out training/ont
+Osativa_protein_v1/out audit_align_v1
+Osativa_protein_v1/out b6_prepare_20260925/hsp_v3
+Osativa_protein_v1/out est_blastx/preflight_20260914
+Osativa_protein_v1/out protein_alignments_a19
+Osativa_protein_v1/out protein_alignments_a19/Osativa
+Ppatens_est_v1/out audit_align_v1
+Ppatens_est_v1/out audit_align_v1/Ppatens
+Ppatens_est_v1/out est/Ppatens
+Ppatens_ont_v1/out audit_align_v1
+Ppatens_ont_v1/out audit_align_v1/Ppatens
+Ppatens_ont_v1/out training/ont
+Ppatens_protein_v1/out audit_align_v1
+Ppatens_protein_v1/out b6_prepare_20260925/hsp_v3
+Ppatens_protein_v1/out est_blastx/preflight_20260914
+Ppatens_protein_v1/out protein_alignments_a19
+Ppatens_protein_v1/out protein_alignments_a19/Ppatens
+Ptrichocarpa_est_v1/out audit_align_v1
+Ptrichocarpa_est_v1/out audit_align_v1/Ptrichocarpa
+Ptrichocarpa_est_v1/out est/Ptrichocarpa
+Ptrichocarpa_ont_v1/out audit_align_v1
+Ptrichocarpa_ont_v1/out audit_align_v1/Ptrichocarpa
+Ptrichocarpa_ont_v1/out training/ont
+Ptrichocarpa_pacbio_v1/out audit_align_v1
+Ptrichocarpa_pacbio_v1/out audit_align_v1/Ptrichocarpa
+Ptrichocarpa_pacbio_v1/out training/pacbio
+Ptrichocarpa_protein_v1/out audit_align_v1
+Ptrichocarpa_protein_v1/out b6_prepare_20260925/hsp_v3
+Ptrichocarpa_protein_v1/out est_blastx/preflight_20260914
+Ptrichocarpa_protein_v1/out protein_alignments_a19
+Ptrichocarpa_protein_v1/out protein_alignments_a19/Ptrichocarpa
+Sbicolor_est_v1/out audit_align_v1
+Sbicolor_est_v1/out audit_align_v1/Sbicolor
+Sbicolor_est_v1/out est/Sbicolor
+Sbicolor_pacbio_v1/out audit_align_v1
+Sbicolor_pacbio_v1/out audit_align_v1/Sbicolor
+Sbicolor_pacbio_v1/out training/pacbio
+Sbicolor_protein_v1/out audit_align_v1
+Sbicolor_protein_v1/out b6_prepare_20260925/hsp_v3
+Sbicolor_protein_v1/out est_blastx/preflight_20260914
+Sbicolor_protein_v1/out protein_alignments_a19
+Sbicolor_protein_v1/out protein_alignments_a19/Sbicolor
+Sitalica_est_v1/out_arrow_retry audit_align_v1
+Sitalica_est_v1/out_arrow_retry audit_align_v1/Sitalica
+Sitalica_est_v1/out_arrow_retry est/Sitalica
+Sitalica_ont_v2/out audit_align_v1
+Sitalica_ont_v2/out audit_align_v1/Sitalica
+Sitalica_ont_v2/out training/ont
+Sitalica_protein_v1/out audit_align_v1
+Sitalica_protein_v1/out b6_prepare_20260925/hsp_v3
+Sitalica_protein_v1/out est_blastx/preflight_20260914
+Sitalica_protein_v1/out protein_alignments_a19
+Sitalica_protein_v1/out protein_alignments_a19/Sitalica
+Vvinifera_est_n100/out audit_align_n100
+Vvinifera_est_n100/out audit_align_n100/Vvinifera
+Vvinifera_est_n100/out est/Vvinifera
+Vvinifera_est_n500/out audit_align_n500
+Vvinifera_est_n500/out audit_align_n500/Vvinifera
+Vvinifera_est_n500/out est/Vvinifera
+Vvinifera_est_v1/out audit_align_v1
+Vvinifera_est_v1/out audit_align_v1/Vvinifera
+Vvinifera_est_v1/out est/Vvinifera
+Vvinifera_ont_n500/out audit_align_n500
+Vvinifera_ont_n500/out audit_align_n500/Vvinifera
+Vvinifera_ont_n500/out training/ont
+Vvinifera_pacbio_n100/out audit_align_n100
+Vvinifera_pacbio_n100/out audit_align_n100/Vvinifera
+Vvinifera_pacbio_n100/out training/pacbio
+Vvinifera_pacbio_n500/out audit_align_n500
+Vvinifera_pacbio_n500/out audit_align_n500/Vvinifera
+Vvinifera_pacbio_n500/out training/pacbio
+Vvinifera_pacbio_v1/out audit_align_v1
+Vvinifera_pacbio_v1/out audit_align_v1/Vvinifera
+Vvinifera_pacbio_v1/out training/pacbio
+Vvinifera_protein_v1/out audit_align_v1
+Vvinifera_protein_v1/out b6_prepare_20260925/hsp_v3
+Vvinifera_protein_v1/out est_blastx/preflight_20260914
+Vvinifera_protein_v1/out protein_alignments_a19
+Vvinifera_protein_v1/out protein_alignments_a19/Vvinifera

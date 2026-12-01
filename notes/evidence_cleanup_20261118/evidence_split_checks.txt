@@ -1,0 +1,22 @@
+== protein_alignments chunks/mpi/accept MiB
+86342	total
+12116.2 MiB mpi
+25487	total
+3588	protein_alignments/pilot
+== RETIRED vs training/pacbio Sbicolor
+baijiu_PRJNA1034755
+retired files 2, training/pacbio files 49, same name+size 0
+== est_align_min121 vs est_align
+Athaliana.est.bam
+Athaliana.est.bam.bai
+Athaliana.est.paf.gz
+contig_alias.tsv
+DONE
+flagstat.txt
+minimap2.err
+minimap2.paf.err
+PROVENANCE.txt
+samtools.err
+total 2
+drwxr-xr-x  2 wyim p-wyim 4096 Sep  4 13:11 .
+drwxr-xr-x 12 wyim p-wyim 4096 Sep  4 14:15 ..

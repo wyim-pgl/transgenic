@@ -62,3 +62,9 @@
 | pgl-gpu 컨테이너의 `python3` 로 pronghorn DuckDB 질의 | `_duckdb` 모듈은 cpython-311 용. `singularity exec -B /data/gpfs …micromamba.sif /data/gpfs/home/wyim/micromamba/bin/python` + `PYTHONPATH=$PREP/duckdb_runtime` 를 쓴다. |
 | cohort 파일의 `rn` 으로 corpus DB 행을 조회 | cohort/diag 의 rn = DB rn − 1. 유전체 좌표(species, chromosome, start, fin)로 대응한다. |
 | `codex exec` 를 stdin 연결한 채 실행 | 입력 대기로 멈춘다. 항상 `< /dev/null`. |
+
+## §1s. 2026-11-24 — 제출 변수를 손으로 다시 적지 말 것 (3664279 실패)
+- 마지막 구간 제출 명령에 `SIF=$W/containers/transgenic-ngc-26.08.sif` 로 적었다. 실제 위치는 `/work/nvme/bilv/wcyim/containers/…`(`transgenic/` 밖). 작업은 약 22 h 대기 뒤 시작 12초 만에 `sha256sum: … No such file` 로 실패했다. 학습은 시작되지 않았고 실행 폴더는 바뀌지 않았다.
+- `sbatch --test-only` 는 `--export` 값의 경로를 검사하지 않으므로 이 오류를 잡지 못한다.
+- **대신 할 것:** 직전 구간의 `sacct -j <id> -X -P -o SubmitLine%2000` 에서 변수를 복사하고, 제출 전에 `--export` 의 모든 경로를 `ls` 한다. 수정 제출 3672189 는 정상 시작(11-26).
+- 근거: [PROGRESS.md](../notes/b6_wp5_prep_20261022/PROGRESS.md) 11-24 항목.

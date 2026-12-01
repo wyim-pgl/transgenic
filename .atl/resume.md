@@ -1,5 +1,42 @@
 # Resume — 현재 B6/C2 모델 완성 우선 / B6 본학습 대기 / Delta CPU 사용 가능
 
+**2026-11-26 코드 리뷰 수정:** boundary refinement 개발 평가기의 겹친 CDS 분모 계산 수정, v2s 의존 파일 3개 복원. 338 tests PASS / 독립 리뷰 APPROVE / 동결 해시 유지. 로컬 수정, 미커밋·미배포이며 실제 데이터 재평가는 하지 않았다. 아래 학습 상태는 이번 작업에서 재확인하지 않음. 상세: [PROGRESS.md](../notes/b6_wp5_prep_20261022/PROGRESS.md) 마지막 코드 리뷰 수정 항목.
+
+📌 **2026-11-30 16:15 PST 최신 (이 블록이 현재 상태):** **B6 학습 종료(22 에포크) + 등록된 에포크 22 평가 완료.** 실행 중인 작업 없음(DeltaAI, pgl-gpu).
+- 결과(등록 208ade22…, pgl-gpu `a2/run_e22_20261130`, `a2/tf_digits_e22_20261130`): PARITY_OK 60/60, P 유효 47/48(valid 구간 valid_rn132152 가 invalid 로 바뀜), R′ = R2 = P. CDS P/R train 0.890/0.688, valid 0.852/0.798 (e20 valid 0.831/0.857). v2·v2s 양 split 에서 v1 보다 나음(valid 경계 재현율 v2s 0.528, e20 0.586). 새 좌표 끝자리: train 0.119 "at chance", valid 0.138 "above chance" → 등록 규칙상 "에포크 22 에서 우연 이상"이 아님(e20 에서는 양쪽 모두 이상).
+- **저자 결정 대기:** (1) 배포 체크포인트 → **11-30 결정: 에포크 22**, (2) b6_prepare 하위 항목 이관·삭제([INVENTORY](../notes/evidence_cleanup_20261118/INVENTORY.md)), (3) notes/.atl 커밋.
+- 미확인: valid 재현율 하락(−0.059)이 invalid 구간 하나 때문인지.
+- 정본: [PROGRESS.md](../notes/b6_wp5_prep_20261022/PROGRESS.md) 11-30 항목들.
+
+📌 **2026-11-30 15:12 PST:** 에포크 22 등록 **확정** ([등록](../notes/b6_wp5_prep_20261022/A2_DECODE_MODES_PREREG_E22_20261130.md) 208ade22…, Codex 3차 승인). pgl-gpu 에서 fetch(43044, 45094) → `run_e22_B6.sh` 실행 중: `ssh gpu 'tail /home/pgl/scratch1/wyim/wp5_decode/a2/run_e22_20261130/run.nohup'` (끝나면 CHAIN_RC 줄). 결과: `a2/run_e22_20261130/{audit,refine,refine_v2}`, `a2/tf_digits_e22_20261130/`. 끝나면 결과 보고 → PROGRESS/todo/ISSUE 기록.
+
+📌 **2026-11-30 16:31 CST 최신 (이 블록이 현재 상태):** **B6 학습 종료.** 3672189 COMPLETED 0:0 (11-27 10:45 CST, 22 h 50 m, ≈91.3 GPU-h; 연장 누적 ≈640 ≤ 672). payload "final link verified", `TRAINING_DONE`, epoch_21 @43044, epoch_22 @45094 직접 확인. de novo 검증 손실 에포크 20/21/22 = 0.4873 / 0.4859 / 0.4857 (best = 에포크 22). DeltaAI 에 실행 중인 작업 없음. **다음:** 에포크 22 평가 등록을 출력 전에 확정(디코더 P, 보정 v2s, 60개 구간 다섯 번째 재사용, Codex 검토) → pgl-gpu fetch 43044 45094 → 평가. 저자 결정 대기: b6_prepare 하위 항목 이관·삭제, notes 커밋. 아래 11-26 블록의 "RUNNING" 은 이전 상태다.
+
+📌 **2026-11-26 20:01 CST 최신 (handoff; 이 블록이 현재 상태, 아래 블록은 이전 기록):**
+- **학습(직접 확인, 11-26 20:01 CST):** DeltaAI **3672189** (b6-a2-final, 에포크 21–22) RUNNING. 11-26 11:55:31 시작(gh111), 경과 8 h 05 m. payload 로그 "start check ok: epoch_20 at 40995". train.log 마지막 줄 global_step 42,480. 아직 `epoch_end` 줄 없음, `epoch_21`/`TRAINING_DONE` 없음. 에포크 21 끝은 43,044, 에포크 22 끝은 45,094. 예상 종료 11-27 오전 11시 무렵 CST(추정). 제한 48 h(상한 192 GPU-h, 예상 ≈92; 저자 확인 11-23).
+  - train.log 의 `"epoch": 20` 은 0부터 세는 번호로 21번째 에포크라고 읽었다(**미확인 가정**; `epoch_end` 줄이 나오면 확정).
+  - 3664279(11-23 제출)는 내 제출 명령의 SIF 경로 오타로 시작 12초 만에 실패(학습 미시작). → [.atl/quarantine.md](quarantine.md) §1s.
+- **확인 명령:** `ssh pronghorn 'ssh -o BatchMode=yes dtai "sacct -j 3672189 -X -n -o JobID,State,Start,End,Elapsed; tail -5 /work/nvme/bilv/wcyim/transgenic/b6_prep_20260925/logs/b6-a2-final-3672189.out"'`. 연결은 저자 로그인 후 12 h 유효(마지막 로그인 11-26; 만료 시 저자에게 `ssh pronghorn` → `ssh -fN dtai` 요청).
+- **종료 판정(Slurm 상태가 아니라 payload):** stdout 에 "final link verified", `runs/b6_a2_bridge/B6/TRAINING_DONE`, `epoch_21` @43044(pending 18), `epoch_22` @45094(pending 12), STAGE_STOP 40995 그대로. exit 4(TRAINING_DONE 없음)면 같은 스크립트를 그대로 재제출하되 **저자 확인을 다시 받는다**. 제출 변수는 `sacct -j 3672189 -X -P -o SubmitLine%2000` 에서 복사한다.
+- **다음 실행:** (1) 3672189 종료 검증 → PROGRESS/todo/ISSUE 기록. (2) 에포크 22 평가 등록을 **출력 전에** 확정(E20 등록 [A2_DECODE_MODES_PREREG_E20](../notes/b6_wp5_prep_20261022/A2_DECODE_MODES_PREREG_E20_20261116.md) 의 치환, 디코더 P, 보정 v2s, 60개 구간 다섯 번째 재사용, Codex 검토) → pgl-gpu 에서 `fetch_a2_ckpts.sh B6 … 43044 45094` → `run_e20_B6.sh` 를 본뜬 실행. (3) 저자 결정 대기: b6_prepare 하위 항목 이관·삭제([INVENTORY](../notes/evidence_cleanup_20261118/INVENTORY.md) §0·§1), 학습 종료 뒤.
+- **이 세션의 백그라운드 작업:** 모두 이 세션에 묶인 `sacct` 대기 루프이고 새 세션에서 다시 붙을 수 없다. 필요한 것은 없다(위 확인 명령으로 대체). bolq2em6g·b1cm3ds4d 는 메모리 부족으로 중단됨(11-26 통지). bjivpqjw8(3672189)·brbw2kwts(3664279)·bnkz0xnkl(3613806)·bwijr1z0j 의 현재 상태는 확인하지 않았다. Codex/Kimi/ccloop/tmux 작업은 없다. pronghorn·pgl-gpu 에 이 세션이 띄운 실행 중 작업도 없다(pgl-gpu 는 이번에 재확인하지 않음).
+- **변경된 파일(커밋 안 함; 마지막 커밋 ecf8a63):** `.atl/{resume,todo,intent,quarantine}.md`, `ISSUE.md`, `CLAUDE.md`, 루트 pointer 4개, `notes/b6_wp5_prep_20261022/PROGRESS.md`; untracked: `B6_FINAL_LINK_E22_DESIGN_20261120.md`, `b6_final_link_20261120/`, `a2_e20_prep/`, `A2_DECODE_MODES_PREREG_E20_20261116.md(.sha256)`, `notes/evidence_cleanup_20261118/`.
+- **정본:** [PROGRESS.md](../notes/b6_wp5_prep_20261022/PROGRESS.md) (11-20, 11-23, 11-24, 11-26 항목) → [TODO](todo.md) → [quarantine](quarantine.md) → [ISSUE](../ISSUE.md) → [intent](intent.md).
+
+📌 **2026-11-24 12:20 CST:** 3664279는 제출 명령의 SIF 경로 오타로 시작 12초 만에 실패(학습 미시작, 실행 폴더 변화 없음). 경로를 고쳐 같은 스크립트로 **3672189** 재제출, PENDING. 아래 블록의 3664279는 3672189로 읽는다. SIF는 `/work/nvme/bilv/wcyim/containers/transgenic-ngc-26.08.sif`.
+
+📌 **2026-11-23 11:54 CST 최신 (이 블록이 현재 상태):**
+- **학습:** 3613806 COMPLETED 0:0 (11-19 23:59 CST, 에포크 20 @40,995, 검증 손실 0.4873, 매 에포크 최저). **마지막 구간(에포크 21–22) DeltaAI 3664279 제출(11-23), PENDING.** STOP 없이 max_epochs 22에서 스스로 끝나고 TRAINING_DONE을 쓴다. 제한 48 h(상한 192 GPU-h, 예상 ≈92; 저자 확인 11-23). 스크립트 `ops/b6_a2_final_e22_a4b37ca_20261120/b6_final_link.sbatch` (d7c285a4…), [설계](../notes/b6_wp5_prep_20261022/B6_FINAL_LINK_E22_DESIGN_20261120.md).
+- **에포크 20 등록 평가 완료(11-20):** PARITY_OK 60/60, P 유효 47/48, valid CDS P/R 0.831/0.857. v2·v2s가 양 split에서 v1보다 나음(valid 경계 재현율 v2s 0.586). 새 좌표 끝자리 정확도 train 0.125 / valid 0.138, 양쪽 모두 우연 이상(처음).
+- **저자 결정(11-20):** 생산 디코더 P, 경계 보정 v2s 채택.
+- **다음 실행:** (1) 3664279 종료 확인: payload "final link verified", TRAINING_DONE, epoch_21 @43044, epoch_22 @45094. exit 4면 같은 스크립트 재제출(저자 확인). (2) 에포크 22 평가 등록을 출력 전에 확정 → fetch 43044 45094 → 평가. (3) 저자 결정 대기: b6_prepare 하위 항목 이관·삭제([INVENTORY](../notes/evidence_cleanup_20261118/INVENTORY.md) §0·§1), 학습 종료 뒤 권장.
+- **기타:** pgl-gpu HDD `/data/sda1`은 pgl 그룹 공유 스크래치(11-18, gid=1000, dirty 플래그 해제). pronghorn `evidence/`는 b6_prepare, longread_align_v1/Athaliana, cage_v1만 남음(나머지는 pgl-gpu `/data/sda1/wyim/archive/transgenic_evidence_20261118/`).
+- **정본:** [PROGRESS.md](../notes/b6_wp5_prep_20261022/PROGRESS.md) (11-20, 11-23 항목).
+
+📌 **2026-11-18 22:00 PST:** 3613806 RUNNING (11-18 02:39 시작). pronghorn `evidence/` 인벤토리 완료(읽기 전용): [INVENTORY](../notes/evidence_cleanup_20261118/INVENTORY.md). b6_prepare 밖 폴더는 job 6270398 이 pgl-gpu로 이관 중(영수증 `disk_survey_20261118/tg_evidence_to_gpu/RECEIPT.tsv`); 학습·A2 평가는 영향 없음, C0 재현·WP5 cage 재검증 때 복원 필요. b6_prepare 하위 이관·삭제는 저자 결정 대기.
+
+📌 **2026-11-16 13:36 PST 갱신:** 3613806 여전히 PENDING (Priority, 시작 예정 N/A). 에포크 20 등록 **확정** ([등록](../notes/b6_wp5_prep_20261022/A2_DECODE_MODES_PREREG_E20_20261116.md) b13ec877…, Codex APPROVE), pgl-gpu `a2/run_e20_20261116/run_e20_B6.sh` 배치. 종료 확인 → fetch 34845 36895 38945 40995 → `PREREG_SHA=b13ec877… bash run_e20_B6.sh`. 상세 PROGRESS 11-16 13:36.
+
 📌 **2026-11-16 12:30 PST 최신 (이 블록이 현재 상태; 아래 블록들은 이전 기록):**
 - **학습:** B6 `runs/b6_a2_bridge/B6` 에포크 16 완료 — DeltaAI 3551245 COMPLETED 0:0 (step 32,796, eval_loss 0.5052, 매 에포크 is_best). 다음 구간 **3613806** (STOP 40995 = 에포크 20, ≤192 GPU-h, 저자 승인 11-16) 은 11-16 12:30 PST 실측 **PENDING (Priority)**. 누적 연장 예산 ≈366 / 672 GPU-h, 계정 bilv-dtai-gh 잔여 802 h. 이 세션에는 3613806 감시가 없다 — 상태는 `sacct -j 3613806 -X` 로 직접 확인. pronghorn→dtai ControlMaster 는 로그인 후 12 h 만 유지(11-16 07:51 PST 로그인): 만료되면 저자가 `ssh pronghorn; ssh -fN dtai` (Duo).
 - **에포크 16 등록 분석 완료** ([등록](../notes/b6_wp5_prep_20261022/A2_DECODE_MODES_PREREG_E16_20261116.md) e45bbf84…, Codex APPROVE): PARITY_OK 60/60. P 유효 예측 44/48 (e12 34), 대조 0/12; valid CDS 정밀도/재현율 0.798/0.809 (e12 0.699/0.526), train 0.834/0.643. R′=R2 는 train 2창만 다르고 둘 다 TP 0 → **P 유지 권고, 저자 결정 대기**.

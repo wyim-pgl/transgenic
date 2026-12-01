@@ -1,0 +1,36 @@
+== ext breakdown (GB)
+longread_align_v1 bam 321.9
+longread_align_v1 paf.gz 268.6
+audit_align_v1 audit.bam 603.3
+audit_align_n100 audit.bam 122.4
+audit_align_n500 audit.bam 50.5
+protein_alignments introns.tsv 4.3
+protein_alignments protein.gff.gz 90.6
+protein_alignments gff 1.1
+protein_alignments alignments.tsv 20.4
+protein_alignments gff.gz 90.5
+protein_alignments tsv 2.0
+protein_alignments mpi 12.7
+protein_alignments_a19 protein.gff.gz 76.7
+protein_alignments_a19 alignments.tsv 10.2
+training fa.gz 201.2
+cage_v1 fastq.gz 216.1
+est_blastx/remaining8_20260915 dmnd 46.0
+est_blastx/remaining8_20260915 raw13.tsv 16.2
+est_blastx/remaining8_20260915 filtered.fa 44.5
+== longread wall
+181 runs, 71.3133 wall-h
+audit 255 runs, 112.407 wall-h
+== hsp v3 est_blastx path
+evidence/est_blastx/preflight_20260914/swissprot/lineage.tsv
+== roles of top pacbio/ont
+      3 ont/Athaliana_cui2020_PRJNA594286 Athaliana reference
+      3 ont/Athaliana_FLIC_PRJNA1087576 Athaliana reference
+      1 ont/Slycopersicum_heinz_PRJEB37834 Slycopersicum reference
+      6 ont/Zmays_roottip_PRJNA822071 Zmays reference
+      6 pacbio/Athaliana_zhang2023_PRJNA911826 Athaliana reference
+      3 pacbio/Zmays_B73_ccs_PRJNA1470126 Zmays reference
+      4 pacbio/Zmays_kinnex_hybrid_PRJNA1290227 Zmays hybrid_pooled
+      5 pacbio/Zmays_wang2018_PRJEB22122 Zmays reference
+      3 pacbio/Zmays_wang2020_zenodo2611319 Zmays hybrid_pooled
+dataset	run	species	genotype_stratum	instrument	data_type	expected_files	expected_reads	source_checksum	source_checksum_authority	local_fa_md5	role	basis	note

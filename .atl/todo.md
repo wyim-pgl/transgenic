@@ -1,16 +1,26 @@
 # TODO — B6 파일럿 연속 실행 / Delta CPU / 전체 Graphify
 
-## 2026-11-16 현재 체크리스트 (이 절이 현재 지시; 아래는 이전 기록)
+## 2026-11-26 현재 체크리스트 (이 절이 현재 지시; 아래는 이전 기록. 2026-11-16 에 시작한 절)
 
+- [x] 11-26 boundary refinement 코드 리뷰 2건 수정: 개발 평가기의 겹친 CDS 분모 계산과 v2s 의존 파일 복원. 338 tests PASS, 독립 리뷰 APPROVE, 동결 해시 유지. 로컬 수정이며 실제 데이터 재평가·배포·커밋은 하지 않음. [PROGRESS](../notes/b6_wp5_prep_20261022/PROGRESS.md) 마지막 코드 리뷰 수정 항목.
+- [x] 11-20 B6 3613806 (→ 에포크 20) 완료·검증, 등록된 에포크 20 평가 완료(PARITY_OK, v2·v2s 양 split v1보다 나음, 새 좌표 끝자리 양 split 우연 이상). [PROGRESS](../notes/b6_wp5_prep_20261022/PROGRESS.md) 11-20 항목
+- [x] 11-20 저자 결정: 생산 디코더 P, 경계 보정 v2s 채택, 에포크 21–22는 따로 설계.
+- [x] 11-20 저자 승인: 마지막 구간 A안(STOP 없이 max_epochs 22까지), 시간 제한 48 h(ghx4 최대, 상한 192 GPU-h, 예상 ≈92). sbatch d7c285a4… 테스트 41/0, Codex 2차 승인, DeltaAI `ops/b6_a2_final_e22_a4b37ca_20261120/` 배치.
+- [x] **(11-30 검증: COMPLETED 0:0, 11-27 10:45 CST, "final link verified", TRAINING_DONE, ≈91.3 GPU-h. B6 학습 종료)** 11-24 재제출: DeltaAI 3672189 (b6-a2-final, 에포크 21–22) 종료 확인**: (3664279는 SIF 경로 오타로 12초 만에 실패, 학습 미시작) `sacct -j 3672189 -X`, payload 로그 "final link verified", TRAINING_DONE, epoch_21 @43044, epoch_22 @45094. exit 4(TRAINING_DONE 없음)면 같은 스크립트를 그대로 재제출(저자 확인 필요).
+- [x] (11-30 저자 결정: **에포크 22 사용**) 저자 결정: 배포 체크포인트(에포크 22 vs 20). 에포크 22 valid CDS 재현율 0.798(e20 0.857), 정밀도 0.852(e20 0.831); valid_rn132152 invalid 원인 확인은 요청 시.
+- [x] (11-30 15:10 PST 등록 확정 208ade22…, Codex 3차 승인; 16:12 PST 실행 완료, 전 단계 RC 0, 보고함) 3672189 종료 후: 에포크 22 평가 등록을 출력 전에 확정(E20 등록의 치환, 디코더 P, 보정 v2s, 60개 구간 다섯 번째 재사용) → fetch 43044 45094 → 평가.
+- [x] pronghorn `evidence/` 용량 정리 (a) 인벤토리, 읽기 전용: `notes/evidence_cleanup_20261118/HANDOFF.md` (2026-11-18, 사용자가 a 선택) → [INVENTORY.md](../notes/evidence_cleanup_20261118/INVENTORY.md) 11-18 완료. b6_prepare 2,747 GiB: 유지 123 / 이관(3613806 후) 1,451 / 삭제 후보 440 / 보류(merged) 732. b6_prepare 밖 폴더는 사용자 결정으로 job 6270398 이 pgl-gpu 이관 중(학습·A2 불필요, C0 재현·WP5 cage 재검증 시 복원).
+- [ ] 저자 결정: b6_prepare 하위 항목 이관·삭제 (INVENTORY §0·§1). B6 학습은 11-27 종료됨. 저자 결정 후 진행.
 - [x] 11-13 B6 3551245 (→ 에포크 16) 완료·검증. 11-16 에포크 16 디코더 감사 + v1 보정 평가 완료. [PROGRESS](../notes/b6_wp5_prep_20261022/PROGRESS.md)
 - [x] 11-16 좌표 끝자리 진단(타깃 균일 / teacher forcing 자리별 정확도 / 공개 모델 대조).
 - [x] 11-16 경계 보정 v2·v2s 설계(Codex 승인)→구현→Codex 승인→등록·고정→에포크 16 회고 평가.
-- [ ] **3613806 (→ 에포크 20, STOP 40995) 종료 확인**: `sacct -j 3613806 -X`, payload 로그 "stage stop verified", STAGE_STOP epoch_20, TRAINING_DONE 없음, epoch_17…20 + step companions. 11-16 12:30 PST 현재 PENDING. → ISSUE W1
-- [ ] 에포크 20 디코더 감사 **등록(출력 전)** → `runner_v2` fetch 34845 36895 38945 40995 → probe → `decision_audit_ckpt.py --epoch-label epoch_20` → `analyze_modes.py --prev-summary` e16 summary. (run_e16_20261116/run_e16_B6.sh 를 본뜬다.)
-- [ ] 에포크 20 에서 frozen_v2 네 방식 평가(등록 문서 그대로, 재조정 금지) + 자리별 정확도(tf_digits.py; 마지막 자리가 0.10 을 벗어나는지).
-- [ ] 저자 결정 요청: production 디코더(P 권고), 보정 규칙 채택 여부. → ISSUE W2, W3
+- [x] **3613806 (→ 에포크 20, STOP 40995) 종료 확인**: `sacct -j 3613806 -X`, payload 로그 "stage stop verified", STAGE_STOP epoch_20, TRAINING_DONE 없음, epoch_17…20 + step companions. 11-16 12:30 PST 현재 PENDING. → ISSUE W1
+- [x] 11-16 13:36 PST 에포크 20 등록 확정 (A2_DECODE_MODES_PREREG_E20 b13ec877…, Codex R1 REVISE→R2 APPROVE), pgl-gpu a2/run_e20_20261116 + tf_digits_e20_20261116 배치.
+- [x] 3613806 종료 후 `runner_v2` fetch 34845 36895 38945 40995 → probe → `decision_audit_ckpt.py --epoch-label epoch_20` → `PREREG_SHA=b13ec877… bash run_e20_20261116/run_e20_B6.sh` (probe·감사·analyze·v2 네 방식·r5·자리별 정확도 한 번에).
+- [x] 에포크 20 에서 frozen_v2 네 방식 평가(등록 문서 그대로, 재조정 금지) + 자리별 정확도(tf_digits.py; 마지막 자리가 0.10 을 벗어나는지).
+- [x] 저자 결정 요청: production 디코더(P 권고), 보정 규칙 채택 여부. → ISSUE W2, W3
 - [ ] train 행 5,663개가 valid/test 행과 유전체상 겹친다는 관찰 확인(누출 마스킹 설계와 대조). → ISSUE T1
-- [ ] 에포크 21–22 구간 설계: STOP 45094 는 에포크 경계가 아님(별도 설계 필요). → ISSUE T2
+- [x] 에포크 21–22 구간 설계: STOP 45094 는 에포크 경계가 아님(별도 설계 필요). → ISSUE T2
 - [ ] 저자가 요청하면 notes/.atl 커밋 (현재 `notes/b6_wp5_prep_20261022/` 전체가 untracked).
 
 

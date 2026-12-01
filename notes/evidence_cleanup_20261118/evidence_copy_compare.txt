@@ -1,0 +1,74 @@
+### pronghorn
+22af410fb061c0323f0f6fac34fcd5442a7adfad897cf030586bd4330e01f98e  evidence_c0.db
+22af410fb061c0323f0f6fac34fcd5442a7adfad897cf030586bd4330e01f98e  /data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/merged/b6_v1/evidence_c0.db
+-rw-r--r-- 1 wyim p-wyim  23838339072 Sep 27 17:08 /data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/corpus/b5_full_b6_v1.db
+-rw-r--r-- 1 wyim p-wyim 786283638784 Oct  2 13:46 /data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/merged/b6_v1/evidence_c0.db
+511
+910
+8436639085	/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/obs_cache/train_v1
+53714062869	/data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/obs_cache/train_v1.mmap_v1
+552d56c4e1977aafb1430eeb1f4e00ca739f6d44d9131fff17108f86384c7346  /data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/bindings/obs_cache_train_v1.pronghorn.sha256
+302f6bbb53c39e937056a58d805688a6e000141b4d786af151f2da3502227801  /data/gpfs/assoc/pgl/data/Transgenic/evidence/b6_prepare_20260925/corpus/freeze.json
+### deltaai
+22af410fb061c0323f0f6fac34fcd5442a7adfad897cf030586bd4330e01f98e  evidence_c0.db
+-rw-r--r--+ 1 wcyim delta_bilv 786283638784 Oct  2 15:46 /work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/merged/b6_v1/evidence_c0.db
+
+/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/corpus/:
+total 23281320
+-rw-r--r--+ 1 wcyim grp_202 23838339072 Sep 27 19:08 b5_full_b6_v1.db
+-rw-r--r--+ 1 wcyim grp_202      616921 Sep 27 19:13 freeze.json
+-rw-r--r--+ 1 wcyim grp_202      230569 Sep 26 18:07 measure.json
+-rw-r--r--+ 1 wcyim grp_202      805084 Sep 27 16:38 measure_v2.json
+-rw-r--r--+ 1 wcyim grp_202        7594 Sep 27 20:27 validate_noc0.json
+
+/work/nvme/bilv/wcyim/transgenic/b6_prep_20260925/corpus/:
+total 23281376
+-rw-r--r--+ 1 wcyim grp_202 23838339072 Sep 27 19:08 b5_full_b6_v1.db
+-rw-r--r--+ 1 wcyim grp_202      616921 Sep 27 19:13 freeze.json
+-rw-r--r--+ 1 wcyim grp_202      230569 Sep 26 18:07 measure.json
+-rw-r--r--+ 1 wcyim grp_202      805084 Sep 27 16:38 measure_v2.json
+-rw-r--r--+ 1 wcyim grp_202        7960 Oct  3 17:12 validate_c0.json
+-rw-r--r--+ 1 wcyim grp_202        7594 Sep 27 20:27 validate_noc0.json
+train_v1
+train_v1.mmap_v1
+/work/nvme/bilv/wcyim/transgenic/b6_prep_20260925/obs_cache/train_v1 511
+/work/nvme/bilv/wcyim/transgenic/b6_prep_20260925/obs_cache/train_v1.mmap_v1 910
+8436622701	/work/nvme/bilv/wcyim/transgenic/b6_prep_20260925/obs_cache/train_v1
+53714075157	/work/nvme/bilv/wcyim/transgenic/b6_prep_20260925/obs_cache/train_v1.mmap_v1
+6583b1b202c4c5b93b88f893e6c15f267a5ec54f0c2db675b29466071f15111c  corpus/b5_full_b6_v1.db
+302f6bbb53c39e937056a58d805688a6e000141b4d786af151f2da3502227801  corpus/freeze.json
+4264c2cb69b1501040ab1f1b176469cb63e4c9e44c387da2e9f7469b6da036e9  source_v13/SOURCE_COMMIT
+total 144
+drwxr-xr-x+  2 wcyim delta_bilv  4096 Oct  9 10:37 .
+drwxrws---+ 12 wcyim delta_bilv  4096 Oct  8 02:59 ..
+-rw-r--r--+  1 wcyim grp_202    55486 Oct  3 17:21 obs_cache_train_v1.pronghorn.sha256
+-rw-r--r--+  1 wcyim grp_202      806 Oct  3 22:21 train_v1.deltaai.json
+-rw-rw----+  1 wcyim grp_202    23256 Oct  9 10:37 train_v1.deltaai.verify_record.233574a.json
+-rw-rw----+  1 wcyim grp_202    23256 Oct  4 06:39 train_v1.deltaai.verify_record.json
+-rw-r--r--+  1 wcyim grp_202     1448 Oct  3 16:58 train_v1.pronghorn.json
+-rw-r--r--+  1 wcyim grp_202    23256 Oct  3 17:41 train_v1.pronghorn.verify_record.json
+4	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/c0
+22736	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/corpus
+1	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/hsp_v3_sidecars
+66	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/intervals
+749859	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/merged
+1	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/PRESTAGE_SHA256.txt
+127	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/source_v13
+22	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/zero
+1	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../archives
+1	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../archives_b6_nvme_20260925.dtai.sha256
+1	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../b6_archive_cleanup_20260925.py
+1	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../b6_filestore_test.py
+1	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../b6-io-fix-20260924.tar.gz
+755	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../b6_prep_20260925
+1	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../b6-source-io.sha256
+40	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../checkpoint_archive
+1	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../CLEANUP_LOG_20261001.txt
+1	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../__pycache__
+1	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../repo_b6_filestore_20260924
+1	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../repo_b6_io_20260924
+1	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../run_hdd_cp4.sh
+74	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../runs
+0	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../runs_nvme_sha256_20261001.err
+1	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../runs_nvme_sha256_20261001.txt
+1	/work/hdd/bilv/wcyim/transgenic/b6_prep_20260925/../test_b6_checkpoint_io.py

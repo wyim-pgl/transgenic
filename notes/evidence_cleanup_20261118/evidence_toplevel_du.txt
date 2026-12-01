@@ -1,0 +1,199 @@
+  Loading requirement: dot slurm/pronghorn/20.11.7 unr-rc singularity/3.6.1
+Wed Nov 18 21:26:24 PST 2026
+pronghorn-0     2.1P  1.4P  748T  65% /data/gpfs
+total 1897
+drwxr-xr-x 42 wyim p-wyim   8192 2026-10-23 15:56 .
+drwxrwxr-x 26 wyim p-wyim   8192 2026-10-27 13:01 ..
+-rw-r--r--  1 wyim p-wyim      0 2026-09-03 12:55 ath_queue.log
+-rw-r--r--  1 wyim p-wyim      0 2026-09-03 12:55 ath_queue.out
+-rw-r--r--  1 wyim p-wyim   2139 2026-09-03 12:54 ath_queue.tsv
+-rw-r--r--  1 wyim p-wyim      0 2026-09-03 17:05 ath_retry_20260903.log
+-rw-r--r--  1 wyim p-wyim    490 2026-09-03 17:05 ath_retry_20260903.tsv
+-rw-r--r--  1 wyim p-wyim    596 2026-09-04 00:07 ath_retry_loop.log
+-rw-r--r--  1 wyim p-wyim      0 2026-09-03 17:23 ath_retry_loop_r1.log
+-rw-r--r--  1 wyim p-wyim     32 2026-09-03 23:00 ath_retry_loop_r2.log
+-rw-r--r--  1 wyim p-wyim     62 2026-09-03 23:58 ath_retry_loop_r3.log
+lrwxrwxrwx  1 wyim p-wyim     91 2026-09-03 23:51 ath_retry_loop.sh -> /data/gpfs/assoc/pgl/data/Transgenic/transgenic/revision/scripts/evidence/ath_retry_loop.sh
+drwxr-xr-x  6 wyim p-wyim   4096 2026-09-26 10:54 audit_align_n100
+drwxr-xr-x  4 wyim p-wyim   4096 2026-09-27 13:42 audit_align_n500
+drwxr-xr-x 12 wyim p-wyim   8192 2026-09-23 09:38 audit_align_v1
+drwxr-xr-x 60 wyim p-wyim   8192 2026-11-16 10:55 b6_prepare_20260925
+drwxr-xr-x 10 wyim p-wyim   4096 2026-10-23 16:25 cage_v1
+-rw-r--r--  1 wyim p-wyim    457 2026-09-03 13:23 DATASET_ROLES.est_v1.summary.json
+-rw-r--r--  1 wyim p-wyim   3252 2026-09-03 13:23 DATASET_ROLES.est_v1.tsv
+-rw-r--r--  1 wyim p-wyim  88487 2026-09-23 10:10 DATASET_ROLES.longread_v1.tsv
+-rw-r--r--  1 wyim p-wyim  62511 2026-09-04 13:27 DATASET_ROLES.longread_v1.tsv.bak-20260922-issue60
+-rw-r--r--  1 wyim p-wyim  86818 2026-09-22 13:56 DATASET_ROLES.longread_v1.tsv.bak-20260923-exclusions
+-rw-r--r--  1 wyim p-wyim    603 2026-09-03 13:12 DATASET_ROLES.summary.json
+-rw-r--r--  1 wyim p-wyim  66129 2026-09-04 00:24 DATASET_ROLES.tsv
+-rw-r--r--  1 wyim p-wyim  54823 2026-09-03 16:27 DATASET_ROLES.tsv.bak-20260903-issue66
+drwxr-xr-x 14 wyim p-wyim   4096 2026-09-14 08:12 est
+drwxr-xr-x 12 wyim p-wyim   4096 2026-09-04 14:06 est_align
+drwxr-xr-x 12 wyim p-wyim   4096 2026-09-04 14:15 est_align_min121
+lrwxrwxrwx  1 wyim p-wyim     90 2026-09-03 23:51 est_align.sbatch -> /data/gpfs/assoc/pgl/data/Transgenic/transgenic/revision/scripts/evidence/est_align.sbatch
+drwxr-xr-x  5 wyim p-wyim   4096 2026-09-15 13:01 est_blastx
+drwxr-xr-x  7 wyim p-wyim   4096 2026-09-14 17:39 est_blastx_fixture
+drwxr-xr-x  5 wyim p-wyim   4096 2026-09-16 19:06 est_followup_20260916_1530
+drwxr-xr-x  3 wyim p-wyim   4096 2026-09-16 15:59 est_followup_20260916_1541
+drwx------  4 wyim p-wyim   4096 2026-09-17 14:40 est_real_sample_recovery_20260917_1438
+-rw-r--r--  1 wyim p-wyim  73703 2026-09-02 17:07 INPUT_INVENTORY_20260902_all.tsv
+-rw-r--r--  1 wyim p-wyim  31396 2026-09-02 17:07 INPUT_INVENTORY_20260902.md
+-rw-r--r--  1 wyim p-wyim  51263 2026-09-02 17:07 INPUT_INVENTORY_20260902.tsv
+-rw-r--r--  1 wyim p-wyim  83394 2026-09-03 00:21 INPUT_INVENTORY_20260903_all.tsv
+-rw-r--r--  1 wyim p-wyim  34166 2026-09-03 00:21 INPUT_INVENTORY_20260903.md
+-rw-r--r--  1 wyim p-wyim  60684 2026-09-03 00:21 INPUT_INVENTORY_20260903.tsv
+-rw-r--r--  1 wyim p-wyim  16582 2026-09-02 17:04 INPUT_INVENTORY_gpu_20260902.tsv
+lrwxrwxrwx  1 wyim p-wyim     95 2026-09-03 23:51 longread_after_est.sh -> /data/gpfs/assoc/pgl/data/Transgenic/transgenic/revision/scripts/evidence/longread_after_est.sh
+drwxr-xr-x 11 wyim p-wyim   4096 2026-09-22 14:41 longread_align_v1
+lrwxrwxrwx  1 wyim p-wyim     91 2026-09-03 23:51 longread_fetch.sh -> /data/gpfs/assoc/pgl/data/Transgenic/transgenic/revision/scripts/evidence/longread_fetch.sh
+-rwxr-xr-x  1 wyim p-wyim   2446 2026-09-02 00:05 longread_fetch.sh.bak-20260902
+-rwxr-xr-x  1 wyim p-wyim   3972 2026-09-03 16:01 longread_fetch.sh.bak-20260903-issue65
+-rwxr-xr-x  1 wyim p-wyim   4987 2026-09-03 17:57 longread_fetch.sh.bak-20260903-resume
+-rw-r--r--  1 wyim p-wyim    665 2026-09-04 00:07 longread.log
+lrwxrwxrwx  1 wyim p-wyim     93 2026-09-03 23:51 longread_run_all.sh -> /data/gpfs/assoc/pgl/data/Transgenic/transgenic/revision/scripts/evidence/longread_run_all.sh
+-rw-r--r--  1 wyim p-wyim   7023 2026-09-22 14:03 longread_runs_pacbio_v1.tsv
+-rw-r--r--  1 wyim p-wyim  17988 2026-09-04 14:16 longread_runs_v1.tsv
+-rw-r--r--  1 wyim p-wyim  16054 2026-09-02 17:06 make_input_inventory.py
+drwx------  5 wyim p-wyim   4096 2026-09-16 21:50 mvp50_input_audit_20260916
+drwx------  5 wyim p-wyim   4096 2026-09-16 22:01 mvp50_input_audit_20260916_bindfix1
+drwxr-xr-x  6 wyim p-wyim   4096 2026-09-17 00:40 mvp50_reference_map_20260916
+drwxr-xr-x  5 wyim p-wyim   4096 2026-09-15 16:47 mvp_full_20260915
+drwx------  3 wyim p-wyim   4096 2026-09-16 18:55 mvp_gffcompare_smoke_20260916
+drwx------  4 wyim p-wyim   4096 2026-09-16 21:40 mvp_ont_orientation_20260916_pilot
+drwxr-xr-x  2 wyim p-wyim   4096 2026-09-14 17:38 mvp_preflight_20260914
+drwxr-xr-x 11 wyim p-wyim   8192 2026-09-22 19:09 mvp_scoring_20260916
+drwxr-xr-x  3 wyim p-wyim   4096 2026-09-22 19:08 mvp_scoring_20260916_failed
+drwxr-xr-x  4 wyim p-wyim   4096 2026-09-22 18:58 mvp_scoring_release_ccs23_20260922
+drwxr-xr-x  4 wyim p-wyim   4096 2026-09-22 19:09 mvp_scoring_release_v2_20260922
+drwxr-xr-x  4 wyim p-wyim   4096 2026-09-15 13:32 mvp_smoke_20260915
+drwxr-xr-x  4 wyim p-wyim   4096 2026-09-15 13:39 mvp_smoke_20260915_retry01
+drwxr-xr-x  4 wyim p-wyim   4096 2026-09-15 13:59 mvp_smoke_20260915_retry02
+-rw-r--r--  1 wyim p-wyim      0 2026-09-03 11:41 nip_pool_retry.out
+drwxr-xr-x  6 wyim p-wyim   4096 2026-09-05 16:17 ont
+-rw-r--r--  1 wyim p-wyim      0 2026-09-03 11:53 ont_parallel.log
+-rw-r--r--  1 wyim p-wyim      0 2026-09-03 11:56 ont_parallel.out
+lrwxrwxrwx  1 wyim p-wyim     89 2026-09-03 23:51 ont_parallel.sh -> /data/gpfs/assoc/pgl/data/Transgenic/transgenic/revision/scripts/evidence/ont_parallel.sh
+-rw-r--r--  1 wyim p-wyim   1528 2026-09-03 11:52 ont_parallel.tsv
+drwxr-xr-x 10 wyim p-wyim   4096 2026-09-05 01:22 orientation_audit_v1
+drwxr-xr-x  7 wyim p-wyim   4096 2026-09-02 05:51 pacbio
+drwxr-xr-x  4 wyim p-wyim   4096 2026-09-14 11:22 protein
+drwxr-xr-x 13 wyim p-wyim   8192 2026-09-08 17:44 protein_alignments
+drwxr-xr-x 11 wyim p-wyim   4096 2026-09-26 11:20 protein_alignments_a19
+lrwxrwxrwx  1 wyim p-wyim     94 2026-09-07 20:25 protein_align.sbatch -> /data/gpfs/assoc/pgl/data/Transgenic/transgenic/revision/scripts/evidence/protein_align.sbatch
+-rw-r--r--  1 wyim p-wyim  18589 2026-09-01 17:07 PROTOCOL_B1_frozen_v1.md
+-rw-r--r--  1 wyim p-wyim   3736 2026-09-01 22:32 PROVENANCE_est.tsv
+drwxr-xr-x  2 wyim p-wyim   4096 2026-09-02 17:41 qc
+lrwxrwxrwx  1 wyim p-wyim     88 2026-09-03 23:51 queue_fetch.sh -> /data/gpfs/assoc/pgl/data/Transgenic/transgenic/revision/scripts/evidence/queue_fetch.sh
+lrwxrwxrwx  1 wyim p-wyim    104 2026-09-03 23:51 rerun_training_after_finish.sh -> /data/gpfs/assoc/pgl/data/Transgenic/transgenic/revision/scripts/evidence/rerun_training_after_finish.sh
+drwxr-xr-x  5 wyim p-wyim   4096 2026-09-04 13:12 RETIRED_DO_NOT_USE
+-rw-r--r--  1 wyim p-wyim   1984 2026-09-04 13:23 retrim_a37.log
+lrwxrwxrwx  1 wyim p-wyim     87 2026-09-04 12:34 retrim_a37.sh -> /data/gpfs/assoc/pgl/data/Transgenic/transgenic/revision/scripts/evidence/retrim_a37.sh
+-rw-r--r--  1 wyim p-wyim    573 2026-09-08 14:38 rsync_bundle.log
+-rw-r--r--  1 wyim p-wyim    574 2026-09-08 14:59 rsync_gb10.log
+drwxr-xr-x  2 wyim p-wyim   4096 2026-09-02 17:52 splits
+-rw-r--r--  1 wyim p-wyim 202801 2026-09-02 17:24 swissprot_hard_masked_genes_20260902.tsv
+drwxr-xr-x  4 wyim p-wyim   4096 2026-09-04 00:20 training
+-rw-r--r--  1 wyim p-wyim     96 2026-09-03 09:58 training_nohup.out
+-rw-r--r--  1 wyim p-wyim    208 2026-09-03 07:06 training_ont_missing.out
+lrwxrwxrwx  1 wyim p-wyim     93 2026-09-03 23:51 training_run_all.sh -> /data/gpfs/assoc/pgl/data/Transgenic/transgenic/revision/scripts/evidence/training_run_all.sh
+lrwxrwxrwx  1 wyim p-wyim    101 2026-09-03 23:51 training_run_ont_missing.sh -> /data/gpfs/assoc/pgl/data/Transgenic/transgenic/revision/scripts/evidence/training_run_ont_missing.sh
+drwxr-xr-x  2 wyim p-wyim   4096 2026-09-03 14:20 univec
+lrwxrwxrwx  1 wyim p-wyim     94 2026-09-03 23:51 update_provenance.sh -> /data/gpfs/assoc/pgl/data/Transgenic/transgenic/revision/scripts/evidence/update_provenance.sh
+drwxr-xr-x 12 wyim p-wyim   8192 2026-10-23 16:12 wp5_pilot_scoring_20261022
+---DU---
+2747	b6_prepare_20260925
+563	audit_align_v1
+551	longread_align_v1
+207	protein_alignments
+203	cage_v1
+188	training
+115	audit_align_n100
+111	est_blastx
+81	protein_alignments_a19
+48	audit_align_n500
+40	pacbio
+26	ont
+20	RETIRED_DO_NOT_USE
+15	wp5_pilot_scoring_20261022
+12	protein
+8	est
+6	mvp_scoring_20260916
+2	orientation_audit_v1
+2	est_align_min121
+2	est_align
+1	update_provenance.sh
+1	univec
+1	training_run_ont_missing.sh
+1	training_run_all.sh
+1	training_ont_missing.out
+1	training_nohup.out
+1	swissprot_hard_masked_genes_20260902.tsv
+1	splits
+1	rsync_gb10.log
+1	rsync_bundle.log
+1	retrim_a37.sh
+1	retrim_a37.log
+1	rerun_training_after_finish.sh
+1	queue_fetch.sh
+1	qc
+1	PROVENANCE_est.tsv
+1	PROTOCOL_B1_frozen_v1.md
+1	protein_align.sbatch
+1	ont_parallel.tsv
+1	ont_parallel.sh
+1	mvp_smoke_20260915_retry02
+1	mvp_smoke_20260915_retry01
+1	mvp_smoke_20260915
+1	mvp_scoring_release_v2_20260922
+1	mvp_scoring_release_ccs23_20260922
+1	mvp_scoring_20260916_failed
+1	mvp_preflight_20260914
+1	mvp_ont_orientation_20260916_pilot
+1	mvp_gffcompare_smoke_20260916
+1	mvp_full_20260915
+1	mvp50_reference_map_20260916
+1	mvp50_input_audit_20260916_bindfix1
+1	mvp50_input_audit_20260916
+1	make_input_inventory.py
+1	longread_runs_v1.tsv
+1	longread_runs_pacbio_v1.tsv
+1	longread_run_all.sh
+1	longread.log
+1	longread_fetch.sh.bak-20260903-resume
+1	longread_fetch.sh.bak-20260903-issue65
+1	longread_fetch.sh.bak-20260902
+1	longread_fetch.sh
+1	longread_after_est.sh
+1	INPUT_INVENTORY_gpu_20260902.tsv
+1	INPUT_INVENTORY_20260903.tsv
+1	INPUT_INVENTORY_20260903.md
+1	INPUT_INVENTORY_20260903_all.tsv
+1	INPUT_INVENTORY_20260902.tsv
+1	INPUT_INVENTORY_20260902.md
+1	INPUT_INVENTORY_20260902_all.tsv
+1	est_real_sample_recovery_20260917_1438
+1	est_followup_20260916_1541
+1	est_followup_20260916_1530
+1	est_blastx_fixture
+1	est_align.sbatch
+1	DATASET_ROLES.tsv.bak-20260903-issue66
+1	DATASET_ROLES.tsv
+1	DATASET_ROLES.summary.json
+1	DATASET_ROLES.longread_v1.tsv.bak-20260923-exclusions
+1	DATASET_ROLES.longread_v1.tsv.bak-20260922-issue60
+1	DATASET_ROLES.longread_v1.tsv
+1	DATASET_ROLES.est_v1.tsv
+1	DATASET_ROLES.est_v1.summary.json
+1	ath_retry_loop.sh
+1	ath_retry_loop_r3.log
+1	ath_retry_loop_r2.log
+1	ath_retry_loop.log
+1	ath_retry_20260903.tsv
+1	ath_queue.tsv
+0	ont_parallel.out
+0	ont_parallel.log
+0	nip_pool_retry.out
+0	ath_retry_loop_r1.log
+0	ath_retry_20260903.log
+0	ath_queue.out
+0	ath_queue.log
