@@ -1,0 +1,221 @@
+{
+ "schema": "step1_bench_cohort180_v1",
+ "aug_seed": 20261037,
+ "mode": "valid_track",
+ "arm": "B6",
+ "epoch": 0,
+ "n_selected": 180,
+ "n_exact_fasta": 92,
+ "per_species_tier1_exact_fasta": {
+  "Athaliana": 1,
+  "Bdistachyon": 3,
+  "Gmax": 19,
+  "Osativa": 11,
+  "Ppatens": 13,
+  "Ptrichocarpa": 8,
+  "Sbicolor": 11,
+  "Sitalica": 12,
+  "Vvinifera": 14
+ },
+ "e12_excluded_db_rows": 96,
+ "e12_excluded_pilots": 12,
+ "funnel_totals": {
+  "gate1_valid_30720_fw_nonempty": 7851,
+  "gate2_t1a_zero_train_overlap": 7716,
+  "gate3_t1b_only_valid_tile_blocks": 7509,
+  "gate4_t1c_only_valid_window_genes": 369,
+  "gate5a_unseen_not_e12": 368,
+  "gate5b_unmasked_xint": 92,
+  "gate5c_fasta_exact_match": 92
+ },
+ "funnel_per_species": {
+  "gate1_valid_30720_fw_nonempty": {
+   "Athaliana": 443,
+   "Bdistachyon": 649,
+   "Gmax": 1329,
+   "Osativa": 992,
+   "Ppatens": 869,
+   "Ptrichocarpa": 1053,
+   "Sbicolor": 783,
+   "Sitalica": 817,
+   "Vvinifera": 916
+  },
+  "gate2_t1a_zero_train_overlap": {
+   "Athaliana": 437,
+   "Bdistachyon": 642,
+   "Gmax": 1304,
+   "Osativa": 976,
+   "Ppatens": 855,
+   "Ptrichocarpa": 1036,
+   "Sbicolor": 768,
+   "Sitalica": 797,
+   "Vvinifera": 901
+  },
+  "gate3_t1b_only_valid_tile_blocks": {
+   "Athaliana": 427,
+   "Bdistachyon": 624,
+   "Gmax": 1272,
+   "Osativa": 946,
+   "Ppatens": 835,
+   "Ptrichocarpa": 1012,
+   "Sbicolor": 741,
+   "Sitalica": 779,
+   "Vvinifera": 873
+  },
+  "gate4_t1c_only_valid_window_genes": {
+   "Athaliana": 7,
+   "Bdistachyon": 20,
+   "Gmax": 84,
+   "Osativa": 29,
+   "Ppatens": 40,
+   "Ptrichocarpa": 56,
+   "Sbicolor": 35,
+   "Sitalica": 39,
+   "Vvinifera": 59
+  },
+  "gate5a_unseen_not_e12": {
+   "Athaliana": 7,
+   "Bdistachyon": 20,
+   "Gmax": 83,
+   "Osativa": 29,
+   "Ppatens": 40,
+   "Ptrichocarpa": 56,
+   "Sbicolor": 35,
+   "Sitalica": 39,
+   "Vvinifera": 59
+  },
+  "gate5b_unmasked_xint": {
+   "Athaliana": 1,
+   "Bdistachyon": 3,
+   "Gmax": 19,
+   "Osativa": 11,
+   "Ppatens": 13,
+   "Ptrichocarpa": 8,
+   "Sbicolor": 11,
+   "Sitalica": 12,
+   "Vvinifera": 14
+  },
+  "gate5c_fasta_exact_match": {
+   "Athaliana": 1,
+   "Bdistachyon": 3,
+   "Gmax": 19,
+   "Osativa": 11,
+   "Ppatens": 13,
+   "Ptrichocarpa": 8,
+   "Sbicolor": 11,
+   "Sitalica": 12,
+   "Vvinifera": 14
+  }
+ },
+ "short_contig_skips_among_g5a": {
+  "Sitalica": 1
+ },
+ "fasta_mismatches_among_g5b": {},
+ "evidence_strata_counts": {
+  "with_chains": 29,
+  "tracks_only": 62,
+  "no_evidence": 89
+ },
+ "per_species_coverage": {
+  "Athaliana": {
+   "n_selected": 7,
+   "n_exact_fasta": 1,
+   "mean_tracks_nonzero_bp": 13165.714285714286,
+   "mean_n_chains": 0.0,
+   "mean_tracks_active_channels": 1.7142857142857142,
+   "n_with_chains": 0,
+   "n_tracks_only": 3,
+   "n_no_evidence": 4
+  },
+  "Bdistachyon": {
+   "n_selected": 20,
+   "n_exact_fasta": 3,
+   "mean_tracks_nonzero_bp": 13845.15,
+   "mean_n_chains": 0.1,
+   "mean_tracks_active_channels": 1.8,
+   "n_with_chains": 2,
+   "n_tracks_only": 8,
+   "n_no_evidence": 10
+  },
+  "Gmax": {
+   "n_selected": 31,
+   "n_exact_fasta": 19,
+   "mean_tracks_nonzero_bp": 16846.451612903227,
+   "mean_n_chains": 5.580645161290323,
+   "mean_tracks_active_channels": 3.3870967741935485,
+   "n_with_chains": 7,
+   "n_tracks_only": 10,
+   "n_no_evidence": 14
+  },
+  "Osativa": {
+   "n_selected": 20,
+   "n_exact_fasta": 11,
+   "mean_tracks_nonzero_bp": 18432.0,
+   "mean_n_chains": 6.8,
+   "mean_tracks_active_channels": 4.65,
+   "n_with_chains": 8,
+   "n_tracks_only": 4,
+   "n_no_evidence": 8
+  },
+  "Ppatens": {
+   "n_selected": 20,
+   "n_exact_fasta": 13,
+   "mean_tracks_nonzero_bp": 12288.0,
+   "mean_n_chains": 0.05,
+   "mean_tracks_active_channels": 1.35,
+   "n_with_chains": 1,
+   "n_tracks_only": 7,
+   "n_no_evidence": 12
+  },
+  "Ptrichocarpa": {
+   "n_selected": 20,
+   "n_exact_fasta": 8,
+   "mean_tracks_nonzero_bp": 9216.0,
+   "mean_n_chains": 3.8,
+   "mean_tracks_active_channels": 2.0,
+   "n_with_chains": 2,
+   "n_tracks_only": 4,
+   "n_no_evidence": 14
+  },
+  "Sbicolor": {
+   "n_selected": 20,
+   "n_exact_fasta": 11,
+   "mean_tracks_nonzero_bp": 18432.0,
+   "mean_n_chains": 28.65,
+   "mean_tracks_active_channels": 3.45,
+   "n_with_chains": 4,
+   "n_tracks_only": 8,
+   "n_no_evidence": 8
+  },
+  "Sitalica": {
+   "n_selected": 20,
+   "n_exact_fasta": 12,
+   "mean_tracks_nonzero_bp": 19968.0,
+   "mean_n_chains": 1.85,
+   "mean_tracks_active_channels": 2.35,
+   "n_with_chains": 2,
+   "n_tracks_only": 11,
+   "n_no_evidence": 7
+  },
+  "Vvinifera": {
+   "n_selected": 22,
+   "n_exact_fasta": 14,
+   "mean_tracks_nonzero_bp": 13963.636363636364,
+   "mean_n_chains": 13.272727272727273,
+   "mean_tracks_active_channels": 2.772727272727273,
+   "n_with_chains": 3,
+   "n_tracks_only": 7,
+   "n_no_evidence": 12
+  }
+ },
+ "files": {
+  "cohort180.jsonl": {
+   "bytes": 5712863,
+   "sha256": "7bb1468694027bf8c2bf7c587738009331e08ad78c54e3e17f81554575221a81"
+  },
+  "evidence180.npz": {
+   "bytes": 867770,
+   "sha256": "149ece8baf6f8e9fd2ccf5096dfddb2bb3d14e237dad47ff19b6a0c4e89ebae9"
+  }
+ }
+}

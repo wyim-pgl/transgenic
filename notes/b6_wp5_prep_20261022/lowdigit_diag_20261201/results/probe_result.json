@@ -1,0 +1,173 @@
+{
+ "P_a": {
+  "-3": {
+   "test_acc": 0.7758180087187453,
+   "train_acc": 0.8419951260860352,
+   "baseline": 0.3227438993836749,
+   "n_train": 37752,
+   "n_test": 19957
+  },
+  "-2": {
+   "test_acc": 0.8297424591642449,
+   "train_acc": 0.8853071279103647,
+   "baseline": 0.317566890469987,
+   "n_train": 37753,
+   "n_test": 19958
+  },
+  "-1": {
+   "test_acc": 0.848381601362862,
+   "train_acc": 0.8968348563104225,
+   "baseline": 0.3208738350536126,
+   "n_train": 37755,
+   "n_test": 19958
+  },
+  "0": {
+   "test_acc": 0.8429702374987473,
+   "train_acc": 0.8963580982651305,
+   "baseline": 0.3194207836456559,
+   "n_train": 37755,
+   "n_test": 19958
+  },
+  "1": {
+   "test_acc": 0.8286401443030363,
+   "train_acc": 0.8825695364238411,
+   "baseline": 0.32362962220663394,
+   "n_train": 37750,
+   "n_test": 19958
+  },
+  "2": {
+   "test_acc": 0.8005812205631827,
+   "train_acc": 0.8647753761390125,
+   "baseline": 0.32342920132277786,
+   "n_train": 37752,
+   "n_test": 19958
+  },
+  "3": {
+   "test_acc": 0.7446264842928002,
+   "train_acc": 0.8076128417037508,
+   "baseline": 0.32591813217095045,
+   "n_train": 37752,
+   "n_test": 19959
+  },
+  "4": {
+   "test_acc": 0.669689378757515,
+   "train_acc": 0.7327223119917353,
+   "baseline": 0.3226953907815631,
+   "n_train": 37751,
+   "n_test": 19960
+  },
+  "5": {
+   "test_acc": 0.5703191542662458,
+   "train_acc": 0.6360626208577256,
+   "baseline": 0.32070745027305975,
+   "n_train": 37751,
+   "n_test": 19959
+  },
+  "6": {
+   "test_acc": 0.41630342201513104,
+   "train_acc": 0.48829077037194024,
+   "baseline": 0.32326268851144846,
+   "n_train": 37748,
+   "n_test": 19959
+  },
+  "7": {
+   "test_acc": 0.3152277396402265,
+   "train_acc": 0.39713869386673734,
+   "baseline": 0.32204239114095307,
+   "n_train": 37745,
+   "n_test": 19957
+  },
+  "8": {
+   "test_acc": 0.31688129478378513,
+   "train_acc": 0.40419106154131457,
+   "baseline": 0.32625144059728417,
+   "n_train": 37747,
+   "n_test": 19957
+  },
+  "composition_control_test_acc": 0.45668620672378374,
+  "max_consecutive_offsets_above_composition_control": 9,
+  "reading": "position-specific base identity linearly decodable"
+ },
+ "P_b": {
+  "start": {
+   "within_phase_acc": 0.6676384839650146,
+   "within_phase_ci95": [
+    0.6288925015022748,
+    0.7065907773895025
+   ],
+   "within_phase_control_acc": 0.46355685131195334,
+   "within_phase_majority_baseline": 0.478134110787172,
+   "diff_vs_control_ci95": [
+    0.14161849710982666,
+    0.2765299835706461
+   ],
+   "six_way_test_acc": 0.2594752186588921,
+   "six_way_ci95": [
+    0.21806853582554517,
+    0.3002433661115778
+   ],
+   "six_way_majority_baseline": 0.19533527696793002,
+   "six_way_train_acc": 0.6536082474226804,
+   "n_train": 485,
+   "n_test": 343,
+   "test_loci": 12,
+   "target_hist_train": [
+    73,
+    109,
+    76,
+    75,
+    68,
+    84
+   ],
+   "target_hist_test": [
+    59,
+    56,
+    53,
+    56,
+    67,
+    52
+   ],
+   "reading": "boundary offset within codon phase linearly decodable"
+  },
+  "end": {
+   "within_phase_acc": 0.6548672566371682,
+   "within_phase_ci95": [
+    0.587809001219377,
+    0.7065923127566855
+   ],
+   "within_phase_control_acc": 0.44837758112094395,
+   "within_phase_majority_baseline": 0.5073746312684366,
+   "diff_vs_control_ci95": [
+    0.11678025972503153,
+    0.27595648684146523
+   ],
+   "six_way_test_acc": 0.2359882005899705,
+   "six_way_ci95": [
+    0.20597549232028503,
+    0.26667115902964955
+   ],
+   "six_way_majority_baseline": 0.18289085545722714,
+   "six_way_train_acc": 0.6528925619834711,
+   "n_train": 484,
+   "n_test": 339,
+   "test_loci": 12,
+   "target_hist_train": [
+    77,
+    101,
+    77,
+    68,
+    76,
+    85
+   ],
+   "target_hist_test": [
+    60,
+    62,
+    53,
+    54,
+    60,
+    50
+   ],
+   "reading": "boundary offset within codon phase linearly decodable"
+  }
+ }
+}

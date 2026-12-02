@@ -2,6 +2,9 @@
 
 ## 2026-11-26 현재 체크리스트 (이 절이 현재 지시; 아래는 이전 기록. 2026-11-16 에 시작한 절)
 
+- [x] 12-01 Step 1 독립 `T1`-clean `N=180` 벤치마크 완료 (`epoch_22 + P + v2s + phase_fix`, 0 DeltaAI GPU-h): `exact_fasta=92` + `tier2_masked=88` (`COHORT_E12` 겹침 `0/60`), `b6_evidence_v2s`가 모든 지표에서 `b6_denovo_v2s` 유의 개선(`cds_bp_f1` `0.6192 → 0.6570`, `boundary_f1` `0.4206 → 0.4740`, `interval_f1` `0.3134 → 0.3792`, `cds_tx_exact` `0.1124 → 0.1559`, `ic_exact` `0.1013 → 0.1577`; `no_evidence` `0.0000` 통제), `cds_bp_f1`은 Helixer(`0.5284`) 유의 우위이나 `cds_tx_exact`(`0.3177`)·`ic_exact`(`0.3254`) 및 `novel_fe1`(`0.1304`)에서 1-bp 디코더 병목 재확인. ([STEP1_BENCHMARK_REPORT_20261201.md](../notes/b6_wp5_prep_20261022/STEP1_BENCHMARK_REPORT_20261201.md))
+- [x] 12-01 B6 low-digit 4에포크 설계 초안 Codex·Fable 리뷰(둘 다 REVISE, 제출 보류) + pgl-gpu 무학습 진단 3종(diag1a/1b/1c) + 정식 `D1 + D2` (`lowdigit_diag_20261201`, `probe.py` `majw` 수정 `08d229bd…` + 합성 스모크 통과; 인코더 `P_a`/`P_b` 선형 해독 가능, 디코더 `Dir` ~0.0065) + valid_rn132152 11창 대조 감사 + 종합 보고서([REVIEW_AND_ROADMAP_20261201.md](../notes/b6_wp5_prep_20261022/REVIEW_AND_ROADMAP_20261201.md)) 완료.
+- [ ] 저자 결정: **Step 2** (디코더 1-bp 좌표·cross-attention 개선 방향 및 `pgl-gpu` 소규모 과적합 게이트 착수 여부 → 이후 잔여 530 DeltaAI GPU-h 배분; 자동 집행 금지).
 - [x] 11-26 boundary refinement 코드 리뷰 2건 수정: 개발 평가기의 겹친 CDS 분모 계산과 v2s 의존 파일 복원. 338 tests PASS, 독립 리뷰 APPROVE, 동결 해시 유지. 로컬 수정이며 실제 데이터 재평가·배포·커밋은 하지 않음. [PROGRESS](../notes/b6_wp5_prep_20261022/PROGRESS.md) 마지막 코드 리뷰 수정 항목.
 - [x] 11-20 B6 3613806 (→ 에포크 20) 완료·검증, 등록된 에포크 20 평가 완료(PARITY_OK, v2·v2s 양 split v1보다 나음, 새 좌표 끝자리 양 split 우연 이상). [PROGRESS](../notes/b6_wp5_prep_20261022/PROGRESS.md) 11-20 항목
 - [x] 11-20 저자 결정: 생산 디코더 P, 경계 보정 v2s 채택, 에포크 21–22는 따로 설계.
@@ -21,9 +24,10 @@
 - [x] 3613806 종료 후 `runner_v2` fetch 34845 36895 38945 40995 → probe → `decision_audit_ckpt.py --epoch-label epoch_20` → `PREREG_SHA=b13ec877… bash run_e20_20261116/run_e20_B6.sh` (probe·감사·analyze·v2 네 방식·r5·자리별 정확도 한 번에).
 - [x] 에포크 20 에서 frozen_v2 네 방식 평가(등록 문서 그대로, 재조정 금지) + 자리별 정확도(tf_digits.py; 마지막 자리가 0.10 을 벗어나는지).
 - [x] 저자 결정 요청: production 디코더(P 권고), 보정 규칙 채택 여부. → ISSUE W2, W3
-- [ ] train 행 5,663개가 valid/test 행과 유전체상 겹친다는 관찰 확인(누출 마스킹 설계와 대조). → ISSUE T1
+- [x] (12-01 감사 완료: 단방향 경계 돌출로 train 유전자가 valid 3.49%·test 3.61% 타일에 무마스킹 포함됨; valid/test 유전자의 train 유입은 0, COHORT_E12 valid 12창 겹침 0) train 행 5,663개가 valid/test 행과 유전체상 겹친다는 관찰 확인(누출 마스킹 설계와 대조). → ISSUE T1
+- [ ] ISSUE T1 평가/차기 코퍼스 게이트 반영: 전체 valid/test 또는 논문(NBT 등) 벤치마크 채점 시 경계 돌출 타일 제외 또는 `gene_split in ('valid','test')` 유전자만 채점(차기 코퍼스는 양방향 마스킹 적용; 저자 결정). → ISSUE T1
 - [x] 에포크 21–22 구간 설계: STOP 45094 는 에포크 경계가 아님(별도 설계 필요). → ISSUE T2
-- [ ] 저자가 요청하면 notes/.atl 커밋 (현재 `notes/b6_wp5_prep_20261022/` 전체가 untracked).
+- [x] (12-01 저자 요청으로 main 커밋·푸시 완료) 저자가 요청하면 notes/.atl 커밋.
 
 
 정본: [resume](resume.md), [B6 진행 기록](../notes/b6_pilot_resume_20261020/PROGRESS.md). 기존 승인 범위의 다음 실행 가능한 항목을 추가 승인 없이 이어간다. 과학적·소유권·자원 게이트는 유지한다. 과거 상세 완료 체크리스트는 [10-20 기록](todo_history_20261020.md)에 보존했다.
