@@ -1,0 +1,24 @@
+{
+ "status": "author_approved",
+ "approved_by": "author (Won Yim), interactive Claude Code session",
+ "approved_on": "2026-10-23",
+ "note": "Approved as recommended (driver draft, independently checked by Kimi in ccloop round 6). terminus_position=cluster_medoid: C5 termini come from the same eval_input TSS/TES clusters evidence mode uses (B1 rule 13 'same input evidence set'). cds_includes_stop_codon=true: verified against the frozen TAIR10 reference (md5 0264c349; AT1G01010.1 CDS ends at Chr1:5630, bases 5628-5630 = TAA).",
+ "params": {
+  "locus_window_flank_nt": 150,
+  "read_locus_rule": "overlap",
+  "intron_weight": "a18_2_units",
+  "support_product": "intron_weight_product",
+  "exon_connectivity": "read_adjacency",
+  "terminus_attachment": "read_terminal_intron",
+  "terminus_position": "cluster_medoid",
+  "min_introns": 1,
+  "orf_start_codons": [
+   "ATG"
+  ],
+  "orf_aa_count": "excluding_stop",
+  "orf_tie_rule": "most_5prime",
+  "cap_stage": "before_orf",
+  "cds_dedup_keep": "best_ranked_path",
+  "cds_includes_stop_codon": true
+ }
+}

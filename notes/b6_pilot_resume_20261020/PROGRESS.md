@@ -12,6 +12,13 @@ Later10-21 current-model priority and ccloop review are recorded in [current-mod
 
 The sections below preserve the10-20 history; later live observations above supersede earlier pending statuses.
 
+## Branch tidy-up — 2026-10-22 (user request)
+
+- Removed worktrees `/tmp/b6-compile-static`, `/tmp/b6-gpu-diag`, `/tmp/b6-gpu-diag-static`, `/tmp/b6-obscache-reader-memory` (all clean, no uncommitted changes).
+- Deleted local branches `b6-compile-static-len` (233574a; ancestor of C2 source 198ce14, still reachable from `b6-c2-recompile-20261011`), `b6-gpu-mem-diag` (40311b3), `b6-gpu-mem-diag-static` (864cde0), `b6-obscache-reader-memory` (826e68e = `b6-integration` tip). None had been pushed.
+- Preserved as annotated local tags: `archive/b6-compile-static-len`, `archive/b6-gpu-mem-diag`, `archive/b6-gpu-mem-diag-static`. Not pushed.
+- Not touched: pronghorn `source_v22`–`v27`, DeltaAI `repo_b6_{fe24b65,40311b3,be70a07,09cfc48,233574a}` snapshots, all other worktrees/branches. Observed but not acted on: C2 link 3345919 (233574a) failed at step 280 on the CompileGuard 2-event limit (third label-range graph for 129,024); superseded by the 198ce14 compile-history line.
+
 ## 2026-10-20 staging history
 
 - Source198ce14 remains unchanged. Implementationbranch b6-pilot-proof-20261020 at50a7fac, no mainmerge.
