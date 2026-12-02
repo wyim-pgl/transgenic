@@ -1,0 +1,41 @@
+{
+ "schema": "step3_t1_clean_indices_v1",
+ "n_train": 190808,
+ "n_train_skipped_excl": 5966,
+ "train_by_tier": {
+  "30720": 94780,
+  "61440": 60743,
+  "129024": 35285
+ },
+ "train_by_species": {
+  "Athaliana": 7124,
+  "Bdistachyon": 15778,
+  "Gmax": 37641,
+  "Osativa": 19595,
+  "Ppatens": 28234,
+  "Ptrichocarpa": 21062,
+  "Sbicolor": 21882,
+  "Sitalica": 17363,
+  "Vvinifera": 22129
+ },
+ "n_valid_clean": 240,
+ "n_valid_coding": 188,
+ "n_valid_empty": 52,
+ "valid_by_tier": {
+  "30720": 156,
+  "61440": 61,
+  "129024": 23
+ },
+ "valid_by_species": {
+  "Gmax": 69,
+  "Osativa": 13,
+  "Ppatens": 18,
+  "Ptrichocarpa": 41,
+  "Sbicolor": 22,
+  "Sitalica": 26,
+  "Vvinifera": 39,
+  "Athaliana": 7,
+  "Bdistachyon": 5
+ },
+ "indices_sha256": "3403df301351439cc921dc7b0599f6e528d9853e59eadaf5dfc6336871be53f1"
+}

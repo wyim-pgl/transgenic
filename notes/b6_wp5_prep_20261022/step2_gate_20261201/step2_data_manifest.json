@@ -1,0 +1,174 @@
+{
+ "schema": "step2_datasets_v1",
+ "dev_valid_48": {
+  "n": 48,
+  "per_species": {
+   "Athaliana": {
+    "total": 0,
+    "coding": 0,
+    "empty": 0
+   },
+   "Bdistachyon": {
+    "total": 0,
+    "coding": 0,
+    "empty": 0
+   },
+   "Gmax": {
+    "total": 10,
+    "coding": 10,
+    "empty": 0
+   },
+   "Osativa": {
+    "total": 1,
+    "coding": 1,
+    "empty": 0
+   },
+   "Ppatens": {
+    "total": 10,
+    "coding": 10,
+    "empty": 0
+   },
+   "Ptrichocarpa": {
+    "total": 10,
+    "coding": 10,
+    "empty": 0
+   },
+   "Sbicolor": {
+    "total": 6,
+    "coding": 6,
+    "empty": 0
+   },
+   "Sitalica": {
+    "total": 1,
+    "coding": 1,
+    "empty": 0
+   },
+   "Vvinifera": {
+    "total": 10,
+    "coding": 10,
+    "empty": 0
+   }
+  }
+ },
+ "train_gate2a_72": {
+  "n": 72,
+  "coding": 64,
+  "empty": 8,
+  "per_species": {
+   "Athaliana": {
+    "total": 8,
+    "coding": 8,
+    "empty": 0
+   },
+   "Bdistachyon": {
+    "total": 8,
+    "coding": 7,
+    "empty": 1
+   },
+   "Gmax": {
+    "total": 8,
+    "coding": 7,
+    "empty": 1
+   },
+   "Osativa": {
+    "total": 8,
+    "coding": 7,
+    "empty": 1
+   },
+   "Ppatens": {
+    "total": 8,
+    "coding": 7,
+    "empty": 1
+   },
+   "Ptrichocarpa": {
+    "total": 8,
+    "coding": 7,
+    "empty": 1
+   },
+   "Sbicolor": {
+    "total": 8,
+    "coding": 7,
+    "empty": 1
+   },
+   "Sitalica": {
+    "total": 8,
+    "coding": 7,
+    "empty": 1
+   },
+   "Vvinifera": {
+    "total": 8,
+    "coding": 7,
+    "empty": 1
+   }
+  }
+ },
+ "train_gate2b_2400": {
+  "n": 2400,
+  "coding": 2160,
+  "empty": 240,
+  "per_species": {
+   "Athaliana": {
+    "total": 209,
+    "coding": 184,
+    "empty": 25
+   },
+   "Bdistachyon": {
+    "total": 273,
+    "coding": 247,
+    "empty": 26
+   },
+   "Gmax": {
+    "total": 274,
+    "coding": 247,
+    "empty": 27
+   },
+   "Osativa": {
+    "total": 274,
+    "coding": 247,
+    "empty": 27
+   },
+   "Ppatens": {
+    "total": 274,
+    "coding": 247,
+    "empty": 27
+   },
+   "Ptrichocarpa": {
+    "total": 274,
+    "coding": 247,
+    "empty": 27
+   },
+   "Sbicolor": {
+    "total": 274,
+    "coding": 247,
+    "empty": 27
+   },
+   "Sitalica": {
+    "total": 274,
+    "coding": 247,
+    "empty": 27
+   },
+   "Vvinifera": {
+    "total": 274,
+    "coding": 247,
+    "empty": 27
+   }
+  }
+ },
+ "files": {
+  "dev_valid_48.jsonl": {
+   "bytes": 1501395,
+   "sha256": "4e980afbb83acca54edcc187a79b3bb24e63eca96015b2d195c356883c984ca8",
+   "n": 48
+  },
+  "train_gate2a_72.jsonl": {
+   "bytes": 2253557,
+   "sha256": "66cde1697dc6cca5702c3806ab6cdf9e85b57ee3ce9fc029b53834db3e3cf602",
+   "n": 72
+  },
+  "train_gate2b_2400.jsonl": {
+   "bytes": 75286001,
+   "sha256": "f139c81926cc19074c94c06fe09ee892b0cc2590f3a8d3b274512b1022a00724",
+   "n": 2400
+  }
+ }
+}

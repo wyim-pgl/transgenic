@@ -1,0 +1,2366 @@
+[
+ {
+  "source": "cohort180",
+  "rn": 6608,
+  "species": "Athaliana",
+  "chromosome": "Chr4",
+  "start": 3333962,
+  "fin": 3364682
+ },
+ {
+  "source": "cohort180",
+  "rn": 655,
+  "species": "Athaliana",
+  "chromosome": "Chr1",
+  "start": 12996275,
+  "fin": 13026995
+ },
+ {
+  "source": "cohort180",
+  "rn": 649,
+  "species": "Athaliana",
+  "chromosome": "Chr1",
+  "start": 12842675,
+  "fin": 12873395
+ },
+ {
+  "source": "cohort180",
+  "rn": 648,
+  "species": "Athaliana",
+  "chromosome": "Chr1",
+  "start": 12811955,
+  "fin": 12842675
+ },
+ {
+  "source": "cohort180",
+  "rn": 652,
+  "species": "Athaliana",
+  "chromosome": "Chr1",
+  "start": 12934835,
+  "fin": 12965555
+ },
+ {
+  "source": "cohort180",
+  "rn": 5198,
+  "species": "Athaliana",
+  "chromosome": "Chr3",
+  "start": 15912249,
+  "fin": 15942969
+ },
+ {
+  "source": "cohort180",
+  "rn": 647,
+  "species": "Athaliana",
+  "chromosome": "Chr1",
+  "start": 12781235,
+  "fin": 12811955
+ },
+ {
+  "source": "cohort180",
+  "rn": 30745,
+  "species": "Bdistachyon",
+  "chromosome": "Bd5",
+  "start": 15846782,
+  "fin": 15877502
+ },
+ {
+  "source": "cohort180",
+  "rn": 11311,
+  "species": "Bdistachyon",
+  "chromosome": "Bd1",
+  "start": 18525875,
+  "fin": 18556595
+ },
+ {
+  "source": "cohort180",
+  "rn": 12698,
+  "species": "Bdistachyon",
+  "chromosome": "Bd1",
+  "start": 53208755,
+  "fin": 53239475
+ },
+ {
+  "source": "cohort180",
+  "rn": 12281,
+  "species": "Bdistachyon",
+  "chromosome": "Bd1",
+  "start": 43746995,
+  "fin": 43777715
+ },
+ {
+  "source": "cohort180",
+  "rn": 12700,
+  "species": "Bdistachyon",
+  "chromosome": "Bd1",
+  "start": 53270195,
+  "fin": 53300915
+ },
+ {
+  "source": "cohort180",
+  "rn": 27895,
+  "species": "Bdistachyon",
+  "chromosome": "Bd4",
+  "start": 38115646,
+  "fin": 38146366
+ },
+ {
+  "source": "cohort180",
+  "rn": 12681,
+  "species": "Bdistachyon",
+  "chromosome": "Bd1",
+  "start": 52809395,
+  "fin": 52840115
+ },
+ {
+  "source": "cohort180",
+  "rn": 27893,
+  "species": "Bdistachyon",
+  "chromosome": "Bd4",
+  "start": 38054206,
+  "fin": 38084926
+ },
+ {
+  "source": "cohort180",
+  "rn": 27877,
+  "species": "Bdistachyon",
+  "chromosome": "Bd4",
+  "start": 37624126,
+  "fin": 37654846
+ },
+ {
+  "source": "cohort180",
+  "rn": 12701,
+  "species": "Bdistachyon",
+  "chromosome": "Bd1",
+  "start": 53300915,
+  "fin": 53331635
+ },
+ {
+  "source": "cohort180",
+  "rn": 31025,
+  "species": "Bdistachyon",
+  "chromosome": "Bd5",
+  "start": 21898622,
+  "fin": 21929342
+ },
+ {
+  "source": "cohort180",
+  "rn": 22804,
+  "species": "Bdistachyon",
+  "chromosome": "Bd3",
+  "start": 31136859,
+  "fin": 31167579
+ },
+ {
+  "source": "cohort180",
+  "rn": 10580,
+  "species": "Bdistachyon",
+  "chromosome": "Bd1",
+  "start": 2490035,
+  "fin": 2520755
+ },
+ {
+  "source": "cohort180",
+  "rn": 21605,
+  "species": "Bdistachyon",
+  "chromosome": "Bd3",
+  "start": 662619,
+  "fin": 693339
+ },
+ {
+  "source": "cohort180",
+  "rn": 11299,
+  "species": "Bdistachyon",
+  "chromosome": "Bd1",
+  "start": 18280115,
+  "fin": 18310835
+ },
+ {
+  "source": "cohort180",
+  "rn": 22823,
+  "species": "Bdistachyon",
+  "chromosome": "Bd3",
+  "start": 31628379,
+  "fin": 31659099
+ },
+ {
+  "source": "cohort180",
+  "rn": 16937,
+  "species": "Bdistachyon",
+  "chromosome": "Bd2",
+  "start": 4742955,
+  "fin": 4773675
+ },
+ {
+  "source": "cohort180",
+  "rn": 30449,
+  "species": "Bdistachyon",
+  "chromosome": "Bd5",
+  "start": 6323582,
+  "fin": 6354302
+ },
+ {
+  "source": "cohort180",
+  "rn": 21580,
+  "species": "Bdistachyon",
+  "chromosome": "Bd3",
+  "start": 201819,
+  "fin": 232539
+ },
+ {
+  "source": "cohort180",
+  "rn": 12231,
+  "species": "Bdistachyon",
+  "chromosome": "Bd1",
+  "start": 42763955,
+  "fin": 42794675
+ },
+ {
+  "source": "cohort180",
+  "rn": 35610,
+  "species": "Gmax",
+  "chromosome": "Gm02",
+  "start": 10198788,
+  "fin": 10229508
+ },
+ {
+  "source": "cohort180",
+  "rn": 41540,
+  "species": "Gmax",
+  "chromosome": "Gm04",
+  "start": 47151054,
+  "fin": 47181774
+ },
+ {
+  "source": "cohort180",
+  "rn": 58057,
+  "species": "Gmax",
+  "chromosome": "Gm10",
+  "start": 43598206,
+  "fin": 43628926
+ },
+ {
+  "source": "cohort180",
+  "rn": 54418,
+  "species": "Gmax",
+  "chromosome": "Gm09",
+  "start": 437998,
+  "fin": 468718
+ },
+ {
+  "source": "cohort180",
+  "rn": 46710,
+  "species": "Gmax",
+  "chromosome": "Gm06",
+  "start": 45673345,
+  "fin": 45704065
+ },
+ {
+  "source": "cohort180",
+  "rn": 32896,
+  "species": "Gmax",
+  "chromosome": "Gm01",
+  "start": 25099955,
+  "fin": 25130675
+ },
+ {
+  "source": "cohort180",
+  "rn": 55350,
+  "species": "Gmax",
+  "chromosome": "Gm09",
+  "start": 42954478,
+  "fin": 42985198
+ },
+ {
+  "source": "cohort180",
+  "rn": 46978,
+  "species": "Gmax",
+  "chromosome": "Gm06",
+  "start": 52800385,
+  "fin": 52831105
+ },
+ {
+  "source": "cohort180",
+  "rn": 62605,
+  "species": "Gmax",
+  "chromosome": "Gm12",
+  "start": 4995456,
+  "fin": 5026176
+ },
+ {
+  "source": "cohort180",
+  "rn": 54420,
+  "species": "Gmax",
+  "chromosome": "Gm09",
+  "start": 499438,
+  "fin": 530158
+ },
+ {
+  "source": "cohort180",
+  "rn": 73290,
+  "species": "Gmax",
+  "chromosome": "Gm16",
+  "start": 8462786,
+  "fin": 8493506
+ },
+ {
+  "source": "cohort180",
+  "rn": 46713,
+  "species": "Gmax",
+  "chromosome": "Gm06",
+  "start": 45796225,
+  "fin": 45826945
+ },
+ {
+  "source": "cohort180",
+  "rn": 54433,
+  "species": "Gmax",
+  "chromosome": "Gm09",
+  "start": 806638,
+  "fin": 837358
+ },
+ {
+  "source": "cohort180",
+  "rn": 78250,
+  "species": "Gmax",
+  "chromosome": "Gm18",
+  "start": 27032772,
+  "fin": 27063492
+ },
+ {
+  "source": "cohort180",
+  "rn": 83439,
+  "species": "Gmax",
+  "chromosome": "Gm20",
+  "start": 9297258,
+  "fin": 9327978
+ },
+ {
+  "source": "cohort180",
+  "rn": 35961,
+  "species": "Gmax",
+  "chromosome": "Gm02",
+  "start": 32900868,
+  "fin": 32931588
+ },
+ {
+  "source": "cohort180",
+  "rn": 63115,
+  "species": "Gmax",
+  "chromosome": "Gm12",
+  "start": 30738816,
+  "fin": 30769536
+ },
+ {
+  "source": "cohort180",
+  "rn": 46716,
+  "species": "Gmax",
+  "chromosome": "Gm06",
+  "start": 45919105,
+  "fin": 45949825
+ },
+ {
+  "source": "cohort180",
+  "rn": 78800,
+  "species": "Gmax",
+  "chromosome": "Gm18",
+  "start": 57230532,
+  "fin": 57261252
+ },
+ {
+  "source": "cohort180",
+  "rn": 63046,
+  "species": "Gmax",
+  "chromosome": "Gm12",
+  "start": 22137216,
+  "fin": 22167936
+ },
+ {
+  "source": "cohort180",
+  "rn": 46476,
+  "species": "Gmax",
+  "chromosome": "Gm06",
+  "start": 23800705,
+  "fin": 23831425
+ },
+ {
+  "source": "cohort180",
+  "rn": 73236,
+  "species": "Gmax",
+  "chromosome": "Gm16",
+  "start": 6803906,
+  "fin": 6834626
+ },
+ {
+  "source": "cohort180",
+  "rn": 78167,
+  "species": "Gmax",
+  "chromosome": "Gm18",
+  "start": 19475652,
+  "fin": 19506372
+ },
+ {
+  "source": "cohort180",
+  "rn": 80905,
+  "species": "Gmax",
+  "chromosome": "Gm19",
+  "start": 16637734,
+  "fin": 16668454
+ },
+ {
+  "source": "cohort180",
+  "rn": 32722,
+  "species": "Gmax",
+  "chromosome": "Gm01",
+  "start": 7866035,
+  "fin": 7896755
+ },
+ {
+  "source": "cohort180",
+  "rn": 41536,
+  "species": "Gmax",
+  "chromosome": "Gm04",
+  "start": 47058894,
+  "fin": 47089614
+ },
+ {
+  "source": "cohort180",
+  "rn": 32897,
+  "species": "Gmax",
+  "chromosome": "Gm01",
+  "start": 25130675,
+  "fin": 25161395
+ },
+ {
+  "source": "cohort180",
+  "rn": 63044,
+  "species": "Gmax",
+  "chromosome": "Gm12",
+  "start": 22075776,
+  "fin": 22106496
+ },
+ {
+  "source": "cohort180",
+  "rn": 60933,
+  "species": "Gmax",
+  "chromosome": "Gm11",
+  "start": 29332108,
+  "fin": 29362828
+ },
+ {
+  "source": "cohort180",
+  "rn": 80910,
+  "species": "Gmax",
+  "chromosome": "Gm19",
+  "start": 17252134,
+  "fin": 17282854
+ },
+ {
+  "source": "cohort180",
+  "rn": 68959,
+  "species": "Gmax",
+  "chromosome": "Gm14",
+  "start": 51974003,
+  "fin": 52004723
+ },
+ {
+  "source": "cohort180",
+  "rn": 86788,
+  "species": "Osativa",
+  "chromosome": "Chr1",
+  "start": 27496115,
+  "fin": 27526835
+ },
+ {
+  "source": "cohort180",
+  "rn": 98515,
+  "species": "Osativa",
+  "chromosome": "Chr3",
+  "start": 20102443,
+  "fin": 20133163
+ },
+ {
+  "source": "cohort180",
+  "rn": 103410,
+  "species": "Osativa",
+  "chromosome": "Chr5",
+  "start": 4318737,
+  "fin": 4349457
+ },
+ {
+  "source": "cohort180",
+  "rn": 89252,
+  "species": "Osativa",
+  "chromosome": "Chr10",
+  "start": 1196324,
+  "fin": 1227044
+ },
+ {
+  "source": "cohort180",
+  "rn": 103831,
+  "species": "Osativa",
+  "chromosome": "Chr5",
+  "start": 16791057,
+  "fin": 16821777
+ },
+ {
+  "source": "cohort180",
+  "rn": 86981,
+  "species": "Osativa",
+  "chromosome": "Chr1",
+  "start": 31643315,
+  "fin": 31674035
+ },
+ {
+  "source": "cohort180",
+  "rn": 110464,
+  "species": "Osativa",
+  "chromosome": "Chr8",
+  "start": 12855272,
+  "fin": 12885992
+ },
+ {
+  "source": "cohort180",
+  "rn": 108848,
+  "species": "Osativa",
+  "chromosome": "Chr7",
+  "start": 28148586,
+  "fin": 28179306
+ },
+ {
+  "source": "cohort180",
+  "rn": 89517,
+  "species": "Osativa",
+  "chromosome": "Chr10",
+  "start": 9091364,
+  "fin": 9122084
+ },
+ {
+  "source": "cohort180",
+  "rn": 110454,
+  "species": "Osativa",
+  "chromosome": "Chr8",
+  "start": 12548072,
+  "fin": 12578792
+ },
+ {
+  "source": "cohort180",
+  "rn": 89512,
+  "species": "Osativa",
+  "chromosome": "Chr10",
+  "start": 8937764,
+  "fin": 8968484
+ },
+ {
+  "source": "cohort180",
+  "rn": 98505,
+  "species": "Osativa",
+  "chromosome": "Chr3",
+  "start": 19825963,
+  "fin": 19856683
+ },
+ {
+  "source": "cohort180",
+  "rn": 89491,
+  "species": "Osativa",
+  "chromosome": "Chr10",
+  "start": 8261924,
+  "fin": 8292644
+ },
+ {
+  "source": "cohort180",
+  "rn": 98521,
+  "species": "Osativa",
+  "chromosome": "Chr3",
+  "start": 20256043,
+  "fin": 20286763
+ },
+ {
+  "source": "cohort180",
+  "rn": 91684,
+  "species": "Osativa",
+  "chromosome": "Chr11",
+  "start": 22078453,
+  "fin": 22109173
+ },
+ {
+  "source": "cohort180",
+  "rn": 103856,
+  "species": "Osativa",
+  "chromosome": "Chr5",
+  "start": 17374737,
+  "fin": 17405457
+ },
+ {
+  "source": "cohort180",
+  "rn": 110455,
+  "species": "Osativa",
+  "chromosome": "Chr8",
+  "start": 12578792,
+  "fin": 12609512
+ },
+ {
+  "source": "cohort180",
+  "rn": 98453,
+  "species": "Osativa",
+  "chromosome": "Chr3",
+  "start": 18197803,
+  "fin": 18228523
+ },
+ {
+  "source": "cohort180",
+  "rn": 86571,
+  "species": "Osativa",
+  "chromosome": "Chr1",
+  "start": 22242995,
+  "fin": 22273715
+ },
+ {
+  "source": "cohort180",
+  "rn": 89504,
+  "species": "Osativa",
+  "chromosome": "Chr10",
+  "start": 8753444,
+  "fin": 8784164
+ },
+ {
+  "source": "cohort180",
+  "rn": 149223,
+  "species": "Ppatens",
+  "chromosome": "Chr24",
+  "start": 1221486,
+  "fin": 1252206
+ },
+ {
+  "source": "cohort180",
+  "rn": 148525,
+  "species": "Ppatens",
+  "chromosome": "Chr23",
+  "start": 14834589,
+  "fin": 14865309
+ },
+ {
+  "source": "cohort180",
+  "rn": 127827,
+  "species": "Ppatens",
+  "chromosome": "Chr08",
+  "start": 9597136,
+  "fin": 9627856
+ },
+ {
+  "source": "cohort180",
+  "rn": 144314,
+  "species": "Ppatens",
+  "chromosome": "Chr20",
+  "start": 2392518,
+  "fin": 2423238
+ },
+ {
+  "source": "cohort180",
+  "rn": 142094,
+  "species": "Ppatens",
+  "chromosome": "Chr18",
+  "start": 10346695,
+  "fin": 10377415
+ },
+ {
+  "source": "cohort180",
+  "rn": 127897,
+  "species": "Ppatens",
+  "chromosome": "Chr08",
+  "start": 10948816,
+  "fin": 10979536
+ },
+ {
+  "source": "cohort180",
+  "rn": 122828,
+  "species": "Ppatens",
+  "chromosome": "Chr05",
+  "start": 6834741,
+  "fin": 6865461
+ },
+ {
+  "source": "cohort180",
+  "rn": 151334,
+  "species": "Ppatens",
+  "chromosome": "Chr26",
+  "start": 2207222,
+  "fin": 2237942
+ },
+ {
+  "source": "cohort180",
+  "rn": 118612,
+  "species": "Ppatens",
+  "chromosome": "Chr03",
+  "start": 2161956,
+  "fin": 2192676
+ },
+ {
+  "source": "cohort180",
+  "rn": 133586,
+  "species": "Ppatens",
+  "chromosome": "Chr12",
+  "start": 7129404,
+  "fin": 7160124
+ },
+ {
+  "source": "cohort180",
+  "rn": 122989,
+  "species": "Ppatens",
+  "chromosome": "Chr05",
+  "start": 10613301,
+  "fin": 10644021
+ },
+ {
+  "source": "cohort180",
+  "rn": 118637,
+  "species": "Ppatens",
+  "chromosome": "Chr03",
+  "start": 2960676,
+  "fin": 2991396
+ },
+ {
+  "source": "cohort180",
+  "rn": 142130,
+  "species": "Ppatens",
+  "chromosome": "Chr18",
+  "start": 11083975,
+  "fin": 11114695
+ },
+ {
+  "source": "cohort180",
+  "rn": 129311,
+  "species": "Ppatens",
+  "chromosome": "Chr09",
+  "start": 10514739,
+  "fin": 10545459
+ },
+ {
+  "source": "cohort180",
+  "rn": 129325,
+  "species": "Ppatens",
+  "chromosome": "Chr09",
+  "start": 11006259,
+  "fin": 11036979
+ },
+ {
+  "source": "cohort180",
+  "rn": 132025,
+  "species": "Ppatens",
+  "chromosome": "Chr11",
+  "start": 5193881,
+  "fin": 5224601
+ },
+ {
+  "source": "cohort180",
+  "rn": 145604,
+  "species": "Ppatens",
+  "chromosome": "Chr21",
+  "start": 2499366,
+  "fin": 2530086
+ },
+ {
+  "source": "cohort180",
+  "rn": 141988,
+  "species": "Ppatens",
+  "chromosome": "Chr18",
+  "start": 7581895,
+  "fin": 7612615
+ },
+ {
+  "source": "cohort180",
+  "rn": 124922,
+  "species": "Ppatens",
+  "chromosome": "Chr06",
+  "start": 16330026,
+  "fin": 16360746
+ },
+ {
+  "source": "cohort180",
+  "rn": 121147,
+  "species": "Ppatens",
+  "chromosome": "Chr04",
+  "start": 11223451,
+  "fin": 11254171
+ },
+ {
+  "source": "cohort180",
+  "rn": 157262,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr02",
+  "start": 15213637,
+  "fin": 15244357
+ },
+ {
+  "source": "cohort180",
+  "rn": 154232,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr01",
+  "start": 36957875,
+  "fin": 36988595
+ },
+ {
+  "source": "cohort180",
+  "rn": 170814,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr10",
+  "start": 20287660,
+  "fin": 20318380
+ },
+ {
+  "source": "cohort180",
+  "rn": 153834,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr01",
+  "start": 27281075,
+  "fin": 27311795
+ },
+ {
+  "source": "cohort180",
+  "rn": 176129,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr14",
+  "start": 12443391,
+  "fin": 12474111
+ },
+ {
+  "source": "cohort180",
+  "rn": 172340,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr11",
+  "start": 15763384,
+  "fin": 15794104
+ },
+ {
+  "source": "cohort180",
+  "rn": 164504,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr06",
+  "start": 11056146,
+  "fin": 11086866
+ },
+ {
+  "source": "cohort180",
+  "rn": 154228,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr01",
+  "start": 36896435,
+  "fin": 36927155
+ },
+ {
+  "source": "cohort180",
+  "rn": 179465,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr17",
+  "start": 6919052,
+  "fin": 6949772
+ },
+ {
+  "source": "cohort180",
+  "rn": 159245,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr03",
+  "start": 17471756,
+  "fin": 17502476
+ },
+ {
+  "source": "cohort180",
+  "rn": 160471,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr04",
+  "start": 4302927,
+  "fin": 4333647
+ },
+ {
+  "source": "cohort180",
+  "rn": 167828,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr08",
+  "start": 9310004,
+  "fin": 9340724
+ },
+ {
+  "source": "cohort180",
+  "rn": 166783,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr07",
+  "start": 15381632,
+  "fin": 15412352
+ },
+ {
+  "source": "cohort180",
+  "rn": 154225,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr01",
+  "start": 36834995,
+  "fin": 36865715
+ },
+ {
+  "source": "cohort180",
+  "rn": 170182,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr10",
+  "start": 5634220,
+  "fin": 5664940
+ },
+ {
+  "source": "cohort180",
+  "rn": 170180,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr10",
+  "start": 5572780,
+  "fin": 5603500
+ },
+ {
+  "source": "cohort180",
+  "rn": 158748,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr03",
+  "start": 4815116,
+  "fin": 4845836
+ },
+ {
+  "source": "cohort180",
+  "rn": 162684,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr05",
+  "start": 16133782,
+  "fin": 16164502
+ },
+ {
+  "source": "cohort180",
+  "rn": 170172,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr10",
+  "start": 5204140,
+  "fin": 5234860
+ },
+ {
+  "source": "cohort180",
+  "rn": 158755,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr03",
+  "start": 4968716,
+  "fin": 4999436
+ },
+ {
+  "source": "cohort180",
+  "rn": 192370,
+  "species": "Sbicolor",
+  "chromosome": "Chr03",
+  "start": 55856708,
+  "fin": 55887428
+ },
+ {
+  "source": "cohort180",
+  "rn": 191842,
+  "species": "Sbicolor",
+  "chromosome": "Chr03",
+  "start": 9530948,
+  "fin": 9561668
+ },
+ {
+  "source": "cohort180",
+  "rn": 192460,
+  "species": "Sbicolor",
+  "chromosome": "Chr03",
+  "start": 59512388,
+  "fin": 59543108
+ },
+ {
+  "source": "cohort180",
+  "rn": 196147,
+  "species": "Sbicolor",
+  "chromosome": "Chr04",
+  "start": 54269350,
+  "fin": 54300070
+ },
+ {
+  "source": "cohort180",
+  "rn": 192457,
+  "species": "Sbicolor",
+  "chromosome": "Chr03",
+  "start": 59420228,
+  "fin": 59450948
+ },
+ {
+  "source": "cohort180",
+  "rn": 204702,
+  "species": "Sbicolor",
+  "chromosome": "Chr07",
+  "start": 59380398,
+  "fin": 59411118
+ },
+ {
+  "source": "cohort180",
+  "rn": 196454,
+  "species": "Sbicolor",
+  "chromosome": "Chr04",
+  "start": 62010790,
+  "fin": 62041510
+ },
+ {
+  "source": "cohort180",
+  "rn": 202258,
+  "species": "Sbicolor",
+  "chromosome": "Chr06",
+  "start": 56242325,
+  "fin": 56273045
+ },
+ {
+  "source": "cohort180",
+  "rn": 193156,
+  "species": "Sbicolor",
+  "chromosome": "Chr03",
+  "start": 76439108,
+  "fin": 76469828
+ },
+ {
+  "source": "cohort180",
+  "rn": 188790,
+  "species": "Sbicolor",
+  "chromosome": "Chr02",
+  "start": 63003756,
+  "fin": 63034476
+ },
+ {
+  "source": "cohort180",
+  "rn": 191862,
+  "species": "Sbicolor",
+  "chromosome": "Chr03",
+  "start": 9961028,
+  "fin": 9991748
+ },
+ {
+  "source": "cohort180",
+  "rn": 196477,
+  "species": "Sbicolor",
+  "chromosome": "Chr04",
+  "start": 62563750,
+  "fin": 62594470
+ },
+ {
+  "source": "cohort180",
+  "rn": 196478,
+  "species": "Sbicolor",
+  "chromosome": "Chr04",
+  "start": 62594470,
+  "fin": 62625190
+ },
+ {
+  "source": "cohort180",
+  "rn": 188585,
+  "species": "Sbicolor",
+  "chromosome": "Chr02",
+  "start": 56829036,
+  "fin": 56859756
+ },
+ {
+  "source": "cohort180",
+  "rn": 211892,
+  "species": "Sbicolor",
+  "chromosome": "Chr10",
+  "start": 37557112,
+  "fin": 37587832
+ },
+ {
+  "source": "cohort180",
+  "rn": 192384,
+  "species": "Sbicolor",
+  "chromosome": "Chr03",
+  "start": 56624708,
+  "fin": 56655428
+ },
+ {
+  "source": "cohort180",
+  "rn": 199356,
+  "species": "Sbicolor",
+  "chromosome": "Chr05",
+  "start": 59891303,
+  "fin": 59922023
+ },
+ {
+  "source": "cohort180",
+  "rn": 183990,
+  "species": "Sbicolor",
+  "chromosome": "Chr01",
+  "start": 46511795,
+  "fin": 46542515
+ },
+ {
+  "source": "cohort180",
+  "rn": 195769,
+  "species": "Sbicolor",
+  "chromosome": "Chr04",
+  "start": 13780390,
+  "fin": 13811110
+ },
+ {
+  "source": "cohort180",
+  "rn": 183591,
+  "species": "Sbicolor",
+  "chromosome": "Chr01",
+  "start": 18495155,
+  "fin": 18525875
+ },
+ {
+  "source": "cohort180",
+  "rn": 220402,
+  "species": "Sitalica",
+  "chromosome": "scaffold_3",
+  "start": 3150788,
+  "fin": 3181508
+ },
+ {
+  "source": "cohort180",
+  "rn": 232150,
+  "species": "Sitalica",
+  "chromosome": "scaffold_7",
+  "start": 26086540,
+  "fin": 26117260
+ },
+ {
+  "source": "cohort180",
+  "rn": 220444,
+  "species": "Sitalica",
+  "chromosome": "scaffold_3",
+  "start": 4010948,
+  "fin": 4041668
+ },
+ {
+  "source": "cohort180",
+  "rn": 221382,
+  "species": "Sitalica",
+  "chromosome": "scaffold_3",
+  "start": 35437508,
+  "fin": 35468228
+ },
+ {
+  "source": "cohort180",
+  "rn": 238008,
+  "species": "Sitalica",
+  "chromosome": "scaffold_9",
+  "start": 56236932,
+  "fin": 56267652
+ },
+ {
+  "source": "cohort180",
+  "rn": 237958,
+  "species": "Sitalica",
+  "chromosome": "scaffold_9",
+  "start": 55069572,
+  "fin": 55100292
+ },
+ {
+  "source": "cohort180",
+  "rn": 226678,
+  "species": "Sitalica",
+  "chromosome": "scaffold_5",
+  "start": 25243923,
+  "fin": 25274643
+ },
+ {
+  "source": "cohort180",
+  "rn": 226573,
+  "species": "Sitalica",
+  "chromosome": "scaffold_5",
+  "start": 20697363,
+  "fin": 20728083
+ },
+ {
+  "source": "cohort180",
+  "rn": 217226,
+  "species": "Sitalica",
+  "chromosome": "scaffold_2",
+  "start": 7714148,
+  "fin": 7744868
+ },
+ {
+  "source": "cohort180",
+  "rn": 234047,
+  "species": "Sitalica",
+  "chromosome": "scaffold_8",
+  "start": 8920116,
+  "fin": 8950836
+ },
+ {
+  "source": "cohort180",
+  "rn": 218256,
+  "species": "Sitalica",
+  "chromosome": "scaffold_2",
+  "start": 41413988,
+  "fin": 41444708
+ },
+ {
+  "source": "cohort180",
+  "rn": 234027,
+  "species": "Sitalica",
+  "chromosome": "scaffold_8",
+  "start": 8336436,
+  "fin": 8367156
+ },
+ {
+  "source": "cohort180",
+  "rn": 237327,
+  "species": "Sitalica",
+  "chromosome": "scaffold_9",
+  "start": 39402372,
+  "fin": 39433092
+ },
+ {
+  "source": "cohort180",
+  "rn": 233825,
+  "species": "Sitalica",
+  "chromosome": "scaffold_8",
+  "start": 1946676,
+  "fin": 1977396
+ },
+ {
+  "source": "cohort180",
+  "rn": 233826,
+  "species": "Sitalica",
+  "chromosome": "scaffold_8",
+  "start": 1977396,
+  "fin": 2008116
+ },
+ {
+  "source": "cohort180",
+  "rn": 229605,
+  "species": "Sitalica",
+  "chromosome": "scaffold_6",
+  "start": 10461686,
+  "fin": 10492406
+ },
+ {
+  "source": "cohort180",
+  "rn": 237341,
+  "species": "Sitalica",
+  "chromosome": "scaffold_9",
+  "start": 39863172,
+  "fin": 39893892
+ },
+ {
+  "source": "cohort180",
+  "rn": 226581,
+  "species": "Sitalica",
+  "chromosome": "scaffold_5",
+  "start": 21250323,
+  "fin": 21281043
+ },
+ {
+  "source": "cohort180",
+  "rn": 221376,
+  "species": "Sitalica",
+  "chromosome": "scaffold_3",
+  "start": 35283908,
+  "fin": 35314628
+ },
+ {
+  "source": "cohort180",
+  "rn": 217224,
+  "species": "Sitalica",
+  "chromosome": "scaffold_2",
+  "start": 7652708,
+  "fin": 7683428
+ },
+ {
+  "source": "cohort180",
+  "rn": 261165,
+  "species": "Vvinifera",
+  "chromosome": "chr13",
+  "start": 23320094,
+  "fin": 23350814
+ },
+ {
+  "source": "cohort180",
+  "rn": 247124,
+  "species": "Vvinifera",
+  "chromosome": "chr05",
+  "start": 4933861,
+  "fin": 4964581
+ },
+ {
+  "source": "cohort180",
+  "rn": 254595,
+  "species": "Vvinifera",
+  "chromosome": "chr09",
+  "start": 15436467,
+  "fin": 15467187
+ },
+ {
+  "source": "cohort180",
+  "rn": 261368,
+  "species": "Vvinifera",
+  "chromosome": "chr13",
+  "start": 28665374,
+  "fin": 28696094
+ },
+ {
+  "source": "cohort180",
+  "rn": 261158,
+  "species": "Vvinifera",
+  "chromosome": "chr13",
+  "start": 23043614,
+  "fin": 23074334
+ },
+ {
+  "source": "cohort180",
+  "rn": 254195,
+  "species": "Vvinifera",
+  "chromosome": "chr09",
+  "start": 3056307,
+  "fin": 3087027
+ },
+ {
+  "source": "cohort180",
+  "rn": 256270,
+  "species": "Vvinifera",
+  "chromosome": "chr10",
+  "start": 16032178,
+  "fin": 16062898
+ },
+ {
+  "source": "cohort180",
+  "rn": 249364,
+  "species": "Vvinifera",
+  "chromosome": "chr06",
+  "start": 20848536,
+  "fin": 20879256
+ },
+ {
+  "source": "cohort180",
+  "rn": 266387,
+  "species": "Vvinifera",
+  "chromosome": "chr16",
+  "start": 18437556,
+  "fin": 18468276
+ },
+ {
+  "source": "cohort180",
+  "rn": 259481,
+  "species": "Vvinifera",
+  "chromosome": "chr12",
+  "start": 21336156,
+  "fin": 21366876
+ },
+ {
+  "source": "cohort180",
+  "rn": 250612,
+  "species": "Vvinifera",
+  "chromosome": "chr07",
+  "start": 8629482,
+  "fin": 8660202
+ },
+ {
+  "source": "cohort180",
+  "rn": 266361,
+  "species": "Vvinifera",
+  "chromosome": "chr16",
+  "start": 17638836,
+  "fin": 17669556
+ },
+ {
+  "source": "cohort180",
+  "rn": 249393,
+  "species": "Vvinifera",
+  "chromosome": "chr06",
+  "start": 21616536,
+  "fin": 21647256
+ },
+ {
+  "source": "cohort180",
+  "rn": 241155,
+  "species": "Vvinifera",
+  "chromosome": "chr01",
+  "start": 11245477,
+  "fin": 11276197
+ },
+ {
+  "source": "cohort180",
+  "rn": 252655,
+  "species": "Vvinifera",
+  "chromosome": "chr08",
+  "start": 6886959,
+  "fin": 6917679
+ },
+ {
+  "source": "cohort180",
+  "rn": 266369,
+  "species": "Vvinifera",
+  "chromosome": "chr16",
+  "start": 17823156,
+  "fin": 17853876
+ },
+ {
+  "source": "cohort180",
+  "rn": 256107,
+  "species": "Vvinifera",
+  "chromosome": "chr10",
+  "start": 10840498,
+  "fin": 10871218
+ },
+ {
+  "source": "cohort180",
+  "rn": 265025,
+  "species": "Vvinifera",
+  "chromosome": "chr15",
+  "start": 19649673,
+  "fin": 19680393
+ },
+ {
+  "source": "cohort180",
+  "rn": 266360,
+  "species": "Vvinifera",
+  "chromosome": "chr16",
+  "start": 17608116,
+  "fin": 17638836
+ },
+ {
+  "source": "cohort180",
+  "rn": 266366,
+  "species": "Vvinifera",
+  "chromosome": "chr16",
+  "start": 17761716,
+  "fin": 17792436
+ },
+ {
+  "source": "cohort180",
+  "rn": 266364,
+  "species": "Vvinifera",
+  "chromosome": "chr16",
+  "start": 17730996,
+  "fin": 17761716
+ },
+ {
+  "source": "cohort180",
+  "rn": 258095,
+  "species": "Vvinifera",
+  "chromosome": "chr11",
+  "start": 19702492,
+  "fin": 19733212
+ },
+ {
+  "source": "dev48",
+  "rn": 40823,
+  "species": "Gmax",
+  "chromosome": "Gm04",
+  "start": 3805134,
+  "fin": 3835854
+ },
+ {
+  "source": "dev48",
+  "rn": 110469,
+  "species": "Osativa",
+  "chromosome": "Chr8",
+  "start": 13039592,
+  "fin": 13070312
+ },
+ {
+  "source": "dev48",
+  "rn": 149668,
+  "species": "Ppatens",
+  "chromosome": "Chr24",
+  "start": 12034926,
+  "fin": 12065646
+ },
+ {
+  "source": "dev48",
+  "rn": 157265,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr02",
+  "start": 15275077,
+  "fin": 15305797
+ },
+ {
+  "source": "dev48",
+  "rn": 199260,
+  "species": "Sbicolor",
+  "chromosome": "Chr05",
+  "start": 53962343,
+  "fin": 53993063
+ },
+ {
+  "source": "dev48",
+  "rn": 229575,
+  "species": "Sitalica",
+  "chromosome": "scaffold_6",
+  "start": 9110006,
+  "fin": 9140726
+ },
+ {
+  "source": "dev48",
+  "rn": 266670,
+  "species": "Vvinifera",
+  "chromosome": "chr16",
+  "start": 25871796,
+  "fin": 25902516
+ },
+ {
+  "source": "dev48",
+  "rn": 55651,
+  "species": "Gmax",
+  "chromosome": "Gm09",
+  "start": 49282798,
+  "fin": 49313518
+ },
+ {
+  "source": "dev48",
+  "rn": 142106,
+  "species": "Ppatens",
+  "chromosome": "Chr18",
+  "start": 10561735,
+  "fin": 10592455
+ },
+ {
+  "source": "dev48",
+  "rn": 180853,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr18",
+  "start": 14017144,
+  "fin": 14047864
+ },
+ {
+  "source": "dev48",
+  "rn": 192437,
+  "species": "Sbicolor",
+  "chromosome": "Chr03",
+  "start": 58590788,
+  "fin": 58621508
+ },
+ {
+  "source": "dev48",
+  "rn": 249392,
+  "species": "Vvinifera",
+  "chromosome": "chr06",
+  "start": 21555096,
+  "fin": 21585816
+ },
+ {
+  "source": "dev48",
+  "rn": 44030,
+  "species": "Gmax",
+  "chromosome": "Gm05",
+  "start": 36810211,
+  "fin": 36840931
+ },
+ {
+  "source": "dev48",
+  "rn": 139601,
+  "species": "Ppatens",
+  "chromosome": "Chr16",
+  "start": 13584006,
+  "fin": 13614726
+ },
+ {
+  "source": "dev48",
+  "rn": 156734,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr02",
+  "start": 3109957,
+  "fin": 3140677
+ },
+ {
+  "source": "dev48",
+  "rn": 202088,
+  "species": "Sbicolor",
+  "chromosome": "Chr06",
+  "start": 51910805,
+  "fin": 51941525
+ },
+ {
+  "source": "dev48",
+  "rn": 247650,
+  "species": "Vvinifera",
+  "chromosome": "chr05",
+  "start": 22014181,
+  "fin": 22044901
+ },
+ {
+  "source": "dev48",
+  "rn": 46721,
+  "species": "Gmax",
+  "chromosome": "Gm06",
+  "start": 46134145,
+  "fin": 46164865
+ },
+ {
+  "source": "dev48",
+  "rn": 135184,
+  "species": "Ppatens",
+  "chromosome": "Chr13",
+  "start": 11759721,
+  "fin": 11790441
+ },
+ {
+  "source": "dev48",
+  "rn": 162683,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr05",
+  "start": 16103062,
+  "fin": 16133782
+ },
+ {
+  "source": "dev48",
+  "rn": 204301,
+  "species": "Sbicolor",
+  "chromosome": "Chr07",
+  "start": 16065198,
+  "fin": 16095918
+ },
+ {
+  "source": "dev48",
+  "rn": 266367,
+  "species": "Vvinifera",
+  "chromosome": "chr16",
+  "start": 17792436,
+  "fin": 17823156
+ },
+ {
+  "source": "dev48",
+  "rn": 43900,
+  "species": "Gmax",
+  "chromosome": "Gm05",
+  "start": 34106851,
+  "fin": 34137571
+ },
+ {
+  "source": "dev48",
+  "rn": 142114,
+  "species": "Ppatens",
+  "chromosome": "Chr18",
+  "start": 10684615,
+  "fin": 10715335
+ },
+ {
+  "source": "dev48",
+  "rn": 160360,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr04",
+  "start": 1661007,
+  "fin": 1691727
+ },
+ {
+  "source": "dev48",
+  "rn": 209031,
+  "species": "Sbicolor",
+  "chromosome": "Chr09",
+  "start": 9305963,
+  "fin": 9336683
+ },
+ {
+  "source": "dev48",
+  "rn": 249471,
+  "species": "Vvinifera",
+  "chromosome": "chr06",
+  "start": 23981976,
+  "fin": 24012696
+ },
+ {
+  "source": "dev48",
+  "rn": 49265,
+  "species": "Gmax",
+  "chromosome": "Gm07",
+  "start": 19163735,
+  "fin": 19194455
+ },
+ {
+  "source": "dev48",
+  "rn": 124969,
+  "species": "Ppatens",
+  "chromosome": "Chr06",
+  "start": 17558826,
+  "fin": 17589546
+ },
+ {
+  "source": "dev48",
+  "rn": 160362,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr04",
+  "start": 1691727,
+  "fin": 1722447
+ },
+ {
+  "source": "dev48",
+  "rn": 192373,
+  "species": "Sbicolor",
+  "chromosome": "Chr03",
+  "start": 55979588,
+  "fin": 56010308
+ },
+ {
+  "source": "dev48",
+  "rn": 249136,
+  "species": "Vvinifera",
+  "chromosome": "chr06",
+  "start": 13291416,
+  "fin": 13322136
+ },
+ {
+  "source": "dev48",
+  "rn": 71233,
+  "species": "Gmax",
+  "chromosome": "Gm15",
+  "start": 38595215,
+  "fin": 38625935
+ },
+ {
+  "source": "dev48",
+  "rn": 132029,
+  "species": "Ppatens",
+  "chromosome": "Chr11",
+  "start": 5347481,
+  "fin": 5378201
+ },
+ {
+  "source": "dev48",
+  "rn": 180844,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr18",
+  "start": 13832824,
+  "fin": 13863544
+ },
+ {
+  "source": "dev48",
+  "rn": 254591,
+  "species": "Vvinifera",
+  "chromosome": "chr09",
+  "start": 15313587,
+  "fin": 15344307
+ },
+ {
+  "source": "dev48",
+  "rn": 78164,
+  "species": "Gmax",
+  "chromosome": "Gm18",
+  "start": 19322052,
+  "fin": 19352772
+ },
+ {
+  "source": "dev48",
+  "rn": 149230,
+  "species": "Ppatens",
+  "chromosome": "Chr24",
+  "start": 1405806,
+  "fin": 1436526
+ },
+ {
+  "source": "dev48",
+  "rn": 160468,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr04",
+  "start": 4241487,
+  "fin": 4272207
+ },
+ {
+  "source": "dev48",
+  "rn": 264870,
+  "species": "Vvinifera",
+  "chromosome": "chr15",
+  "start": 15410313,
+  "fin": 15441033
+ },
+ {
+  "source": "dev48",
+  "rn": 46718,
+  "species": "Gmax",
+  "chromosome": "Gm06",
+  "start": 46011265,
+  "fin": 46041985
+ },
+ {
+  "source": "dev48",
+  "rn": 139320,
+  "species": "Ppatens",
+  "chromosome": "Chr16",
+  "start": 7347846,
+  "fin": 7378566
+ },
+ {
+  "source": "dev48",
+  "rn": 174598,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr13",
+  "start": 4735053,
+  "fin": 4765773
+ },
+ {
+  "source": "dev48",
+  "rn": 271799,
+  "species": "Vvinifera",
+  "chromosome": "chr19",
+  "start": 9761892,
+  "fin": 9792612
+ },
+ {
+  "source": "dev48",
+  "rn": 68722,
+  "species": "Gmax",
+  "chromosome": "Gm14",
+  "start": 45031283,
+  "fin": 45062003
+ },
+ {
+  "source": "dev48",
+  "rn": 114546,
+  "species": "Ppatens",
+  "chromosome": "Chr01",
+  "start": 19693235,
+  "fin": 19723955
+ },
+ {
+  "source": "dev48",
+  "rn": 156777,
+  "species": "Ptrichocarpa",
+  "chromosome": "Chr02",
+  "start": 4000837,
+  "fin": 4031557
+ },
+ {
+  "source": "dev48",
+  "rn": 265059,
+  "species": "Vvinifera",
+  "chromosome": "chr15",
+  "start": 20448393,
+  "fin": 20479113
+ },
+ {
+  "source": "e12",
+  "rn": 17269,
+  "locus_id": "empty_rn17269",
+  "species": "Bdistachyon",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 23323,
+  "locus_id": "empty_rn23323",
+  "species": "Bdistachyon",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 271870,
+  "locus_id": "empty_rn271870",
+  "species": "Vvinifera",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 5087,
+  "locus_id": "empty_rn5087",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 5142,
+  "locus_id": "empty_rn5142",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 5145,
+  "locus_id": "empty_rn5145",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 6632,
+  "locus_id": "empty_rn6632",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 6663,
+  "locus_id": "empty_rn6663",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 70610,
+  "locus_id": "empty_rn70610",
+  "species": "Gmax",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 77601,
+  "locus_id": "empty_rn77601",
+  "species": "Gmax",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 78264,
+  "locus_id": "empty_rn78264",
+  "species": "Gmax",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 8683,
+  "locus_id": "empty_rn8683",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": null,
+  "locus_id": "Ath004743",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": null,
+  "locus_id": "Ath005239",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": null,
+  "locus_id": "Ath007971",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": null,
+  "locus_id": "Ath008569",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": null,
+  "locus_id": "Ath008793",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": null,
+  "locus_id": "Ath010524",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": null,
+  "locus_id": "Ath013549",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": null,
+  "locus_id": "Ath016250",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": null,
+  "locus_id": "Ath016477",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": null,
+  "locus_id": "Ath018209",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": null,
+  "locus_id": "Ath018898",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": null,
+  "locus_id": "Ath023515",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 103884,
+  "locus_id": "train_rn103884",
+  "species": "Osativa",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 1086,
+  "locus_id": "train_rn1086",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 1224,
+  "locus_id": "train_rn1224",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 122885,
+  "locus_id": "train_rn122885",
+  "species": "Ppatens",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 12584,
+  "locus_id": "train_rn12584",
+  "species": "Bdistachyon",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 19073,
+  "locus_id": "train_rn19073",
+  "species": "Bdistachyon",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 192108,
+  "locus_id": "train_rn192108",
+  "species": "Sbicolor",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 195388,
+  "locus_id": "train_rn195388",
+  "species": "Sbicolor",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 250506,
+  "locus_id": "train_rn250506",
+  "species": "Vvinifera",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 27702,
+  "locus_id": "train_rn27702",
+  "species": "Bdistachyon",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 286,
+  "locus_id": "train_rn286",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 3335,
+  "locus_id": "train_rn3335",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 3650,
+  "locus_id": "train_rn3650",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 40937,
+  "locus_id": "train_rn40937",
+  "species": "Gmax",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 422,
+  "locus_id": "train_rn422",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 4742,
+  "locus_id": "train_rn4742",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 5331,
+  "locus_id": "train_rn5331",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 68798,
+  "locus_id": "train_rn68798",
+  "species": "Gmax",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 6939,
+  "locus_id": "train_rn6939",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 742,
+  "locus_id": "train_rn742",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 842,
+  "locus_id": "train_rn842",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 87259,
+  "locus_id": "train_rn87259",
+  "species": "Osativa",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 8964,
+  "locus_id": "train_rn8964",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 95926,
+  "locus_id": "train_rn95926",
+  "species": "Osativa",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 1157,
+  "locus_id": "valid_rn1157",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 132152,
+  "locus_id": "valid_rn132152",
+  "species": "Ppatens",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 173,
+  "locus_id": "valid_rn173",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 176151,
+  "locus_id": "valid_rn176151",
+  "species": "Ptrichocarpa",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 189308,
+  "locus_id": "valid_rn189308",
+  "species": "Sbicolor",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 196058,
+  "locus_id": "valid_rn196058",
+  "species": "Sbicolor",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 35583,
+  "locus_id": "valid_rn35583",
+  "species": "Gmax",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 46973,
+  "locus_id": "valid_rn46973",
+  "species": "Gmax",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 4887,
+  "locus_id": "valid_rn4887",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 4905,
+  "locus_id": "valid_rn4905",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 7106,
+  "locus_id": "valid_rn7106",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ },
+ {
+  "source": "e12",
+  "rn": 8304,
+  "locus_id": "valid_rn8304",
+  "species": "Athaliana",
+  "chromosome": null,
+  "start": null,
+  "fin": null
+ }
+]
