@@ -23,6 +23,7 @@ if str(THIS_DIR) not in sys.path:
     sys.path.insert(0, str(THIS_DIR))
 
 import step4_core as S4  # noqa: E402
+import step4_proteome_eval as P4P  # noqa: E402
 
 
 def stratum_of(row: Dict[str, Any]) -> str:
@@ -565,6 +566,39 @@ def maybe_run_helixer_singularity(
     return out_gff3
 
 
+def _clip_gff_max_bp(src_p: Path, dst_p: Path, max_bp: int) -> Path:
+    """Clip a GFF3 to genes/transcripts whose end coordinate <= max_bp."""
+    lines = [l for l in src_p.read_text().splitlines() if l.strip() and not l.startswith("#")]
+    bad_ids = set()
+    for l in lines:
+        c = l.split("\t")
+        if c[2] == "gene" and int(c[4]) > max_bp:
+            gid = dict(x.split("=", 1) for x in c[8].split(";") if "=" in x).get("ID")
+            if gid:
+                bad_ids.add(gid)
+    kept_tx = set()
+    for l in lines:
+        c = l.split("\t")
+        if c[2] in ("mRNA", "transcript") and int(c[4]) <= max_bp:
+            a = dict(x.split("=", 1) for x in c[8].split(";") if "=" in x)
+            if a.get("Parent") not in bad_ids and a.get("ID"):
+                kept_tx.add(a["ID"])
+    with open(dst_p, "w") as out:
+        out.write("##gff-version 3\n")
+        for l in lines:
+            c = l.split("\t")
+            if int(c[4]) > max_bp:
+                continue
+            a = dict(x.split("=", 1) for x in c[8].split(";") if "=" in x)
+            if c[2] == "gene" and a.get("ID") not in bad_ids:
+                out.write(l + "\n")
+            elif c[2] in ("mRNA", "transcript") and a.get("ID") in kept_tx:
+                out.write(l + "\n")
+            elif c[2] not in ("gene", "mRNA", "transcript") and any(p in kept_tx for p in a.get("Parent", "").split(",")):
+                out.write(l + "\n")
+    return dst_p
+
+
 def eval_whole_genome(
     model,
     fasta_path: Path,
@@ -581,8 +615,14 @@ def eval_whole_genome(
     helixer_gff3: Optional[Path] = None,
     run_helixer_sif: Optional[Path] = None,
     run_busco_lineage: Optional[str] = None,
+    busco_download_path: Optional[Path] = None,
+    run_omark_db: Optional[str] = None,
+    omark_taxid: Optional[int] = None,
+    ete_ncbi_db: Optional[Path] = None,
+    proteome_sif: Optional[Path] = None,
+    proteome_cpus: int = 4,
 ) -> Dict[str, Any]:
-    """Run sliding-tile Step25BiPtrModelV2 whole-genome inference -> merged valid GFF3 -> GFFCompare/Helixer/BUSCO."""
+    """Run sliding-tile Step25BiPtrModelV2 whole-genome inference -> merged valid GFF3 -> GFFCompare/Helixer/BUSCO+OMArk."""
     out_dir.mkdir(parents=True, exist_ok=True)
     seqs = S4.read_fasta(fasta_path, chroms=chroms)
     if not seqs:
@@ -699,45 +739,20 @@ def eval_whole_genome(
             report["helixer_error"] = str(exc)
             helixer_gff3 = None
 
+    ev_chroms = list(chrom_lengths.keys())
+    ref_full_filt: Optional[Path] = None
+    h_full_filt: Optional[Path] = None
+    if helixer_gff3 is not None and helixer_gff3.is_file():
+        h_full_filt = S4.filter_and_normalize_ref_gff3(helixer_gff3, out_dir / "helixer_subset.full.gff3", chroms=ev_chroms, cds_only=False)
+        if max_bp is not None and max_bp > 0:
+            h_full_filt = _clip_gff_max_bp(h_full_filt, out_dir / "helixer_clipped.full.gff3", max_bp)
+
     if ref_gff3 is not None and ref_gff3.is_file():
-        ev_chroms = list(chrom_lengths.keys())
         ref_full_filt = S4.filter_and_normalize_ref_gff3(ref_gff3, out_dir / "ref_subset.full.gff3", chroms=ev_chroms, cds_only=False)
         ref_cds_filt = S4.filter_and_normalize_ref_gff3(ref_gff3, out_dir / "ref_subset.cds_only.gff3", chroms=ev_chroms, cds_only=True)
-        # If max_bp trimmed the chromosome, restrict ref comparison cleanly via python structural scorer up to max_bp
         if max_bp is not None and max_bp > 0:
-            def _clip_gff(src_p: Path, dst_p: Path):
-                bad_ids = set()
-                lines = [l for l in src_p.read_text().splitlines() if l.strip() and not l.startswith("#")]
-                for l in lines:
-                    c = l.split("\t")
-                    if c[2] == "gene" and int(c[4]) > max_bp:
-                        gid = dict(x.split("=", 1) for x in c[8].split(";") if "=" in x).get("ID")
-                        if gid:
-                            bad_ids.add(gid)
-                kept_tx = set()
-                for l in lines:
-                    c = l.split("\t")
-                    if c[2] in ("mRNA", "transcript") and int(c[4]) <= max_bp:
-                        a = dict(x.split("=", 1) for x in c[8].split(";") if "=" in x)
-                        if a.get("Parent") not in bad_ids and a.get("ID"):
-                            kept_tx.add(a["ID"])
-                with open(dst_p, "w") as out:
-                    out.write("##gff-version 3\n")
-                    for l in lines:
-                        c = l.split("\t")
-                        if int(c[4]) > max_bp:
-                            continue
-                        a = dict(x.split("=", 1) for x in c[8].split(";") if "=" in x)
-                        if c[2] == "gene" and a.get("ID") not in bad_ids:
-                            out.write(l + "\n")
-                        elif c[2] in ("mRNA", "transcript") and a.get("ID") in kept_tx:
-                            out.write(l + "\n")
-                        elif c[2] not in ("gene", "mRNA", "transcript") and any(p in kept_tx for p in a.get("Parent", "").split(",")):
-                            out.write(l + "\n")
-            _clip_gff(ref_full_filt, out_dir / "ref_clipped.full.gff3")
-            _clip_gff(ref_cds_filt, out_dir / "ref_clipped.cds_only.gff3")
-            ref_full_filt = out_dir / "ref_clipped.full.gff3"
-            ref_cds_filt = out_dir / "ref_clipped.cds_only.gff3"
+            ref_full_filt = _clip_gff_max_bp(ref_full_filt, out_dir / "ref_clipped.full.gff3", max_bp)
+            ref_cds_filt = _clip_gff_max_bp(ref_cds_filt, out_dir / "ref_clipped.cds_only.gff3", max_bp)
 
         gff_bin = runtime_ctx["gffcompare_bin"]
         report["scores"] = {
@@ -749,25 +764,51 @@ def eval_whole_genome(
         }
         if helixer_gff3 is not None and helixer_gff3.is_file():
             h_cds_filt = S4.filter_and_normalize_ref_gff3(helixer_gff3, out_dir / "helixer_subset.cds_only.gff3", chroms=ev_chroms, cds_only=True)
+            if max_bp is not None and max_bp > 0:
+                h_cds_filt = _clip_gff_max_bp(h_cds_filt, out_dir / "helixer_clipped.cds_only.gff3", max_bp)
             report["scores"]["helixer"] = S4.score_whole_genome_cds(ref_cds_filt, h_cds_filt, chroms=ev_chroms)
             report["gffcompare"]["helixer_cds"] = S4.run_gffcompare(ref_cds_filt, h_cds_filt, out_dir / "cmp_wg_helixer_cds", gff_bin)
+            if h_full_filt is not None:
+                report["gffcompare"]["helixer_full"] = S4.run_gffcompare(ref_full_filt, h_full_filt, out_dir / "cmp_wg_helixer_full", gff_bin)
 
-    # Optional BUSCO protein completeness check if gffread + busco are installed
-    if run_busco_lineage:
-        gffread_bin = S4.find_gffread()
-        busco_bin = shutil.which("busco")
-        if gffread_bin and busco_bin and n_genes > 0:
-            prot_fa = out_dir / "transgenic_v2.proteins.fa"
-            subprocess.run([gffread_bin, "-y", str(prot_fa), "-g", str(eval_fa), str(pred_full)], check=True)
-            b_proc = subprocess.run(
-                [busco_bin, "-i", str(prot_fa), "-m", "proteins", "-l", run_busco_lineage, "-o", "busco_tg_v2", "--out_path", str(out_dir), "-f"],
-                capture_output=True, text=True,
-            )
-            report["busco"] = {"status": "ok" if b_proc.returncode == 0 else "error", "returncode": b_proc.returncode}
-        else:
-            report["busco"] = {"status": "skipped", "gffread": gffread_bin, "busco": busco_bin, "n_genes": n_genes}
+    # BUSCO + OMArk proteome comparison across Reference, Transgenic V2, and Helixer
+    busco_lin = None if (not run_busco_lineage or str(run_busco_lineage).lower() == "none") else str(run_busco_lineage)
+    det_prot = P4P.auto_detect_proteome_tools(
+        sif_path=str(proteome_sif or run_helixer_sif) if (proteome_sif or run_helixer_sif) else None,
+        busco_dl=str(busco_download_path) if busco_download_path else None,
+        omark_db=None,
+        ete_db=str(ete_ncbi_db) if ete_ncbi_db else None,
+    )
+    if run_omark_db is None or str(run_omark_db).lower() == "none":
+        omark_p = None
+    elif str(run_omark_db).lower() == "auto":
+        omark_p = det_prot["omark_db"]
+    else:
+        omark_p = Path(run_omark_db)
 
-    (out_dir / "whole_genome_summary.json").write_text(json.dumps(report, indent=1) + "\n")
+    if busco_lin or omark_p is not None:
+        comp = P4P.evaluate_proteomes_comparison(
+            eval_fa,
+            {
+                "ref": ref_full_filt,
+                "transgenic_v2": pred_full if n_genes > 0 else None,
+                "helixer": h_full_filt,
+            },
+            out_dir / "proteome_benchmark",
+            busco_lineage=busco_lin,
+            busco_download_path=busco_download_path or det_prot["busco_dl"],
+            omark_db=omark_p,
+            omark_taxid=omark_taxid,
+            ete_db=ete_ncbi_db or det_prot["ete_db"],
+            sif_path=proteome_sif or run_helixer_sif or det_prot["sif"],
+            cpus=proteome_cpus,
+        )
+        report["proteome_benchmark"] = comp
+        tg_arm = comp.get("arms", {}).get("transgenic_v2", {})
+        if "busco" in tg_arm:
+            report["busco"] = tg_arm["busco"]
+
+    _write_json_atomic(out_dir / "whole_genome_summary.json", report)
     return report
 
 
@@ -814,6 +855,9 @@ def format_markdown_report(report: Dict[str, Any]) -> str:
                 f"iv=`{m.get('interval_f1')}` tx=`{m.get('cds_tx_exact')}` ic=`{m.get('intron_chain_exact')}`"
             )
         lines.append("")
+        if wg.get("proteome_benchmark"):
+            lines.append(P4P.format_proteome_markdown(wg["proteome_benchmark"]).rstrip())
+            lines.append("")
     return "\n".join(lines) + "\n"
 
 
@@ -868,6 +912,12 @@ def main():
     ap.add_argument("--genome-helixer-gff3", default=None)
     ap.add_argument("--run-helixer-sif", default=None)
     ap.add_argument("--run-busco-lineage", default=None)
+    ap.add_argument("--busco-download-path", default=None)
+    ap.add_argument("--run-omark-db", default=None, help="Path to OMAmer LUCA.h5, 'auto', or 'none'")
+    ap.add_argument("--omark-taxid", type=int, default=None)
+    ap.add_argument("--ete-ncbi-db", default=None)
+    ap.add_argument("--proteome-sif", default=None)
+    ap.add_argument("--proteome-cpus", type=int, default=4)
     args = ap.parse_args()
 
     out_dir = Path(args.out_dir)
@@ -1038,6 +1088,12 @@ def main():
             helixer_gff3=Path(args.genome_helixer_gff3) if args.genome_helixer_gff3 else None,
             run_helixer_sif=Path(args.run_helixer_sif) if args.run_helixer_sif else None,
             run_busco_lineage=args.run_busco_lineage,
+            busco_download_path=Path(args.busco_download_path) if args.busco_download_path else None,
+            run_omark_db=args.run_omark_db,
+            omark_taxid=args.omark_taxid,
+            ete_ncbi_db=Path(args.ete_ncbi_db) if args.ete_ncbi_db else None,
+            proteome_sif=Path(args.proteome_sif) if args.proteome_sif else None,
+            proteome_cpus=args.proteome_cpus,
         )
 
     (out_dir / "UNIFIED_EVAL_REPORT.json").write_text(json.dumps(master, indent=1) + "\n")

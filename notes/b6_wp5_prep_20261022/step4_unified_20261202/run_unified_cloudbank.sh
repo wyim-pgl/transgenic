@@ -83,7 +83,14 @@ if [ -f "$GENOME_FA" ]; then
   if [ -n "${GENOME_MAX_BP:-}" ]; then ARGS+=(--genome-max-bp "$GENOME_MAX_BP"); fi
   if [ -n "${GENOME_HELIXER_GFF3:-}" ] && [ -f "${GENOME_HELIXER_GFF3}" ]; then
     ARGS+=(--genome-helixer-gff3 "$GENOME_HELIXER_GFF3")
+  elif [ -n "${RUN_HELIXER_SIF:-}" ] && [ -f "${RUN_HELIXER_SIF}" ]; then
+    ARGS+=(--run-helixer-sif "$RUN_HELIXER_SIF")
   fi
+  if [ -n "${BUSCO_LINEAGE:-}" ]; then ARGS+=(--run-busco-lineage "$BUSCO_LINEAGE"); fi
+  if [ -n "${OMARK_DB:-}" ]; then ARGS+=(--run-omark-db "$OMARK_DB"); fi
+  if [ -n "${OMARK_TAXID:-}" ]; then ARGS+=(--omark-taxid "$OMARK_TAXID"); fi
+  if [ -n "${PROTEOME_SIF:-}" ] && [ -f "${PROTEOME_SIF}" ]; then ARGS+=(--proteome-sif "$PROTEOME_SIF"); fi
+  if [ -n "${PROTEOME_CPUS:-}" ]; then ARGS+=(--proteome-cpus "$PROTEOME_CPUS"); fi
 fi
 
 "$PY" "$SCRIPT_DIR/step4_pipeline.py" "${ARGS[@]}" 2>&1 | tee "$EVAL_OUT/stage4_pipeline.log"

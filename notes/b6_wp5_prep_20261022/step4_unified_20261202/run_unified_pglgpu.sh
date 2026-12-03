@@ -67,6 +67,23 @@ if [ -n "$GENOME_FA" ] && [ -f "$GENOME_FA" ]; then
   elif [ -n "${RUN_HELIXER_SIF:-}" ] && [ -f "$RUN_HELIXER_SIF" ]; then
     ARGS+=(--run-helixer-sif "$RUN_HELIXER_SIF")
   fi
+  BUSCO_LINEAGE="${BUSCO_LINEAGE:-eudicots_odb10}"
+  OMARK_DB="${OMARK_DB:-auto}"
+  PROTEOME_SIF="${PROTEOME_SIF:-/tmp/builddir/Sylvan_20260930_helixer.sif}"
+  PROTEOME_CPUS="${PROTEOME_CPUS:-4}"
+  if [ -n "$BUSCO_LINEAGE" ] && [ "$BUSCO_LINEAGE" != "none" ]; then
+    ARGS+=(--run-busco-lineage "$BUSCO_LINEAGE")
+  fi
+  if [ -n "$OMARK_DB" ] && [ "$OMARK_DB" != "none" ]; then
+    ARGS+=(--run-omark-db "$OMARK_DB")
+  fi
+  if [ -n "${OMARK_TAXID:-}" ]; then
+    ARGS+=(--omark-taxid "$OMARK_TAXID")
+  fi
+  if [ -f "$PROTEOME_SIF" ]; then
+    ARGS+=(--proteome-sif "$PROTEOME_SIF")
+  fi
+  ARGS+=(--proteome-cpus "$PROTEOME_CPUS")
 fi
 
 "$PY" "$SCRIPT_DIR/step4_pipeline.py" "${ARGS[@]}"

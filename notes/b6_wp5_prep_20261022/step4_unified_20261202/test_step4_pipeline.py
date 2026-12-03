@@ -19,6 +19,7 @@ if str(HERE) not in sys.path:
 
 import step4_core as S4  # noqa: E402
 import step4_pipeline as P4  # noqa: E402
+import step4_proteome_eval as P4P  # noqa: E402
 
 PATHS = S4.auto_detect_paths()
 V2S_DIR = PATHS["v2s"]
@@ -218,6 +219,91 @@ def test_evidence_lookup_dense_and_csr(tmp_path):
     assert float(tr_c[4, 5]) == 2.0 and cm_c[0] and tuple(cp_c[0].tolist()) == (1, 8)
 
 
+def test_parse_busco_and_omark_summaries():
+    busco_txt = """
+# BUSCO version is: 6.1.0
+\tC:16.5%[S:15.8%,D:0.7%],F:0.5%,M:83.0%,n:2326
+\t383\tComplete BUSCOs (C)
+\t367\tComplete and single-copy BUSCOs (S)
+\t16\tComplete and duplicated BUSCOs (D)
+\t12\tFragmented BUSCOs (F)
+\t1931\tMissing BUSCOs (M)
+\t2326\tTotal BUSCO groups searched
+"""
+    b = P4P.parse_busco_summary(busco_txt)
+    assert b is not None
+    assert b["complete_pct"] == 16.5 and b["single_cnt"] == 367 and b["fragmented_cnt"] == 12 and b["n_total"] == 2326
+
+    omark_txt = """#The selected clade was Brassicaceae
+#Number of conserved HOGs is: 17996
+S:3116,D:159[U:43,E:116],M:14721
+S:17.31%,D:0.88%[U:0.24%,E:0.64%],M:81.80%
+#On the whole proteome, there are 4186 proteins
+A:3951[P:138,F:101],I:20[P:11,F:4],C:0[P:0,F:0],U:215
+A:94.39%[P:3.30%,F:2.41%],I:0.48%[P:0.26%,F:0.10%],C:0.00%[P:0.00%,F:0.00%],U:5.14%
+Arabidopsis thaliana\t3702\t3971\t94.86%
+"""
+    o = P4P.parse_omark_sum(omark_txt)
+    assert o is not None
+    assert o["clade"] == "Brassicaceae" and o["n_hogs"] == 17996 and o["hog_single_pct"] == 17.31
+    assert o["n_proteins"] == 4186 and o["consistent_pct"] == 94.39 and o["consistent_frag_cnt"] == 101
+    assert o["detected_species"][0]["taxid"] == 3702
+
+
+def test_extract_primary_proteins_from_fasta(tmp_path):
+    gff_p = tmp_path / "toy.gff3"
+    gff_p.write_text(
+        "##gff-version 3\n"
+        "Chr4\tsrc\tgene\t1\t100\t.\t+\t.\tID=g1\n"
+        "Chr4\tsrc\tmRNA\t1\t100\t.\t+\t.\tID=tx/1;Parent=g1\n"
+        "Chr4\tsrc\tmRNA\t1\t100\t.\t+\t.\tID=tx/2;Parent=g1\n"
+        "Chr4\tsrc\tgene\t200\t300\t.\t+\t.\tID=g2\n"
+        "Chr4\tsrc\tmRNA\t200\t300\t.\t+\t.\tID=tx3;Parent=g2\n"
+    )
+    raw_p = tmp_path / "raw.pep"
+    raw_p.write_text(">tx/1 desc\nMAA.*\n>tx/2 desc\nMVVVV*\n>tx3\n.*\n")
+    out_p = tmp_path / "prim.pep"
+    st = P4P.extract_primary_proteins_from_fasta(raw_p, gff_p, out_p)
+    assert st["n_gff_genes"] == 2 and st["n_raw_proteins"] == 2 and st["n_primary_proteins"] == 1
+    assert out_p.read_text() == ">tx_2\nMVVVV\n"
+
+
+def test_format_markdown_report_with_proteome():
+    comp = {
+        "busco_lineage": "eudicots_odb10",
+        "omark_db": "LUCA.h5",
+        "omark_taxid": 3702,
+        "arms": {
+            "transgenic_v2": {
+                "proteome": {"n_primary_proteins": 4100},
+                "busco": {"status": "ok", "complete_pct": 16.8, "complete_cnt": 391, "single_pct": 16.0, "duplicated_pct": 0.8, "fragmented_pct": 0.2, "missing_pct": 83.0, "n_total": 2326},
+                "omark": {"status": "ok", "n_proteins": 4100, "hog_single_pct": 17.5, "hog_dup_pct": 0.8, "hog_dup_unexpected_pct": 0.2, "hog_missing_pct": 81.7, "consistent_pct": 95.0, "consistent_partial_pct": 2.4, "consistent_frag_pct": 0.7, "inconsistent_pct": 0.4, "contamination_pct": 0.0, "unknown_pct": 4.6},
+            },
+            "helixer": {
+                "proteome": {"n_primary_proteins": 4186},
+                "busco": {"status": "ok", "complete_pct": 16.5, "complete_cnt": 383, "single_pct": 15.8, "duplicated_pct": 0.7, "fragmented_pct": 0.5, "missing_pct": 83.0, "n_total": 2326},
+                "omark": {"status": "ok", "n_proteins": 4186, "hog_single_pct": 17.31, "hog_dup_pct": 0.88, "hog_dup_unexpected_pct": 0.24, "hog_missing_pct": 81.8, "consistent_pct": 94.39, "consistent_partial_pct": 3.3, "consistent_frag_pct": 2.41, "inconsistent_pct": 0.48, "contamination_pct": 0.0, "unknown_pct": 5.14},
+            },
+        },
+    }
+    comp["deltas_tg_vs_helixer"] = P4P._compute_arm_deltas(comp["arms"], "transgenic_v2", "helixer")
+    md = P4.format_markdown_report({
+        "ckpt": "ckpt.pt",
+        "ckpt_update": 960,
+        "selected_decode_label": "b2",
+        "selected_decode_config": {"num_beams": 2},
+        "stage3_whole_genome": {
+            "chrom_lengths": {"Chr4": 18585056},
+            "n_tiles": 606,
+            "reconciled_genes": 4100,
+            "scores": {},
+            "proteome_benchmark": comp,
+        },
+    })
+    assert "### BUSCO Completeness" in md and "### OMArk Quality & Conserved HOGs" in md
+    assert "Delta (`transgenic_v2 - helixer`)" in md and "`transgenic_v2`" in md and "`helixer`" in md
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as td:
         test_plan_tiles_multi_tier_and_short_contig()
@@ -226,4 +312,7 @@ if __name__ == "__main__":
         test_build_tuning_candidates_grid()
         test_load_jsonl_resume(Path(td))
         test_evidence_lookup_dense_and_csr(Path(td))
+        test_parse_busco_and_omark_summaries()
+        test_extract_primary_proteins_from_fasta(Path(td))
+        test_format_markdown_report_with_proteome()
     print("ALL_STEP4_UNIT_TESTS_PASSED")
