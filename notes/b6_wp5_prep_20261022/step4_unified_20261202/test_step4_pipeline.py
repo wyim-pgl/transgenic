@@ -267,6 +267,28 @@ def test_extract_primary_proteins_from_fasta(tmp_path):
     assert st["n_gff_genes"] == 2 and st["n_raw_proteins"] == 2 and st["n_primary_proteins"] == 1
     assert out_p.read_text() == ">tx_2\nMVVVV\n"
 
+    # Verify pure-Python CDS translation across + strand, - strand (phase=1 drops leading 'A'), and stop-only 3-bp CDS
+    fa_p = tmp_path / "toy.fa"
+    fa_p.write_text(">Chr4\nATGGCTTAATGGATGAAGCTTAAGCCATT\n")
+    cds_gff = tmp_path / "cds_test.gff3"
+    cds_gff.write_text(
+        "##gff-version 3\n"
+        "Chr4\tsrc\tgene\t1\t9\t.\t+\t.\tID=gp\n"
+        "Chr4\tsrc\tmRNA\t1\t9\t.\t+\t.\tID=gp.t1;Parent=gp\n"
+        "Chr4\tsrc\tCDS\t1\t9\t.\t+\t0\tID=gp.c1;Parent=gp.t1\n"
+        "Chr4\tsrc\tgene\t20\t29\t.\t-\t.\tID=gm\n"
+        "Chr4\tsrc\tmRNA\t20\t29\t.\t-\t.\tID=gm.t1;Parent=gm\n"
+        "Chr4\tsrc\tCDS\t20\t29\t.\t-\t1\tID=gm.c1;Parent=gm.t1\n"
+        "Chr4\tsrc\tgene\t7\t9\t.\t+\t.\tID=gshort\n"
+        "Chr4\tsrc\tmRNA\t7\t9\t.\t+\t.\tID=gs.t1;Parent=gshort\n"
+        "Chr4\tsrc\tCDS\t7\t9\t.\t+\t0\tID=gs.c1;Parent=gs.t1\n"
+    )
+    tr_pep = tmp_path / "translated.pep"
+    st2 = P4P.extract_primary_proteins(cds_gff, fa_p, tr_pep)
+    assert st2["n_primary_proteins"] == 2
+    txt2 = tr_pep.read_text()
+    assert ">gp.t1\nMA\n" in txt2 and ">gm.t1\nMA\n" in txt2 and "gs.t1" not in txt2
+
 
 def test_format_markdown_report_with_proteome():
     comp = {

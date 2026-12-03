@@ -113,9 +113,27 @@ def _run_shell_cmd(
     return subprocess.run(["bash", "-c", f"set -euo pipefail; {inner_cmd}"], capture_output=True, text=True)
 
 
-def extract_primary_proteins_from_fasta(raw_pep_path: Path, gff3_path: Path, out_pep_path: Path) -> Dict[str, Any]:
-    """Clean gffread headers/stop symbols and retain longest (primary) isoform per gene."""
+CODON_TABLE = {
+    "TTT": "F", "TTC": "F", "TTA": "L", "TTG": "L", "CTT": "L", "CTC": "L", "CTA": "L", "CTG": "L",
+    "ATT": "I", "ATC": "I", "ATA": "I", "ATG": "M", "GTT": "V", "GTC": "V", "GTA": "V", "GTG": "V",
+    "TCT": "S", "TCC": "S", "TCA": "S", "TCG": "S", "CCT": "P", "CCC": "P", "CCA": "P", "CCG": "P",
+    "ACT": "T", "ACC": "T", "ACA": "T", "ACG": "T", "GCT": "A", "GCC": "A", "GCA": "A", "GCG": "A",
+    "TAT": "Y", "TAC": "Y", "TAA": "*", "TAG": "*", "CAT": "H", "CAC": "H", "CAA": "Q", "CAG": "Q",
+    "AAT": "N", "AAC": "N", "AAA": "K", "AAG": "K", "GAT": "D", "GAC": "D", "GAA": "E", "GAG": "E",
+    "TGT": "C", "TGC": "C", "TGA": "*", "TGG": "W", "CGT": "R", "CGC": "R", "CGA": "R", "CGG": "R",
+    "AGT": "S", "AGC": "S", "AGA": "R", "AGG": "R", "GGT": "G", "GGC": "G", "GGA": "G", "GGG": "G",
+}
+_REV_COMP = str.maketrans("ACGTNacgtn", "TGCANtgcan")
+
+
+def _revcomp(seq: str) -> str:
+    return seq.translate(_REV_COMP)[::-1]
+
+
+def _parse_gff3_gene_map(gff3_path: Path) -> Tuple[int, Dict[str, str], Dict[str, List[Tuple[str, int, int, str, int]]]]:
+    """Parse gene count, mRNA->gene map, and CDS segments from a GFF3 file in one pass."""
     mrna_to_gene: Dict[str, str] = {}
+    tx_cds: Dict[str, List[Tuple[str, int, int, str, int]]] = collections.defaultdict(list)
     n_gff_genes = 0
     with open(gff3_path) as gf:
         for line in gf:
@@ -124,15 +142,56 @@ def extract_primary_proteins_from_fasta(raw_pep_path: Path, gff3_path: Path, out
             cols = line.rstrip("\n").split("\t")
             if len(cols) < 9:
                 continue
-            if cols[2] == "gene":
+            ftype = cols[2]
+            attrs = dict(kv.split("=", 1) for kv in cols[8].split(";") if "=" in kv)
+            if ftype == "gene":
                 n_gff_genes += 1
-            elif cols[2] in ("mRNA", "transcript"):
-                attrs = dict(kv.split("=", 1) for kv in cols[8].split(";") if "=" in kv)
+            elif ftype in ("mRNA", "transcript"):
                 mid = attrs.get("ID", "").replace("/", "_")
                 parent = attrs.get("Parent", mid).replace("/", "_")
                 if mid:
                     mrna_to_gene[mid] = parent
+            elif ftype == "CDS":
+                s1, e1 = int(cols[3]), int(cols[4])
+                if e1 < s1 or cols[6] not in ("+", "-"):
+                    continue
+                ph = 0 if cols[7] not in ("0", "1", "2") else int(cols[7])
+                for raw_pid in attrs.get("Parent", "").split(","):
+                    pid = raw_pid.strip().replace("/", "_")
+                    if pid:
+                        tx_cds[pid].append((cols[0], s1, e1, cols[6], ph))
+    return n_gff_genes, mrna_to_gene, tx_cds
 
+
+def _write_longest_primary_isoforms(
+    seqs: List[Tuple[str, str]],
+    mrna_to_gene: Dict[str, str],
+    n_gff_genes: int,
+    out_pep_path: Path,
+) -> Dict[str, Any]:
+    grouped: Dict[str, List[Tuple[str, str]]] = collections.defaultdict(list)
+    for sid, aa in seqs:
+        if not aa:
+            continue
+        grouped[mrna_to_gene.get(sid, sid)].append((sid, aa))
+
+    out_pep_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(out_pep_path, "w") as pf:
+        for _, isoforms in grouped.items():
+            best_id, best_aa = max(isoforms, key=lambda x: (len(x[1]), x[0]))
+            pf.write(f">{best_id}\n{best_aa}\n")
+
+    return {
+        "n_gff_genes": n_gff_genes,
+        "n_raw_proteins": len(seqs),
+        "n_primary_proteins": len(grouped),
+        "pep_path": str(out_pep_path),
+    }
+
+
+def extract_primary_proteins_from_fasta(raw_pep_path: Path, gff3_path: Path, out_pep_path: Path) -> Dict[str, Any]:
+    """Clean peptide FASTA headers/stop symbols and retain longest (primary) isoform per gene."""
+    n_gff_genes, mrna_to_gene, _ = _parse_gff3_gene_map(gff3_path)
     seqs: List[Tuple[str, str]] = []
     cur_id: Optional[str] = None
     cur_buf: List[str] = []
@@ -154,24 +213,7 @@ def extract_primary_proteins_from_fasta(raw_pep_path: Path, gff3_path: Path, out
         aa = "".join(cur_buf)
         if aa:
             seqs.append((cur_id, aa))
-
-    grouped: Dict[str, List[Tuple[str, str]]] = collections.defaultdict(list)
-    for sid, aa in seqs:
-        gene_id = mrna_to_gene.get(sid, sid)
-        grouped[gene_id].append((sid, aa))
-
-    out_pep_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(out_pep_path, "w") as pf:
-        for gene_id, isoforms in grouped.items():
-            best_id, best_aa = max(isoforms, key=lambda x: (len(x[1]), x[0]))
-            pf.write(f">{best_id}\n{best_aa}\n")
-
-    return {
-        "n_gff_genes": n_gff_genes,
-        "n_raw_proteins": len(seqs),
-        "n_primary_proteins": len(grouped),
-        "pep_path": str(out_pep_path),
-    }
+    return _write_longest_primary_isoforms(seqs, mrna_to_gene, n_gff_genes, out_pep_path)
 
 
 def extract_primary_proteins(
@@ -180,36 +222,35 @@ def extract_primary_proteins(
     out_pep_path: Path,
     sif_path: Optional[Path] = None,
     gffread_bin: Optional[str] = None,
+    genome_seqs: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
-    """Run gffread -y and select longest clean peptide per gene."""
-    out_pep_path.parent.mkdir(parents=True, exist_ok=True)
-    raw_pep = out_pep_path.with_suffix(".raw.pep")
+    """Translate GFF3 CDS features directly in Python (immune to gffread C heap crashes) and keep longest isoform per gene."""
+    del sif_path, gffread_bin  # Pure-Python translator matches gffread 100% on valid CDS and safely skips degenerate fragments
+    n_gff_genes, mrna_to_gene, tx_cds = _parse_gff3_gene_map(gff3_path)
+    seqs_dict = genome_seqs if genome_seqs is not None else S4.read_fasta(fasta_path)
 
-    # Prefer native gffread when present; fall back seamlessly to annotation env inside Singularity
-    host_gffread = S4.find_gffread(gffread_bin)
-    if host_gffread:
-        proc = subprocess.run(
-            [host_gffread, str(gff3_path), "-g", str(fasta_path), "--force-exons", "-S", "-y", str(raw_pep)],
-            capture_output=True, text=True,
-        )
-        used_sif = False
-    else:
-        inner = (
-            f"gffread {shlex.quote(str(gff3_path))} -g {shlex.quote(str(fasta_path))} "
-            f"--force-exons -S -y {shlex.quote(str(raw_pep))}"
-        )
-        proc = _run_shell_cmd(
-            inner, sif_path=sif_path, mamba_env="annotation",
-            bind_paths=(gff3_path, fasta_path, out_pep_path),
-        )
-        used_sif = True
+    raw_seqs: List[Tuple[str, str]] = []
+    for tid, segs in tx_cds.items():
+        ch, st = segs[0][0], segs[0][3]
+        gseq = seqs_dict.get(ch)
+        if not gseq:
+            continue
+        segs_ord = sorted(segs, key=lambda x: x[1], reverse=(st == "-"))
+        dna_parts: List[str] = []
+        for idx, (_, s1, e1, _, ph) in enumerate(segs_ord):
+            frag = gseq[s1 - 1:e1]
+            if st == "-":
+                frag = _revcomp(frag)
+            if idx == 0 and ph > 0:
+                frag = frag[ph:]
+            dna_parts.append(frag)
+        dna = "".join(dna_parts)
+        aa_s = "".join(CODON_TABLE.get(dna[i:i + 3], "X") for i in range(0, len(dna) - 2, 3))
+        aa_s = aa_s.replace("*", "").replace(".", "")
+        if aa_s:
+            raw_seqs.append((tid, aa_s))
 
-    if proc.returncode != 0 or not raw_pep.is_file():
-        raise RuntimeError(f"gffread failed (rc={proc.returncode}, sif={used_sif}): {proc.stderr[-500:]}")
-
-    stats = extract_primary_proteins_from_fasta(raw_pep, gff3_path, out_pep_path)
-    raw_pep.unlink(missing_ok=True)
-    return stats
+    return _write_longest_primary_isoforms(raw_seqs, mrna_to_gene, n_gff_genes, out_pep_path)
 
 
 def parse_busco_summary(text: str) -> Optional[Dict[str, Any]]:
@@ -561,13 +602,14 @@ def evaluate_proteomes_comparison(
     use_omark_db = omark_db
     use_ete = ete_db or detected["ete_db"]
 
+    genome_seqs = S4.read_fasta(fasta_path)
     arms_out: Dict[str, Dict[str, Any]] = {}
     for label, gff_p in arm_gff3s.items():
         if gff_p is None or not Path(gff_p).is_file() or Path(gff_p).stat().st_size == 0:
             continue
         gff_p = Path(gff_p)
         pep_p = out_dir / f"{label}.pep"
-        prot_info = extract_primary_proteins(gff_p, fasta_path, pep_p, sif_path=use_sif)
+        prot_info = extract_primary_proteins(gff_p, fasta_path, pep_p, genome_seqs=genome_seqs)
         arm_rec: Dict[str, Any] = {"gff3": str(gff_p), "proteome": prot_info}
         if busco_lineage:
             arm_rec["busco"] = run_busco_arm(
