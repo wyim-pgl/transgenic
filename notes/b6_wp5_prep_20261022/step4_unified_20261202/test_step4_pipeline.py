@@ -150,6 +150,7 @@ def test_poe_scale_restores_weights_and_handles_shrinking_beams():
 
 def test_build_tuning_candidates_grid():
     class Args:
+        tune_configs = None
         tune_beams = "2,4"
         tune_tau_empty = "none,0.85"
         tune_poe_scale = "1.0,1.25"
@@ -160,6 +161,25 @@ def test_build_tuning_candidates_grid():
     assert len(cands) == 8
     assert cands[0].label() == "b2_taunone_poe1_lam0.05"
     assert cands[-1].label() == "b4_tau0.85_poe1.25_lam0.05"
+
+    Args.tune_configs = "2:0.85:1.0,4:none:1.25:0.1"
+    exp = P4.build_tuning_candidates(Args())
+    assert [c.label() for c in exp] == [
+        "b2_tau0.85_poe1_lam0.05",
+        "b4_taunone_poe1.25_lam0.1",
+    ]
+
+
+def test_load_jsonl_resume(tmp_path):
+    meta_p = tmp_path / "meta.json"
+    rec_p = tmp_path / "recs.jsonl"
+    meta = {"decode_config": {"num_beams": 2}}
+    P4._write_json_atomic(meta_p, meta)
+    rec_p.write_text('{"tile_idx": 0, "status": "empty"}\n{"tile_idx": 1, "status": "non-empty-valid"}\n{"tile_idx": 2, "broken')
+    loaded = P4._load_jsonl_resume(meta_p, rec_p, meta, "tile_idx")
+    assert set(loaded.keys()) == {0, 1}
+    assert rec_p.read_text().endswith('}\n')
+    assert P4._load_jsonl_resume(meta_p, rec_p, {"decode_config": {"num_beams": 4}}, "tile_idx") == {}
 
 
 def test_evidence_lookup_dense_and_csr(tmp_path):
@@ -204,5 +224,6 @@ if __name__ == "__main__":
         test_reconcile_dedups_and_prunes_edge_fragments(Path(td))
         test_poe_scale_restores_weights_and_handles_shrinking_beams()
         test_build_tuning_candidates_grid()
+        test_load_jsonl_resume(Path(td))
         test_evidence_lookup_dense_and_csr(Path(td))
     print("ALL_STEP4_UNIT_TESTS_PASSED")

@@ -33,6 +33,48 @@ def stratum_of(row: Dict[str, Any]) -> str:
     return "no_evidence"
 
 
+def _write_json_atomic(path: Path, obj: Any) -> None:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(obj, indent=1) + "\n")
+    tmp.replace(path)
+
+
+def _load_jsonl_resume(
+    meta_path: Path,
+    rec_path: Path,
+    expected_meta: Dict[str, Any],
+    key_field: str,
+) -> Dict[int, Dict[str, Any]]:
+    """Load matching completed JSONL records cleanly; truncates any partial trailing line on resume."""
+    if not (meta_path.is_file() and rec_path.is_file()):
+        return {}
+    try:
+        if json.loads(meta_path.read_text()) != expected_meta:
+            return {}
+    except Exception:
+        return {}
+    loaded: Dict[int, Dict[str, Any]] = {}
+    valid_raw_lines: List[str] = []
+    truncated = False
+    with open(rec_path) as rf:
+        for line in rf:
+            s = line.strip()
+            if not s:
+                continue
+            try:
+                rec = json.loads(s)
+            except json.JSONDecodeError:
+                truncated = True
+                break
+            loaded[int(rec[key_field])] = rec
+            valid_raw_lines.append(s)
+    if truncated and valid_raw_lines:
+        tmp = rec_path.with_suffix(rec_path.suffix + ".tmp")
+        tmp.write_text("\n".join(valid_raw_lines) + "\n")
+        tmp.replace(rec_path)
+    return loaded
+
+
 def build_window_batch(
     seq_dna: str,
     rn: int,
@@ -126,6 +168,20 @@ def score_window_list(rows, pred_gsfs: Dict[int, str], rb, er) -> Dict[str, Any]
 
 
 def build_tuning_candidates(args) -> List[S4.DecodeConfig]:
+    explicit = getattr(args, "tune_configs", None)
+    if explicit:
+        out = []
+        for item in explicit.split(","):
+            item = item.strip()
+            if not item:
+                continue
+            parts = [p.strip() for p in item.split(":")]
+            b = int(parts[0])
+            t = None if parts[1].lower() == "none" else float(parts[1])
+            ps = float(parts[2]) if len(parts) > 2 else 1.0
+            lm = float(parts[3]) if len(parts) > 3 else 0.05
+            out.append(S4.DecodeConfig(num_beams=b, empty_prob_threshold=t, poe_scale=ps, v2s_k=args.v2s_k, v2s_lam=lm))
+        return out
     beams = [int(x) for x in args.tune_beams.split(",") if x.strip()]
     taus = [None if x.strip().lower() == "none" else float(x) for x in args.tune_tau_empty.split(",") if x.strip()]
     poes = [float(x) for x in args.tune_poe_scale.split(",") if x.strip()]
@@ -169,6 +225,31 @@ def tune_decoding_on_dev48(
     vocab = gff_tok.get_vocab()
     eos_id, empty_id = vocab["</s>"], vocab["<empty>"]
 
+    sweep_path = out_dir / "tuning_sweep.json"
+    sweep_records: List[Dict[str, Any]] = []
+    seen_labels: Dict[str, Dict[str, Any]] = {}
+    if sweep_path.is_file():
+        try:
+            prev = json.loads(sweep_path.read_text())
+            for r in prev.get("candidates", []):
+                seen_labels[r["label"]] = r
+        except Exception:
+            seen_labels = {}
+
+    best_cfg = candidates[0]
+    best_obj = -1e9
+    if all(cfg.label() in seen_labels for cfg in candidates):
+        for cfg in candidates:
+            rec = seen_labels[cfg.label()]
+            sweep_records.append(rec)
+            if rec["safe"] and rec["objective"] > best_obj:
+                best_obj = rec["objective"]
+                best_cfg = cfg
+        sweep_out = {"selected": best_cfg.__dict__, "selected_label": best_cfg.label(), "best_objective": best_obj, "candidates": sweep_records}
+        _write_json_atomic(sweep_path, sweep_out)
+        print(f"[Stage1 Tune] All {len(candidates)} candidates loaded from {sweep_path}; selected={best_cfg.label()} obj={best_obj:.4f}", flush=True)
+        return best_cfg, sweep_out
+
     # Encode all dev48 + empty12 windows ONCE onto GPU/CPU cache (48*30k ~ small memory)
     t0 = time.time()
     cached_dev = []
@@ -189,11 +270,15 @@ def tune_decoding_on_dev48(
         cached_e12.append((row, feats_e))
     print(f"[Stage1 Tune] Cached encoder features for {len(cached_dev)} dev + {len(cached_e12)} empty windows in {time.time() - t0:.1f}s", flush=True)
 
-    sweep_records = []
-    best_cfg = candidates[0]
-    best_obj = -1e9
-
     for cfg in candidates:
+        if cfg.label() in seen_labels:
+            rec = seen_labels[cfg.label()]
+            sweep_records.append(rec)
+            if rec["safe"] and rec["objective"] > best_obj:
+                best_obj = rec["objective"]
+                best_cfg = cfg
+            print(f"  [Tune {cfg.label()}] (cached obj={rec['objective']:.4f} e_fp={rec['empty_ctrl_fp']}/12)", flush=True)
+            continue
         t_c = time.time()
         # 1. Empty controls safety check
         empty_fp = 0
@@ -277,9 +362,11 @@ def tune_decoding_on_dev48(
         if safe and obj > best_obj:
             best_obj = obj
             best_cfg = cfg
+        sweep_out = {"selected": best_cfg.__dict__, "selected_label": best_cfg.label(), "best_objective": best_obj, "candidates": sweep_records}
+        _write_json_atomic(sweep_path, sweep_out)
 
     sweep_out = {"selected": best_cfg.__dict__, "selected_label": best_cfg.label(), "best_objective": best_obj, "candidates": sweep_records}
-    (out_dir / "tuning_sweep.json").write_text(json.dumps(sweep_out, indent=1) + "\n")
+    _write_json_atomic(sweep_path, sweep_out)
     return best_cfg, sweep_out
 
 
@@ -320,11 +407,33 @@ def eval_multitier_dataset(
     preds_ev: Dict[int, str] = {}
     statuses = {"de_novo": collections.Counter(), "evidence_on": collections.Counter()}
     rec_path = out_dir / f"{tag}_records.jsonl"
+    meta_path = out_dir / f"{tag}_meta.json"
+    mt_meta = {"decode_config": decode_cfg.__dict__}
+    cached_mt = _load_jsonl_resume(meta_path, rec_path, mt_meta, "rn")
+    for rn_p, r_prev in cached_mt.items():
+        if "de_novo" in r_prev:
+            st = r_prev["de_novo"]["status"]
+            statuses["de_novo"][st] += 1
+            preds_dn[rn_p] = r_prev["de_novo"].get("gsf_v2s", "") if st == "non-empty-valid" else ""
+        if "evidence_on" in r_prev:
+            st = r_prev["evidence_on"]["status"]
+            statuses["evidence_on"][st] += 1
+            preds_ev[rn_p] = r_prev["evidence_on"].get("gsf_v2s", "") if st == "non-empty-valid" else ""
+
+    done_rns = set(preds_dn.keys())
+    if not done_rns:
+        _write_json_atomic(meta_path, mt_meta)
+        rec_mode = "w"
+    else:
+        print(f"  [{tag} resuming from {len(done_rns)}/{len(rows)} cached windows]", flush=True)
+        rec_mode = "a"
     t0 = time.time()
 
-    with open(rec_path, "w") as rf:
+    with open(rec_path, rec_mode) as rf:
         for idx, row in enumerate(rows):
             rn = int(row["rn"])
+            if rn in done_rns:
+                continue
             L = len(row["sequence"])
             rec = {"rn": rn, "locus_id": row["locus_id"], "species": row["species"], "window_len": L, "stratum": stratum_of(row)}
             modes = ("de_novo", "evidence_on") if ev_npz is not None else ("de_novo",)
@@ -345,9 +454,18 @@ def eval_multitier_dataset(
                 statuses[mode][out_r["status"]] += 1
                 gsf_use = out_r["gsf_v2s"] if out_r["status"] == "non-empty-valid" else ""
                 (preds_dn if is_dn else preds_ev)[rn] = gsf_use
-                rec[mode] = {"status": out_r["status"], "raw_status": out_r["raw_status"], "canon_rescued": out_r["canon_rescued"], "reason": out_r["reason"]}
+                rec[mode] = {
+                    "status": out_r["status"],
+                    "raw_status": out_r["raw_status"],
+                    "canon_rescued": out_r["canon_rescued"],
+                    "reason": out_r["reason"],
+                    "gsf_v2s": gsf_use,
+                }
+                del feats
             rf.write(json.dumps(rec) + "\n")
+            rf.flush()
             if (idx + 1) % 25 == 0 or idx + 1 == len(rows):
+                torch.cuda.empty_cache()
                 print(f"  [{tag} {idx+1}/{len(rows)} L={L} t={time.time()-t0:.0f}s]", flush=True)
 
     # Aggregate overall & per tier (30720 / 61440 / 129024) & gffcompare
@@ -504,34 +622,53 @@ def eval_whole_genome(
 
     tile_stats = collections.Counter()
     all_cands: List[S4.GeneCandidate] = []
-    t0 = time.time()
+    tile_prog_path = out_dir / "tiles_progress.jsonl"
+    tile_meta_path = out_dir / "tiles_meta.json"
+    wg_meta = {"decode_config": decode_cfg.__dict__, "chrom_lengths": chrom_lengths, "tile_len": tile_len, "stride": stride}
+    done_tiles = _load_jsonl_resume(tile_meta_path, tile_prog_path, wg_meta, "tile_idx")
 
-    for idx_t, tinfo in enumerate(tiles):
-        ch = tinfo["chrom"]
-        ws, we, ml = tinfo["start0"], tinfo["end0"], tinfo["model_len"]
-        seq_slice = seqs[ch][ws:we]
-        col, seq_p = build_window_batch(seq_slice, -(idx_t + 1), None, b6_ds, rt_mod, enc_tok, is_denovo=True, model_len=ml)
-        feats = encode_window_features(model, col, True, dev)
-        proc = proc_cls(gff_tok, [ml], num_beams=decode_cfg.num_beams, v2=True, v3=True)
-        ids = S4.beam_decode_from_feats(
-            model, feats, proc, num_beams=decode_cfg.num_beams, max_length=max_length,
-            eos_token_id=eos_id, empty_token_id=empty_id, use_cache=True,
-            empty_prob_threshold=decode_cfg.empty_prob_threshold, poe_scale=decode_cfg.poe_scale,
-        )
-        res = S4.validate_and_refine_ids(
-            ids, gff_tok, norm_mod, gc, gg, rb, v2, hooks, seq_p, ml, max_length, canonicalize_fn,
-            v2s_k=decode_cfg.v2s_k, v2s_lam=decode_cfg.v2s_lam,
-        )
-        tile_stats[res["status"]] += 1
-        if res["status"] == "non-empty-valid":
-            cands = S4.extract_tile_gene_candidates(
-                res["gsf_v2s"], ch, ws, we, chrom_lengths[ch], rb,
-                is_leftmost=tinfo["is_leftmost"], is_rightmost=tinfo["is_rightmost"], edge_margin=edge_margin,
-                source_tile=idx_t,
-            )
-            all_cands.extend(cands)
-        if (idx_t + 1) % 20 == 0 or idx_t + 1 == len(tiles):
-            print(f"  [tile {idx_t+1}/{len(tiles)} {ch}:{ws}-{we} t={time.time()-t0:.0f}s cands={len(all_cands)}]", flush=True)
+    if not done_tiles:
+        _write_json_atomic(tile_meta_path, wg_meta)
+        tp_mode = "w"
+    else:
+        print(f"[Stage3 WholeGenome] Resuming from {len(done_tiles)}/{len(tiles)} completed tiles", flush=True)
+        tp_mode = "a"
+
+    t0 = time.time()
+    with open(tile_prog_path, tp_mode) as tpf:
+        for idx_t, tinfo in enumerate(tiles):
+            ch = tinfo["chrom"]
+            ws, we, ml = tinfo["start0"], tinfo["end0"], tinfo["model_len"]
+            if idx_t in done_tiles:
+                res = done_tiles[idx_t]
+            else:
+                seq_slice = seqs[ch][ws:we]
+                col, seq_p = build_window_batch(seq_slice, -(idx_t + 1), None, b6_ds, rt_mod, enc_tok, is_denovo=True, model_len=ml)
+                feats = encode_window_features(model, col, True, dev)
+                proc = proc_cls(gff_tok, [ml], num_beams=decode_cfg.num_beams, v2=True, v3=True)
+                ids = S4.beam_decode_from_feats(
+                    model, feats, proc, num_beams=decode_cfg.num_beams, max_length=max_length,
+                    eos_token_id=eos_id, empty_token_id=empty_id, use_cache=True,
+                    empty_prob_threshold=decode_cfg.empty_prob_threshold, poe_scale=decode_cfg.poe_scale,
+                )
+                res = S4.validate_and_refine_ids(
+                    ids, gff_tok, norm_mod, gc, gg, rb, v2, hooks, seq_p, ml, max_length, canonicalize_fn,
+                    v2s_k=decode_cfg.v2s_k, v2s_lam=decode_cfg.v2s_lam,
+                )
+                del feats
+                tpf.write(json.dumps({"tile_idx": idx_t, "status": res["status"], "gsf_v2s": res["gsf_v2s"]}) + "\n")
+                tpf.flush()
+            tile_stats[res["status"]] += 1
+            if res["status"] == "non-empty-valid":
+                cands = S4.extract_tile_gene_candidates(
+                    res["gsf_v2s"], ch, ws, we, chrom_lengths[ch], rb,
+                    is_leftmost=tinfo["is_leftmost"], is_rightmost=tinfo["is_rightmost"], edge_margin=edge_margin,
+                    source_tile=idx_t,
+                )
+                all_cands.extend(cands)
+            if (idx_t + 1) % 20 == 0 or idx_t + 1 == len(tiles):
+                torch.cuda.empty_cache()
+                print(f"  [tile {idx_t+1}/{len(tiles)} {ch}:{ws}-{we} t={time.time()-t0:.0f}s cands={len(all_cands)}]", flush=True)
 
     reconciled = S4.reconcile_whole_genome_candidates(all_cands, prune_edge_fragments=True)
     pred_full = out_dir / "transgenic_v2.full.gff3"
@@ -699,6 +836,7 @@ def main():
     ap.add_argument("--dev48-ev-npz", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step25_gate_20261202/data/evidence_dev48_sparse.npz")
     ap.add_argument("--empty12-jsonl", default=None)
     ap.add_argument("--cohort-e12-json", default="/home/pgl/scratch1/wyim/wp5_decode/a2/run_e12_20261107/audit/COHORT_E12.json")
+    ap.add_argument("--tune-configs", default=None, help="Optional explicit comma-separated beams:tau:poe[:lam] list")
     ap.add_argument("--tune-beams", default="2,4")
     ap.add_argument("--tune-tau-empty", default="none,0.85,0.92")
     ap.add_argument("--tune-poe-scale", default="1.0,1.3")
