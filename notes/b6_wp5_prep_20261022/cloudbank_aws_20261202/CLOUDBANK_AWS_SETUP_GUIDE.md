@@ -122,6 +122,13 @@ S3_CKPT_URI="s3://YOUR_BUCKET/transgenic-step3/runs_out" \
 EPOCHS=5 GRAD_ACCUM=12 P_DENOVO=0.65 AUTO_SHUTDOWN=1 \
 bash run_step3_cloudbank.sh
 
+# 2-alt) 본학습 + Stage 4 일괄 자동 완주 (추론 튜닝 2a 스윕 + 30k/61k/129k 다중 티어 + 전장 평가 → S3 동기화 → 자동 종료):
+#   (사전 조건: DeltaAI의 /work/nvme/bilv/wcyim/transgenic/ops/step4_eval_bundles [~39 MB]를
+#    $BUCKET/transgenic-step3/eval_bundles 로 sync 해 두면 valid_clean_240 + test_t1_clean_multitier 자동 포함)
+# S3_CKPT_URI="s3://YOUR_BUCKET/transgenic-step3/runs_out" \
+# EPOCHS=5 GRAD_ACCUM=12 P_DENOVO=0.65 AUTO_SHUTDOWN=1 \
+# bash ../step4_unified_20261202/run_unified_cloudbank.sh
+
 # 만약 48 GB L40S (g6e.48xlarge) 사용 시 FREEZE_HYENA_TO_2=1 추가:
 # FREEZE_HYENA_TO_2=1 S3_CKPT_URI="..." EPOCHS=5 GRAD_ACCUM=12 AUTO_SHUTDOWN=1 bash run_step3_cloudbank.sh
 ```
@@ -130,14 +137,13 @@ bash run_step3_cloudbank.sh
 
 ---
 
-## 5. 학습 완료 후 로컬 / `pgl-gpu` 회수 및 `Helixer` 최종 비교
+## 5. 학습 완료 후 로컬 / `pgl-gpu` 회수 및 통합 Stage 4 (`2a` 튜닝 + 다중 티어 + 전장) 평가
 
 ```bash
-# pgl-gpu 또는 EC2(GPU 1장)에서 체크포인트 회수 후 STEP1_COHORT_180 채점
+# pgl-gpu에서 DeltaAI(3714718) 또는 CloudBank best_valid.pt 회수 후 통합 일괄 실행:
 aws s3 cp s3://YOUR_BUCKET/transgenic-step3/runs_out/best_valid.pt ./best_valid_cloudbank.pt
-/home/wyim/micromamba/envs/transgenic_wp5/bin/python \
-  /home/pgl/scratch1/wyim/wp5_decode/a2/step25_gate_20261202/scripts/eval_step25_180.py \
-  --model-version v2 --tau-empty 0.85 \
-  --ckpt ./best_valid_cloudbank.pt \
-  --out ./eval_180_step3_cloudbank
+CKPT_PATH=./best_valid_cloudbank.pt \
+MULTITIER_JSONL=/home/pgl/scratch1/wyim/wp5_decode/a2/step4_eval_bundles/valid_clean_240.jsonl \
+MULTITIER_EV=/home/pgl/scratch1/wyim/wp5_decode/a2/step4_eval_bundles/valid_clean_240_ev.npz \
+bash /home/pgl/scratch1/wyim/wp5_decode/a2/step4_unified_20261202/run_unified_pglgpu.sh
 ```
