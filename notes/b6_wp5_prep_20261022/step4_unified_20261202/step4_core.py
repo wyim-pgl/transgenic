@@ -333,6 +333,8 @@ def beam_decode_from_feats(
             next_b_scores = []
             reorder_idx = []
             for sc, flat_id in zip(topk_scores.tolist(), topk_idx.tolist()):
+                if not math.isfinite(sc):
+                    break
                 b_i = flat_id // V
                 tok_id = flat_id % V
                 if tok_id == eos_token_id:

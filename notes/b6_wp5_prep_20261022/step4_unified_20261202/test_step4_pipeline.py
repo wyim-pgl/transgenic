@@ -148,6 +148,28 @@ def test_poe_scale_restores_weights_and_handles_shrinking_beams():
     assert abs(float(model.w_poe[0].item()) - orig_w) < 1e-6
     assert out_ids[-1] == 2
 
+    # Regression: never admit -inf-masked forbidden tokens (<unk>/<pad>) when < num_beams finite non-EOS continuations exist
+    def strict_proc(seqs, scores):
+        for r in range(seqs.shape[0]):
+            for t in seqs[r].tolist():
+                if t not in (2, 4, 5):
+                    raise KeyError(f"forbidden token {t} leaked into beam")
+        mask = torch.full_like(scores, float("-inf"))
+        if seqs.shape[1] == 1:
+            mask[:, [4]] = 0.0
+        elif seqs.shape[1] == 2:
+            mask[:, [2, 5]] = 0.0
+        else:
+            mask[:, [2]] = 0.0
+        return scores + mask
+
+    out_strict = S4.beam_decode_from_feats(
+        model, feats, strict_proc, num_beams=4, max_length=16,
+        eos_token_id=2, empty_token_id=3, use_cache=False,
+        empty_prob_threshold=None, poe_scale=1.0,
+    )
+    assert out_strict == [2, 4, 2] or out_strict == [2, 4, 5, 2]
+
 
 def test_build_tuning_candidates_grid():
     class Args:
