@@ -1,0 +1,11 @@
+# diag_tiles.py on pgl-gpu a2/step4_step3_v2_20261204/whole_genome (Step 3 Ep2, Chr4, 604 tiles 61,440 / stride 30,720), 2026-12-05
+dn status {'non-empty-valid': 566, 'grammar_dead_end': 24, 'empty': 14}
+ max_end quantiles 10/25/50/75/90: [10784 20938 39687 54240 58515]  frac<30720: 0.408  mean genes: 6.7
+ per-tile CDS bp recall by tile-relative 7.68k bin: [0.575 0.74  0.701 0.609 0.515 0.464 0.365 0.179]
+ ref CDS bp total 5110698  in uncovered (beyond every tile's max_end): 587076 0.115
+ merged recall covered: 0.844  uncovered: 0.007  overall: 0.748  prec: 0.906
+ev status {'non-empty-valid': 575, 'grammar_dead_end': 20, 'empty': 9}
+ max_end quantiles 10/25/50/75/90: [ 8455 19845 37246 53708 58758]  frac<30720: 0.41  mean genes: 6.76
+ per-tile CDS bp recall by tile-relative 7.68k bin: [0.704 0.725 0.674 0.595 0.456 0.403 0.298 0.169]
+ ref CDS bp total 5110698  in uncovered (beyond every tile's max_end): 804175 0.157
+ merged recall covered: 0.87  uncovered: 0.002  overall: 0.733  prec: 0.917
