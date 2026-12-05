@@ -20,6 +20,7 @@ if str(HERE) not in sys.path:
 import step4_core as S4  # noqa: E402
 import step4_pipeline as P4  # noqa: E402
 import step4_proteome_eval as P4P  # noqa: E402
+import extract_c0_eval_ev as EXEV  # noqa: E402
 
 PATHS = S4.auto_detect_paths()
 V2S_DIR = PATHS["v2s"]
@@ -227,6 +228,7 @@ def test_evidence_lookup_dense_and_csr(tmp_path):
     np.savez_compressed(
         c_p,
         rns=np.array([42], dtype=np.int64),
+        tile_keys=np.array(["Chr4:0-12"]),
         tr_ptr=np.array([0, 1], dtype=np.int64),
         tr_idx=np.array([4], dtype=np.int64),
         tr_val=tr[3:4],
@@ -237,8 +239,11 @@ def test_evidence_lookup_dense_and_csr(tmp_path):
     )
     lc = S4.EvidenceLookup(c_p)
     assert lc.has_rn(42) and not lc.has_rn(7)
+    assert lc.resolve_tile_rn(999, "Chr4", 0, 12) == 42
+    assert lc.resolve_tile_rn(42, "Chr4", 0, 24) is None
     tr_c, cp_c, _, cm_c = lc.get(42, 12)
     assert float(tr_c[4, 5]) == 2.0 and cm_c[0] and tuple(cp_c[0].tolist()) == (1, 8)
+    lc.close()
 
 
 def test_parse_busco_and_omark_summaries():
@@ -323,6 +328,11 @@ def test_format_markdown_report_with_proteome():
                 "busco": {"status": "ok", "complete_pct": 16.8, "complete_cnt": 391, "single_pct": 16.0, "duplicated_pct": 0.8, "fragmented_pct": 0.2, "missing_pct": 83.0, "n_total": 2326},
                 "omark": {"status": "ok", "n_proteins": 4100, "hog_single_pct": 17.5, "hog_dup_pct": 0.8, "hog_dup_unexpected_pct": 0.2, "hog_missing_pct": 81.7, "consistent_pct": 95.0, "consistent_partial_pct": 2.4, "consistent_frag_pct": 0.7, "inconsistent_pct": 0.4, "contamination_pct": 0.0, "unknown_pct": 4.6},
             },
+            "transgenic_v2_ev": {
+                "proteome": {"n_primary_proteins": 4120},
+                "busco": {"status": "ok", "complete_pct": 17.1, "complete_cnt": 398, "single_pct": 16.3, "duplicated_pct": 0.8, "fragmented_pct": 0.1, "missing_pct": 82.8, "n_total": 2326},
+                "omark": {"status": "ok", "n_proteins": 4120, "hog_single_pct": 17.8, "hog_dup_pct": 0.8, "hog_dup_unexpected_pct": 0.2, "hog_missing_pct": 81.4, "consistent_pct": 95.5, "consistent_partial_pct": 2.1, "consistent_frag_pct": 0.5, "inconsistent_pct": 0.3, "contamination_pct": 0.0, "unknown_pct": 4.2},
+            },
             "helixer": {
                 "proteome": {"n_primary_proteins": 4186},
                 "busco": {"status": "ok", "complete_pct": 16.5, "complete_cnt": 383, "single_pct": 15.8, "duplicated_pct": 0.7, "fragmented_pct": 0.5, "missing_pct": 83.0, "n_total": 2326},
@@ -331,6 +341,7 @@ def test_format_markdown_report_with_proteome():
         },
     }
     comp["deltas_tg_vs_helixer"] = P4P._compute_arm_deltas(comp["arms"], "transgenic_v2", "helixer")
+    comp["deltas_tg_ev_vs_helixer"] = P4P._compute_arm_deltas(comp["arms"], "transgenic_v2_ev", "helixer")
     md = P4.format_markdown_report({
         "ckpt": "ckpt.pt",
         "ckpt_update": 960,
@@ -340,12 +351,43 @@ def test_format_markdown_report_with_proteome():
             "chrom_lengths": {"Chr4": 18585056},
             "n_tiles": 606,
             "reconciled_genes": 4100,
+            "reconciled_genes_ev": 4120,
             "scores": {},
             "proteome_benchmark": comp,
         },
     })
     assert "### BUSCO Completeness" in md and "### OMArk Quality & Conserved HOGs" in md
-    assert "Delta (`transgenic_v2 - helixer`)" in md and "`transgenic_v2`" in md and "`helixer`" in md
+    assert "Delta (`transgenic_v2 - helixer`)" in md and "Delta (`transgenic_v2_ev - helixer`)" in md
+    assert "`transgenic_v2`" in md and "`transgenic_v2_ev`" in md and "`helixer`" in md
+
+
+def test_extract_c0_window_and_csr_roundtrip(tmp_path):
+    sys.path.insert(0, str(PATHS["repo"] / "src"))
+    from transgenic.evidence import b6_track_spec as TS
+
+    b = EXEV.WindowBucket()
+    b.blocks.append(("est", "+", "m1", 102, 108))
+    b.junctions.append(("ont", "+", "m2", 104, 110))
+    b.proteins.append(("3708_0", 102, 106))
+    b.phases.append(("m1", "+", 1, 102, 108))
+    b.chains.append(("ont", "+", "m2", "104-109", "1"))
+    tr, cp, cf, cm = EXEV.build_window_arrays(
+        b, "Athaliana", 100, 112, "row_0", [(104, 106)], {"est", "ont"}, TS
+    )
+    assert tr.shape == (12, 31) and tr.dtype == np.float16
+    assert float(tr[0, 7]) == 1.0 and float(tr[0, 15]) == 1.0 and float(tr[0, 23]) == 0.0  # est/ont masks=1, pb=0
+    assert float(tr[2, 0]) > 0.0 and float(tr[2, 24]) > 0.0  # est cov+ & protein
+    assert float(tr[4, 25 + 1]) == 0.0 and float(tr[2, 25 + 1]) > 0.0  # zero_list zeroes [104,106) -> local idx 4..5
+    assert not cm[0] and cm[1] and tuple(cp[1].tolist()) == (4, 9)
+
+    npz_p = tmp_path / "wg_ev.npz"
+    EXEV.save_csr_npz([(0, "Chr4:100-112", tr, cp, cf, cm)], npz_p)
+    lk = S4.EvidenceLookup(npz_p)
+    assert lk.resolve_tile_rn(999, "Chr4", 100, 112) == 0
+    assert lk.resolve_tile_rn(0, "Chr4", 100, 120) is None
+    tr2, cp2, cf2, cm2 = lk.get(0, 12)
+    assert np.array_equal(tr, tr2) and np.array_equal(cp, cp2) and np.array_equal(cf, cf2) and np.array_equal(cm, cm2)
+    lk.close()
 
 
 if __name__ == "__main__":
@@ -359,4 +401,5 @@ if __name__ == "__main__":
         test_parse_busco_and_omark_summaries()
         test_extract_primary_proteins_from_fasta(Path(td))
         test_format_markdown_report_with_proteome()
+        test_extract_c0_window_and_csr_roundtrip(Path(td))
     print("ALL_STEP4_UNIT_TESTS_PASSED")

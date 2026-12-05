@@ -131,6 +131,62 @@ def encode_window_features(model, collated, is_denovo: bool, device: torch.devic
         return model.encode_features(ii, ev, chain_idx=cidx, chain_feat=cft, chain_mask=cmsk)
 
 
+def _infer_window_gsf(
+    model,
+    seq_dna: str,
+    rn: int,
+    ev_npz: Optional[Any],
+    decode_cfg: S4.DecodeConfig,
+    runtime_ctx: Dict[str, Any],
+    max_length: int,
+    is_denovo: bool,
+    model_len: Optional[int] = None,
+) -> Dict[str, Any]:
+    """Run single-window/tile encoding, constrained beam decoding, and v2s boundary refinement."""
+    b6_ds, rt_mod, enc_tok, gff_tok, proc_cls = (
+        runtime_ctx["b6_dataset"],
+        runtime_ctx["rt"],
+        runtime_ctx["enc_tok"],
+        runtime_ctx["gff_tok"],
+        runtime_ctx["proc_cls"],
+    )
+    vocab = gff_tok.get_vocab()
+    eos_id, empty_id = vocab["</s>"], vocab["<empty>"]
+    col, seq_p = build_window_batch(
+        seq_dna, rn, ev_npz, b6_ds, rt_mod, enc_tok, is_denovo=is_denovo, model_len=model_len
+    )
+    feats = encode_window_features(model, col, is_denovo, runtime_ctx["device"])
+    L_eff = len(seq_p)
+    proc = proc_cls(gff_tok, [L_eff], num_beams=decode_cfg.num_beams, v2=True, v3=True)
+    ids = S4.beam_decode_from_feats(
+        model, feats, proc,
+        num_beams=decode_cfg.num_beams,
+        max_length=max_length,
+        eos_token_id=eos_id,
+        empty_token_id=empty_id,
+        use_cache=True,
+        empty_prob_threshold=decode_cfg.empty_prob_threshold,
+        poe_scale=decode_cfg.poe_scale,
+    )
+    del feats
+    return S4.validate_and_refine_ids(
+        ids,
+        gff_tok,
+        runtime_ctx["norm_mod"],
+        runtime_ctx["gc"],
+        runtime_ctx["gg"],
+        runtime_ctx["rb"],
+        runtime_ctx["v2"],
+        runtime_ctx["hooks"],
+        seq_p,
+        L_eff,
+        max_length,
+        runtime_ctx["canonicalize_fn"],
+        v2s_k=decode_cfg.v2s_k,
+        v2s_lam=decode_cfg.v2s_lam,
+    )
+
+
 def score_window_list(rows, pred_gsfs: Dict[int, str], rb, er) -> Dict[str, Any]:
     """Compute exact boundary, interval, CDS bp, transcript-chain, and intron-chain F1 over a list of window rows."""
     pairs = []
@@ -440,18 +496,7 @@ def eval_multitier_dataset(
             modes = ("de_novo", "evidence_on") if ev_npz is not None else ("de_novo",)
             for mode in modes:
                 is_dn = (mode == "de_novo")
-                col, seq_p = build_window_batch(row["sequence"], rn, ev_npz, b6_ds, rt_mod, enc_tok, is_denovo=is_dn)
-                feats = encode_window_features(model, col, is_dn, dev)
-                proc = proc_cls(gff_tok, [L], num_beams=decode_cfg.num_beams, v2=True, v3=True)
-                ids = S4.beam_decode_from_feats(
-                    model, feats, proc, num_beams=decode_cfg.num_beams, max_length=max_length,
-                    eos_token_id=eos_id, empty_token_id=empty_id, use_cache=True,
-                    empty_prob_threshold=decode_cfg.empty_prob_threshold, poe_scale=decode_cfg.poe_scale,
-                )
-                out_r = S4.validate_and_refine_ids(
-                    ids, gff_tok, norm_mod, gc, gg, rb, v2, hooks, seq_p, L, max_length, canonicalize_fn,
-                    v2s_k=decode_cfg.v2s_k, v2s_lam=decode_cfg.v2s_lam,
-                )
+                out_r = _infer_window_gsf(model, row["sequence"], rn, ev_npz, decode_cfg, runtime_ctx, max_length, is_denovo=is_dn)
                 statuses[mode][out_r["status"]] += 1
                 gsf_use = out_r["gsf_v2s"] if out_r["status"] == "non-empty-valid" else ""
                 (preds_dn if is_dn else preds_ev)[rn] = gsf_use
@@ -462,7 +507,6 @@ def eval_multitier_dataset(
                     "reason": out_r["reason"],
                     "gsf_v2s": gsf_use,
                 }
-                del feats
             rf.write(json.dumps(rec) + "\n")
             rf.flush()
             if (idx + 1) % 25 == 0 or idx + 1 == len(rows):
@@ -621,8 +665,9 @@ def eval_whole_genome(
     ete_ncbi_db: Optional[Path] = None,
     proteome_sif: Optional[Path] = None,
     proteome_cpus: int = 4,
+    genome_ev_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    """Run sliding-tile Step25BiPtrModelV2 whole-genome inference -> merged valid GFF3 -> GFFCompare/Helixer/BUSCO+OMArk."""
+    """Run sliding-tile Step25BiPtrModelV2 whole-genome inference (De Novo + optional Evidence-ON) -> GFF3/GFFCompare/BUSCO+OMArk."""
     out_dir.mkdir(parents=True, exist_ok=True)
     seqs = S4.read_fasta(fasta_path, chroms=chroms)
     if not seqs:
@@ -638,33 +683,23 @@ def eval_whole_genome(
 
     chrom_lengths = {c: len(s) for c, s in seqs.items()}
     tiles = S4.plan_tiles(chrom_lengths, tile_len=tile_len, stride=stride)
-    print(f"[Stage3 WholeGenome] chroms={list(chrom_lengths.items())} tiles={len(tiles)} tile_len={tile_len} stride={stride}", flush=True)
-
-    dev = runtime_ctx["device"]
-    b6_ds, rt_mod, enc_tok, gff_tok, proc_cls = (
-        runtime_ctx["b6_dataset"],
-        runtime_ctx["rt"],
-        runtime_ctx["enc_tok"],
-        runtime_ctx["gff_tok"],
-        runtime_ctx["proc_cls"],
+    wg_ev = S4.EvidenceLookup(genome_ev_path) if (genome_ev_path is not None and genome_ev_path.is_file()) else None
+    print(
+        f"[Stage3 WholeGenome] chroms={list(chrom_lengths.items())} tiles={len(tiles)} tile_len={tile_len} "
+        f"stride={stride} genome_ev={str(genome_ev_path) if wg_ev is not None else 'none'}",
+        flush=True,
     )
-    norm_mod, gc, gg, rb, v2, hooks = (
-        runtime_ctx["norm_mod"],
-        runtime_ctx["gc"],
-        runtime_ctx["gg"],
-        runtime_ctx["rb"],
-        runtime_ctx["v2"],
-        runtime_ctx["hooks"],
-    )
-    canonicalize_fn = runtime_ctx["canonicalize_fn"]
-    vocab = gff_tok.get_vocab()
-    eos_id, empty_id = vocab["</s>"], vocab["<empty>"]
 
+    rb = runtime_ctx["rb"]
     tile_stats = collections.Counter()
+    tile_stats_ev = collections.Counter()
     all_cands: List[S4.GeneCandidate] = []
+    all_cands_ev: List[S4.GeneCandidate] = []
     tile_prog_path = out_dir / "tiles_progress.jsonl"
     tile_meta_path = out_dir / "tiles_meta.json"
-    wg_meta = {"decode_config": decode_cfg.__dict__, "chrom_lengths": chrom_lengths, "tile_len": tile_len, "stride": stride}
+    wg_meta: Dict[str, Any] = {"decode_config": decode_cfg.__dict__, "chrom_lengths": chrom_lengths, "tile_len": tile_len, "stride": stride}
+    if wg_ev is not None:
+        wg_meta["has_genome_ev"] = True
     done_tiles = _load_jsonl_resume(tile_meta_path, tile_prog_path, wg_meta, "tile_idx")
 
     if not done_tiles:
@@ -675,40 +710,46 @@ def eval_whole_genome(
         tp_mode = "a"
 
     t0 = time.time()
-    with open(tile_prog_path, tp_mode) as tpf:
-        for idx_t, tinfo in enumerate(tiles):
-            ch = tinfo["chrom"]
-            ws, we, ml = tinfo["start0"], tinfo["end0"], tinfo["model_len"]
-            if idx_t in done_tiles:
-                res = done_tiles[idx_t]
-            else:
-                seq_slice = seqs[ch][ws:we]
-                col, seq_p = build_window_batch(seq_slice, -(idx_t + 1), None, b6_ds, rt_mod, enc_tok, is_denovo=True, model_len=ml)
-                feats = encode_window_features(model, col, True, dev)
-                proc = proc_cls(gff_tok, [ml], num_beams=decode_cfg.num_beams, v2=True, v3=True)
-                ids = S4.beam_decode_from_feats(
-                    model, feats, proc, num_beams=decode_cfg.num_beams, max_length=max_length,
-                    eos_token_id=eos_id, empty_token_id=empty_id, use_cache=True,
-                    empty_prob_threshold=decode_cfg.empty_prob_threshold, poe_scale=decode_cfg.poe_scale,
-                )
-                res = S4.validate_and_refine_ids(
-                    ids, gff_tok, norm_mod, gc, gg, rb, v2, hooks, seq_p, ml, max_length, canonicalize_fn,
-                    v2s_k=decode_cfg.v2s_k, v2s_lam=decode_cfg.v2s_lam,
-                )
-                del feats
-                tpf.write(json.dumps({"tile_idx": idx_t, "status": res["status"], "gsf_v2s": res["gsf_v2s"]}) + "\n")
-                tpf.flush()
-            tile_stats[res["status"]] += 1
-            if res["status"] == "non-empty-valid":
-                cands = S4.extract_tile_gene_candidates(
-                    res["gsf_v2s"], ch, ws, we, chrom_lengths[ch], rb,
-                    is_leftmost=tinfo["is_leftmost"], is_rightmost=tinfo["is_rightmost"], edge_margin=edge_margin,
-                    source_tile=idx_t,
-                )
-                all_cands.extend(cands)
-            if (idx_t + 1) % 20 == 0 or idx_t + 1 == len(tiles):
-                torch.cuda.empty_cache()
-                print(f"  [tile {idx_t+1}/{len(tiles)} {ch}:{ws}-{we} t={time.time()-t0:.0f}s cands={len(all_cands)}]", flush=True)
+    try:
+        with open(tile_prog_path, tp_mode) as tpf:
+            for idx_t, tinfo in enumerate(tiles):
+                ch = tinfo["chrom"]
+                ws, we, ml = tinfo["start0"], tinfo["end0"], tinfo["model_len"]
+                if idx_t in done_tiles:
+                    res = done_tiles[idx_t]
+                else:
+                    seq_slice = seqs[ch][ws:we]
+                    res = _infer_window_gsf(model, seq_slice, -(idx_t + 1), None, decode_cfg, runtime_ctx, max_length, is_denovo=True, model_len=ml)
+                    row_out: Dict[str, Any] = {"tile_idx": idx_t, "status": res["status"], "gsf_v2s": res["gsf_v2s"]}
+                    if wg_ev is not None:
+                        ev_rn = wg_ev.resolve_tile_rn(idx_t, ch, ws, we)
+                        use_rn = ev_rn if ev_rn is not None else -(idx_t + 1)
+                        res_ev = _infer_window_gsf(
+                            model, seq_slice, use_rn, wg_ev, decode_cfg, runtime_ctx, max_length, is_denovo=False, model_len=ml
+                        )
+                        row_out["evidence_on"] = {"status": res_ev["status"], "gsf_v2s": res_ev["gsf_v2s"]}
+                    res = row_out
+                    tpf.write(json.dumps(res) + "\n")
+                    tpf.flush()
+                for mode_rec, st_cnt, c_list in (
+                    ((res, tile_stats, all_cands),)
+                    + (((res["evidence_on"], tile_stats_ev, all_cands_ev),) if (wg_ev is not None and "evidence_on" in res) else ())
+                ):
+                    st_cnt[mode_rec["status"]] += 1
+                    if mode_rec["status"] == "non-empty-valid":
+                        c_list.extend(
+                            S4.extract_tile_gene_candidates(
+                                mode_rec["gsf_v2s"], ch, ws, we, chrom_lengths[ch], rb,
+                                is_leftmost=tinfo["is_leftmost"], is_rightmost=tinfo["is_rightmost"], edge_margin=edge_margin,
+                                source_tile=idx_t,
+                            )
+                        )
+                if (idx_t + 1) % 20 == 0 or idx_t + 1 == len(tiles):
+                    torch.cuda.empty_cache()
+                    print(f"  [tile {idx_t+1}/{len(tiles)} {ch}:{ws}-{we} t={time.time()-t0:.0f}s cands={len(all_cands)} ev_cands={len(all_cands_ev)}]", flush=True)
+    finally:
+        if wg_ev is not None:
+            wg_ev.close()
 
     reconciled = S4.reconcile_whole_genome_candidates(all_cands, prune_edge_fragments=True)
     pred_full = out_dir / "transgenic_v2.full.gff3"
@@ -716,6 +757,7 @@ def eval_whole_genome(
     n_genes = S4.write_candidates_gff3(reconciled, pred_full, source="transgenic_v2", cds_only=False)
     S4.write_candidates_gff3(reconciled, pred_cds, source="transgenic_v2", cds_only=True)
 
+    wg_arms: List[Tuple[str, Path, Path]] = [("transgenic_v2", pred_full, pred_cds)]
     report: Dict[str, Any] = {
         "schema": "step4_whole_genome_v1",
         "decode_config": decode_cfg.__dict__,
@@ -730,6 +772,21 @@ def eval_whole_genome(
         "pred_cds_gff3": str(pred_cds),
         "elapsed_sec": round(time.time() - t0, 1),
     }
+
+    pred_ev_full: Optional[Path] = None
+    n_genes_ev = 0
+    if wg_ev is not None:
+        reconciled_ev = S4.reconcile_whole_genome_candidates(all_cands_ev, prune_edge_fragments=True)
+        pred_ev_full = out_dir / "transgenic_v2_ev.full.gff3"
+        pred_ev_cds = out_dir / "transgenic_v2_ev.cds_only.gff3"
+        n_genes_ev = S4.write_candidates_gff3(reconciled_ev, pred_ev_full, source="transgenic_v2_ev", cds_only=False)
+        S4.write_candidates_gff3(reconciled_ev, pred_ev_cds, source="transgenic_v2_ev", cds_only=True)
+        wg_arms.append(("transgenic_v2_ev", pred_ev_full, pred_ev_cds))
+        report["tile_status_counts_ev"] = dict(tile_stats_ev)
+        report["raw_tile_gene_candidates_ev"] = len(all_cands_ev)
+        report["reconciled_genes_ev"] = n_genes_ev
+        report["pred_ev_full_gff3"] = str(pred_ev_full)
+        report["pred_ev_cds_gff3"] = str(pred_ev_cds)
 
     if run_helixer_sif is not None and helixer_gff3 is None:
         helixer_gff3 = out_dir / "helixer_whole_genome.gff3"
@@ -756,12 +813,14 @@ def eval_whole_genome(
 
         gff_bin = runtime_ctx["gffcompare_bin"]
         report["scores"] = {
-            "transgenic_v2": S4.score_whole_genome_cds(ref_cds_filt, pred_cds, chroms=ev_chroms),
+            arm_name: S4.score_whole_genome_cds(ref_cds_filt, arm_cds, chroms=ev_chroms)
+            for arm_name, _, arm_cds in wg_arms
         }
-        report["gffcompare"] = {
-            "transgenic_v2_cds": S4.run_gffcompare(ref_cds_filt, pred_cds, out_dir / "cmp_wg_tg_cds", gff_bin),
-            "transgenic_v2_full": S4.run_gffcompare(ref_full_filt, pred_full, out_dir / "cmp_wg_tg_full", gff_bin),
-        }
+        report["gffcompare"] = {}
+        for arm_name, arm_full, arm_cds in wg_arms:
+            pfx = "tg" if arm_name == "transgenic_v2" else "tg_ev"
+            report["gffcompare"][f"{arm_name}_cds"] = S4.run_gffcompare(ref_cds_filt, arm_cds, out_dir / f"cmp_wg_{pfx}_cds", gff_bin)
+            report["gffcompare"][f"{arm_name}_full"] = S4.run_gffcompare(ref_full_filt, arm_full, out_dir / f"cmp_wg_{pfx}_full", gff_bin)
         if helixer_gff3 is not None and helixer_gff3.is_file():
             h_cds_filt = S4.filter_and_normalize_ref_gff3(helixer_gff3, out_dir / "helixer_subset.cds_only.gff3", chroms=ev_chroms, cds_only=True)
             if max_bp is not None and max_bp > 0:
@@ -787,13 +846,16 @@ def eval_whole_genome(
         omark_p = Path(run_omark_db)
 
     if busco_lin or omark_p is not None:
+        prot_arms: Dict[str, Optional[Path]] = {
+            "ref": ref_full_filt,
+            "transgenic_v2": pred_full if n_genes > 0 else None,
+        }
+        if pred_ev_full is not None:
+            prot_arms["transgenic_v2_ev"] = pred_ev_full if n_genes_ev > 0 else None
+        prot_arms["helixer"] = h_full_filt
         comp = P4P.evaluate_proteomes_comparison(
             eval_fa,
-            {
-                "ref": ref_full_filt,
-                "transgenic_v2": pred_full if n_genes > 0 else None,
-                "helixer": h_full_filt,
-            },
+            prot_arms,
             out_dir / "proteome_benchmark",
             busco_lineage=busco_lin,
             busco_download_path=busco_download_path or det_prot["busco_dl"],
@@ -848,7 +910,8 @@ def format_markdown_report(report: Dict[str, Any]) -> str:
     if "stage3_whole_genome" in report and report["stage3_whole_genome"]:
         wg = report["stage3_whole_genome"]
         lines.append("## Stage 3 — Whole-Genome Sliding-Tile Evaluation")
-        lines.append(f"- Chromosomes: `{wg['chrom_lengths']}`, tiles: `{wg['n_tiles']}`, reconciled genes: `{wg['reconciled_genes']}`")
+        ev_g_s = f", reconciled genes (EV): `{wg['reconciled_genes_ev']}`" if "reconciled_genes_ev" in wg else ""
+        lines.append(f"- Chromosomes: `{wg['chrom_lengths']}`, tiles: `{wg['n_tiles']}`, reconciled genes: `{wg['reconciled_genes']}`{ev_g_s}")
         for arm, m in wg.get("scores", {}).items():
             lines.append(
                 f"- `{arm}`: bp=`{m.get('cds_bp_f1')}` bf1=`{m.get('boundary_f1')}` "
@@ -906,6 +969,7 @@ def main():
     ap.add_argument("--genome-ref-gff3", default=None)
     ap.add_argument("--genome-chroms", default=None, help="Comma-separated chromosome IDs")
     ap.add_argument("--genome-max-bp", type=int, default=None)
+    ap.add_argument("--genome-ev", default=None, help="Optional CSR/per-tile NPZ evidence store for whole-genome tiles")
     ap.add_argument("--tile-len", type=int, default=61440)
     ap.add_argument("--stride", type=int, default=30720)
     ap.add_argument("--edge-margin", type=int, default=1000)
@@ -1094,6 +1158,7 @@ def main():
             ete_ncbi_db=Path(args.ete_ncbi_db) if args.ete_ncbi_db else None,
             proteome_sif=Path(args.proteome_sif) if args.proteome_sif else None,
             proteome_cpus=args.proteome_cpus,
+            genome_ev_path=Path(args.genome_ev) if (args.genome_ev and args.genome_ev.lower() != "none") else None,
         )
 
     (out_dir / "UNIFIED_EVAL_REPORT.json").write_text(json.dumps(master, indent=1) + "\n")

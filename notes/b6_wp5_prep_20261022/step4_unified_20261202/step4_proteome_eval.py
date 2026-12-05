@@ -567,7 +567,12 @@ def format_proteome_markdown(comp: Dict[str, Any]) -> str:
                 lines.append(f"| `{lbl}` | - | {o.get('status', '-')} | - | - | - | - |")
         lines.append("")
 
-    for key, title in (("deltas_tg_vs_helixer", "Delta (`transgenic_v2 - helixer`)"), ("deltas_tg_vs_ref", "Delta (`transgenic_v2 - ref`)")):
+    for key, title in (
+        ("deltas_tg_vs_helixer", "Delta (`transgenic_v2 - helixer`)"),
+        ("deltas_tg_vs_ref", "Delta (`transgenic_v2 - ref`)"),
+        ("deltas_tg_ev_vs_helixer", "Delta (`transgenic_v2_ev - helixer`)"),
+        ("deltas_tg_ev_vs_ref", "Delta (`transgenic_v2_ev - ref`)"),
+    ):
         d = comp.get(key) or {}
         if d:
             lines.append(f"- **{title}:** `{json.dumps(d)}`")
@@ -632,6 +637,8 @@ def evaluate_proteomes_comparison(
         "arms": arms_out,
         "deltas_tg_vs_helixer": _compute_arm_deltas(arms_out, "transgenic_v2", "helixer"),
         "deltas_tg_vs_ref": _compute_arm_deltas(arms_out, "transgenic_v2", "ref"),
+        "deltas_tg_ev_vs_helixer": _compute_arm_deltas(arms_out, "transgenic_v2_ev", "helixer"),
+        "deltas_tg_ev_vs_ref": _compute_arm_deltas(arms_out, "transgenic_v2_ev", "ref"),
     }
     md = format_proteome_markdown(comp)
     (out_dir / "proteome_comparison.json").write_text(json.dumps(comp, indent=1) + "\n")

@@ -78,6 +78,7 @@ GENOME_FA="${GENOME_FA:-$WORK_ROOT/genomes/Athaliana_167_TAIR10.fa}"
 GENOME_GFF="${GENOME_GFF:-$WORK_ROOT/genomes/Athaliana_167_TAIR10.gene.clean.gff3}"
 if [ -f "$GENOME_FA" ]; then
   ARGS+=(--eval-genome-fasta "$GENOME_FA")
+  if [ -n "${GENOME_EV:-}" ] && [ -f "${GENOME_EV}" ]; then ARGS+=(--genome-ev "$GENOME_EV"); fi
   if [ -f "$GENOME_GFF" ]; then ARGS+=(--genome-ref-gff3 "$GENOME_GFF"); fi
   if [ -n "${GENOME_CHROMS:-}" ]; then ARGS+=(--genome-chroms "$GENOME_CHROMS"); fi
   if [ -n "${GENOME_MAX_BP:-}" ]; then ARGS+=(--genome-max-bp "$GENOME_MAX_BP"); fi

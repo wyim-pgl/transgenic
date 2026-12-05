@@ -63,16 +63,28 @@ class EvidenceLookup:
             self.ch_idx = z["ch_idx"]
             self.ch_pos = z["ch_pos"]
             self.ch_feat = z["ch_feat"]
+            self.tile_key_to_rn = (
+                {str(k): int(r) for k, r in zip(z["tile_keys"], self.rns)}
+                if "tile_keys" in z.files
+                else {}
+            )
             z.close()
             self._z = None
         else:
             self._z = z
             self.rn_to_idx = {}
+            self.tile_key_to_rn = {}
 
     def has_rn(self, rn: int) -> bool:
         if self.is_csr:
             return int(rn) in self.rn_to_idx
         return self._z is not None and f"{rn}_tracks" in self._z
+
+    def resolve_tile_rn(self, tile_idx: int, chrom: str, start0: int, end0: int) -> Optional[int]:
+        """Resolve an integer lookup key for a sliding genomic tile, preferring exact coordinate keys when stored."""
+        if self.tile_key_to_rn:
+            return self.tile_key_to_rn.get(f"{chrom}:{start0}-{end0}")
+        return tile_idx if self.has_rn(tile_idx) else None
 
     def get(self, rn: int, seq_len: int):
         if self.is_csr:
