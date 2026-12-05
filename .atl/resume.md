@@ -1,5 +1,11 @@
 # Resume — 현재 B6/C2 모델 완성 우선 / B6 본학습 대기 / Delta CPU 사용 가능
 
+2026-12-05 Chr4 Epoch 2 재검증. EV 누락 1,260개 중 모든 valid 타일의 마지막 예측 좌표 밖 645개, 한 타일 안에 전부 들어간 경우 518개, 일부 겹침 94개, 병합 손실 3개. EV 공백에 DN 560개를 추가해 456개를 회수했다(2,868 → 3,324/4,128). CDS base Sn 72.5 → 82.8%, Sp 90.0 → 88.6%. [탐색적 평가, 누락 목록 및 재현 코드](https://github.com/wyim-pgl/transgenic/blob/08dd44f4e061cbc0600b62dab46374e68ea751b0/mydocs/working/chr4_ep2_recall.md)
+- **추가 CPU 감사 & 비오염 평가 분할 완료 (`12-05` 오후, `0` DeltaAI GPU-h):**
+  - `Chr4` 병합기 재검증: 동일 가닥 CDS 겹침 기준 미적중 `1,267`개 중 **`726`개(`57.3%`)가 `ONLY_after_tile_max_end`**(`EV 219/575=38.1%` 타일이 `30,720 bp` 미만 종료; `726`개 시작 위치 `20k` 352 / `50k` 351 쌍봉), **`534`개** 타일 내 미탐, **`7`개** `dead_end/empty`; `reconcile`(`prune=False`, `center_exact`, `sym0.65`) 변경은 `EV cds_bp_f1 0.8031 → 0.8032~0.8039`에 그침. `wg_recall_fix_20261205`가 `beam_decode_from_feats` `sc/len(hyp)` 조기 `</s>`(`p_eos=0.0003`) 수정안(`eos>=0.5` + fallback + adaptive)을 `pgl-gpu` `Chr1`에서 실행 중(`A 50` / `B2 43` / `D2 41`타일).
+  - `test102 129k Q4` & `cohort180 'u'` 감사: `valid_clean_240 129k Q4`는 `EV 0.849 > DN 0.386`이며, `test102 129k Q4`(`EV 0.500` CI `[0.22,0.82]`) FP의 약 `95%`가 `4`창(`rn=72760` Helixer 일치·C0 `100%`, `80351`, `82816`, `102891`)에 집중; `cohort180 'u'` `59`건 중 `31`건(`52.5%`)은 C0 트랙 근거 `>10%`, `28`건(`47.5%`)은 `<10%`.
+  - **신규 `dev`/`RC`/`holdout` 추출·검증 완료 (`pronghorn 6337813` COMPLETED `25:22`):** [CLEAN_DEV_HOLDOUT_PREREG_20261205.md](../notes/b6_wp5_prep_20261022/CLEAN_DEV_HOLDOUT_PREREG_20261205.md)에 `0`-겹침 검증 및 SHA-256 사전 등록 완료(`dev_multitier_t1clean_ev` `102`, `dev_multitier_t1clean_rc_ev` `102`, `holdout_multitier_t1clean_fresh_ev` `102`, 각 tier `34`창). `pgl-gpu` `wg_recall_fix` 완료 직후 RC 진단 및 `seg_logits` 게이트 실행 예정.
+
 **2026-11-26 코드 리뷰 수정:** boundary refinement 개발 평가기의 겹친 CDS 분모 계산 수정, v2s 의존 파일 3개 복원 (`fb71c26`으로 2026-12-02 커밋 완료; 당시 실제 데이터 재평가는 미실행이며 v2s 3파일은 `pgl-gpu frozen_v2`와 동일 해시). 아래 학습 상태는 아래 📌 2026-12-05 최신 블록 참조. 상세: [PROGRESS.md](../notes/b6_wp5_prep_20261022/PROGRESS.md) 11-26 코드 리뷰 수정 항목.
 
 📌 **2026-12-05 12:21 PST 최신 (이 블록이 현재 상태):**

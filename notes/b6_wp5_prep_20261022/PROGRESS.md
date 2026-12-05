@@ -1051,3 +1051,14 @@ User instruction (10-22): start WP5 preparation items 1 (input/scoring inventory
   - `chain_elements` 일관성 확인: `TS.N_TOK = 512` (`b6_track_spec.py`) = `CHAIN_ELEMENTS = 512` (`modeling_b6.py`) = `b6_400m_win_v3.json` `"chain_elements": 512` = `EvidenceLookup` `(512, 2)`(`test102 ch_idx_max=406`, `chr4 ch_idx_max=271`, 누락/불일치 없음).
   - **런타임 코드 동기화:** `40c96b8`의 `src/`·`configs/`(`modeling_b6.py`, `b6_track_spec.py`, `b6_400m_win_v3.json` 등 `40`개 변경 파일)를 `main`에 반영 완료(`pgl-gpu:/home/wyim/wp5/src_40c96b8/{src,configs}` `95/95` 해시 일치 검증).
   - 후속 개선 순서 확정(재사용 편향·다중변수 혼합 배제): ① `Chr4` + `DeltaAI 3727029`(`Ep3-4`) 완료 대기 → ② `129k` 포함 dev + 비접촉 신규 holdout 분리·사전 등록(`test102` 재측정 금지) → ③ `Track A-2`(`seg_logits` 유전자 신뢰도 게이트 & `cohort180 u` 성격 점검) → ④ 역상보/`30k·61k` 좌측 진단 + `129k` 창별 분포·bootstrap → ⑤ Track B 단일 변수 게이트(`evidence_proj` 해동/raw-EV → `129k` 비율 상향 → 로커스 2단 디코더 → 인과 입증 시만 양방향 Hyena).
+
+2026-12-05 Chr4 Epoch 2 재검증. EV 누락 1,260개 중 모든 valid 타일의 마지막 예측 좌표 밖 645개, 한 타일 안에 전부 들어간 경우 518개, 일부 겹침 94개, 병합 손실 3개. EV 공백에 DN 560개를 추가해 456개를 회수했다(2,868 → 3,324/4,128). CDS base Sn 72.5 → 82.8%, Sp 90.0 → 88.6%. [탐색적 평가, 누락 목록 및 재현 코드](https://github.com/wyim-pgl/transgenic/blob/08dd44f4e061cbc0600b62dab46374e68ea751b0/mydocs/working/chr4_ep2_recall.md)
+
+다음은 3727029 완료 확인 및 독립 holdout 평가.
+
+## 2026-12-05 오후 — Chr4 조기종료/병합·129k·cohort180 감사 및 비오염 dev/RC/holdout 사전 등록
+- **병합기 vs 조기 종료 분해 (`Chr4`):** 동일 가닥 CDS 겹침 기준 미적중 `1,267`개 중 **`726`개(`57.3%`)**가 모든 커버 타일 `max_end` 이후(`219/575=38.1%` valid 타일 `<30,720 bp`; 타일 내 시작 `20k`대 352 / `50k`대 351 쌍봉), `534`개 타일 내 미탐, `7`개 전 커버 타일 `dead_end/empty`. `reconcile_whole_genome_candidates`(`prune=False`, `center_exact`, `sym0.65`) 변경만으로는 `EV cds_bp_f1 0.8031 → 0.8032~0.8039`에 그침을 확인.
+- **토큰 원인 및 수정 실험 (`wg_recall_fix_20261205`):** [`wg_recall_fix_20261205/REPORT.md`](wg_recall_fix_20261205/REPORT.md)에서 `beam_decode_from_feats`의 `sc / len(hyp)`가 `p_eos=0.0003`(Chr4 Tile 0, `1,117`토큰 vs `1,439`토큰)에서도 조기 종료를 선택함을 확인, `pgl-gpu` `Chr1` 2.4 Mb에서 `A_fixed`/`B2_fixed_eos05_fb`(`eos>=0.5`+fallback)/`D2_adapt_eos05_fb` 비교 중(`A 50`/`B2 43`/`D2 41`타일 진행).
+- **`test102 129k` & `cohort180 'u'` 감사:** `valid_clean_240` `129k` `Q4[96k..129k]`에서는 `EV 0.849 > DN 0.386`이며, `test102 129k Q4`(`EV 0.500`, boot CI `[0.22,0.82]`) FP `14,681 bp`의 ~95%(`13,904 bp`)가 `4`창(`rn=72760` Helixer 동일 예측·C0 `100%`, `80351`, `82816`, `102891`)에서 발생. `cohort180` `'u'` `59`건 중 `31`건(`52.5%`)은 `10%` 이상 C0 트랙 근거 존재(`56/59` 내부), `28`건(`47.5%`)은 `<10%`.
+- **신규 `dev`/`RC`/`holdout` C0 추출·검증 완료 (`pronghorn 6337813` COMPLETED `25:22`, `0` DeltaAI GPU-h):**
+  - `b5_full_b6_v1.db` 미사용 `T1`-clean `test` 풀에서 `test102`/`valid240`/`cohort180`/`dev48`/`COHORT_E12`와 `0`-bp 겹침인 `dev_multitier_t1clean_ev`(`102`), `dev_multitier_t1clean_rc_ev`(`102`, 102/102 RC involution 검증), `holdout_multitier_t1clean_fresh_ev`(`102`) 생성·이관·SHA-256 사전 등록 완료 ([CLEAN_DEV_HOLDOUT_PREREG_20261205.md](CLEAN_DEV_HOLDOUT_PREREG_20261205.md)).
