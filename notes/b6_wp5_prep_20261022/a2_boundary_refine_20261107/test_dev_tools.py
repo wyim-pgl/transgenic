@@ -56,8 +56,15 @@ def test_v2s_dev_dependencies_match_manifest_and_run_fallback():
     spec.loader.exec_module(dev)
     manifest = {name: digest for digest, name in
                 (line.split() for line in (directory / "SHA256SUMS").read_text().splitlines())}
+    optional_discarded = {"byproduct_A_pwm_params_all.NOT_USED_amendment1.json"}
+    missing = {name for name in manifest if not (directory / name).is_file()}
+    assert missing <= optional_discarded, f"Missing required v2s manifest files: {sorted(missing - optional_discarded)}"
+    for name, digest in manifest.items():
+        if name in optional_discarded and not (directory / name).is_file():
+            continue
+        assert hashlib.sha256((directory / name).read_bytes()).hexdigest() == digest, name
     for name, digest in dev.EXPECTED_CODE.items():
-        assert hashlib.sha256((directory / name).read_bytes()).hexdigest() == digest == manifest[name]
+        assert manifest[name] == digest
     # No start motif: the selected PWM fallback must load the restored r5 module too.
     hooks = dev.sp.load_hooks(directory / "v2s_rule.json")
     gsf = "0|CDS1|9|+|A>CDS1"

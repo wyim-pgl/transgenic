@@ -1,20 +1,21 @@
 # Resume — 현재 B6/C2 모델 완성 우선 / B6 본학습 대기 / Delta CPU 사용 가능
 
-**2026-11-26 코드 리뷰 수정:** boundary refinement 개발 평가기의 겹친 CDS 분모 계산 수정, v2s 의존 파일 3개 복원. 338 tests PASS / 독립 리뷰 APPROVE / 동결 해시 유지. 로컬 수정, 미커밋·미배포이며 실제 데이터 재평가는 하지 않았다. 아래 학습 상태는 이번 작업에서 재확인하지 않음. 상세: [PROGRESS.md](../notes/b6_wp5_prep_20261022/PROGRESS.md) 마지막 코드 리뷰 수정 항목.
+**2026-11-26 코드 리뷰 수정:** boundary refinement 개발 평가기의 겹친 CDS 분모 계산 수정, v2s 의존 파일 3개 복원 (`fb71c26`으로 2026-12-02 커밋 완료; 당시 실제 데이터 재평가는 미실행이며 v2s 3파일은 `pgl-gpu frozen_v2`와 동일 해시). 아래 학습 상태는 아래 📌 2026-12-05 최신 블록 참조. 상세: [PROGRESS.md](../notes/b6_wp5_prep_20261022/PROGRESS.md) 11-26 코드 리뷰 수정 항목.
 
 📌 **2026-12-05 01:55 PST 최신 (이 블록이 현재 상태):**
 - **`DeltaAI` Step 3 Epoch 1–2 (`3714718`) COMPLETED → Epoch 3–4 연장 (`3727029`) 제출 (`PENDING Priority`):**
   - `3714718` (`1-02:05:30` = `104.37 GPU-h`, 잔여 **`425 GPU-h`**): `STEP3_TRAINING_DONE upd=3976 best_score=1.2401`. `best_valid.pt` (`943M`, sha256 `dad2f549…`) `pgl-gpu` 이관.
   - **Epoch 3–4 연장 (`3727029`, `step3-ep34-v2`):** `runs/step3_biptr_v2_ep34_20261204/` (`--epochs 4 --grad-accum 24 --p-denovo 0.60 --resume auto`, `--time=1-12:00:00`, 예상 `~104.4 GPU-h`, 잔여 `~320 GPU-h`, `step3_dtai_20261202/` 무수정) — 현재 `PENDING (Priority)`.
   - 확인: `ssh pronghorn 'ssh -o BatchMode=yes dtai "squeue -j 3727029; sacct -j 3727029 -X -n -o JobID,State,Start,End,Elapsed; tail -n 20 /work/nvme/bilv/wcyim/transgenic/runs/step3_biptr_v2_ep34_20261204/links/3727029/train.log 2>/dev/null"'`.
-- **`pgl-gpu` Step 3 Epoch 2 (`best_valid.pt`) Stage 1·2 완료 (코호트 3종 EV Helixer 압도) & `Chr4` Stage 3 진행 중 (`PID 3381089`, `06:18:12`):**
+- **`pgl-gpu` Step 3 Epoch 2 (`best_valid.pt`) Stage 1·2 완료 (`valid_clean_240`·`test_t1_clean_multitier_ev` 전 지표 Helixer 상회, `cohort180` 추격) & `Chr4` Stage 3 진행 중 (`PID 3381089`, `06:18:12`):**
   - **Stage 1 (`tuning_sweep.json`, `5/5` 완료):** **`b2_tau0.85_poe1_lam0.05` 선정 (`best_objective=0.52837`)**; 나머지 `b2_poe1.25`=`0.50081`, `b2_poe1.45`=`0.51482`, `b4_poe1.25`=`0.50734`, `b4_poe1.45`=`0.50935`.
   - **Stage 2 완료 3대 벤치마크 (`b2_tau0.85_poe1_lam0.05`):**
-    - `cohort180` (`180/180`, `3292s`): DN `0.6828/0.5796/0.5010/0.2110/0.2235`, EV **`0.7025/0.6053/0.5383/0.2394/0.2521`** (`with_chains 0.8276/0.7804/0.7210/0.2118/0.3117`; `gffcompare` Base `70.28`/Exon `55.13`/Intron `59.52`) vs Helixer `0.5284/0.4930/0.4711/0.3177/0.3254` (`52.80/47.38/49.23`).
+    - `cohort180` (`180/180`, `3292s`): DN `0.6828/0.5796/0.5010/0.2110/0.2235`, EV **`0.7025/0.6053/0.5383/0.2394/0.2521`** (`with_chains 0.8276/0.7804/0.7210/0.2118/0.3117`; `gffcompare` Base `70.28`/Exon `55.13`/Intron `59.52`) vs Helixer `0.5284/0.4930/0.4711/0.3177/0.3254` (`52.80/47.38/49.23` — `bp/boundary/interval`은 EV 우위, `tx_exact/ic_exact` 및 `gffcompare IC/Tx/Locus`는 Helixer 우위).
     - `valid_clean_240` (`240/240`, `4260s`): DN `0.6096/0.5625/0.4868/0.1398/0.1749`, EV **`0.6850/0.6248/0.5576/0.2214/0.2581`** (`gffcompare 68.48/56.75/63.50/25.13/19.09/23.28`) vs Helixer `0.4324/0.3453/0.3298/0.1403/0.1698` (`43.26/33.24/36.25/16.99/13.25/15.11`, 전 지표 Helixer 상회).
-    - `test_t1_clean_multitier_ev` (`102/102`, `2731s`, C0 EV): DN **`0.7228/0.5429/0.4573/0.2323/0.2298`** (`gffcompare 72.30/47.03/50.48/22.71/17.23/19.40`), EV **`0.7058/0.5810/0.5340/0.3354/0.3013`** (**`gffcompare 70.59/53.90/57.20/29.49/22.30/26.60`**) vs Helixer `0.6196/0.4609/0.4236/0.2655/0.2326` (`61.95/42.82/43.78/23.27/17.67/19.33`, **전 5지표 + `gffcompare` 전 6계층 Helixer 우위**).
-  - **Stage 3 (`A. thaliana Chr4` `604`타일 `--genome-ev ath_chr4_ev.npz` + `BUSCO eudicots_odb10` + `OMArk 3702`):** `PID 3381089` 진행 중 (`tile 180/604`).
-  - **C0 Evidence-ON 번들 (`pronghorn` `6337144` COMPLETED `24:12`):** `ath_chr4_ev.npz` (`70M`, `604/604`), `test_t1_clean_multitier_ev.npz` (`13M`, `102/102`, `ev_active=99` `[60,39,3]`) SHA-256 일치 이관·검증 완료.
+    - `test_t1_clean_multitier_ev` (`102/102`, `2731s`, C0 EV): DN **`0.7228/0.5429/0.4573/0.2323/0.2298`** (`gffcompare 72.30/47.03/50.48/22.71/17.23/19.40`), EV **`0.7058/0.5810/0.5340/0.3354/0.3013`** (**`gffcompare 70.59/53.90/57.20/29.49/22.30/26.60`**) vs Helixer `0.6196/0.4609/0.4236/0.2655/0.2326` (`61.95/42.82/43.78/23.27/17.67/19.33`, 전체 102창·`30k`·`61k` EV Helixer 우위; 단 `129k` tier 단독은 DN `0.6856/0.5437/0.4540/0.2095/0.1707`, EV `0.5748/0.5023/0.4717/0.2936/0.2651`로 Helixer `129k` `0.8314/0.7273/0.6730/0.4138/0.3596` 열위).
+  - **Stage 3 (`A. thaliana Chr4` `604`타일 `--genome-ev ath_chr4_ev.npz` + `BUSCO eudicots_odb10` + `OMArk 3702`):** `PID 3381089` 진행 중 (`tile 220/604`, `10651s`).
+  - **C0 Evidence-ON 번들 (`pronghorn` `6337144` COMPLETED `24:12`):** `ath_chr4_ev.npz` (`70M`, `604/604`), `test_t1_clean_multitier_ev.npz` (`13M`, `102/102`, `ev_active=99` `[60,39,3]`) SHA-256 일치 이관·검증 완료 (`chain_elements=512` = `TS.N_TOK=512` 일치, `ch_idx_max` `test102=406`, `chr4=271`).
+  - **결정 반영 (`12-05` 코드 리뷰):** `v2s/refine_boundaries.py:197` 동결 유지(`ISSUE.md:37`), [`test_dev_tools.py`](file:///mnt/f/scratch/develop/Transgenic/transgenic_local/notes/b6_wp5_prep_20261022/a2_boundary_refine_20261107/test_dev_tools.py)에서 `v2s/SHA256SUMS` 실존 `15/16`개 전부 해시 검증(`byproduct_*` 폐기물 제외). 후속 실험은 `Chr4`/`Ep3-4` 대기 → `129k` 포함 dev·신규 holdout 고정 → `seg_logits` 게이트·역상보 진단·단일 변경 게이트 순서 준수.
   - 확인: `ssh pronghorn "ssh gpu 'tail -n 20 /home/pgl/scratch1/wyim/wp5_decode/a2/step4_step3_v2_20261204/phase2_eval.log; ls -lh /home/pgl/scratch1/wyim/wp5_decode/a2/step4_step3_v2_20261204/whole_genome/'"`.
 
 📌 **2026-12-04 오전 기록:**
