@@ -1,5 +1,7 @@
 # TODO — B6 파일럿 연속 실행 / Delta CPU / 전체 Graphify
 
+- [x] 12-05 Chr4 재검증. Chr4 Epoch 2의 EV 누락 1,260개 중 병합 전후에만 빠진 것은 3개다. 같은 가닥 EV 유전자와 겹치지 않는 DN 유전자를 추가해 reference 456개를 회수했다(2,868 → 3,324/4,128). CDS base Sn 72.5 → 82.8%, Sp 90.0 → 88.6%. [재현 및 잔여 804개](../mydocs/working/chr4_ep2_recall.md)
+
 ## 2026-11-26 현재 체크리스트 (이 절이 현재 지시; 아래는 이전 기록. 2026-11-16 에 시작한 절)
 
 - [x] 12-02 Stage I Step 2.5r V2 Hard Gate **8/8 ALL_PASSED** (`0` DeltaAI GPU-h, `pgl-gpu` `Step25BiPtrModelV2`, `step25v2_best_dev.pt` sha256 `516cf6d6…`): `STEP1_COHORT_180`에서 `ptr_p0_acc(0bp) = 0.4694` DN / `0.4841` EV (`with_chains 0.5552`), `bnd_role_f1_cal = 0.4111` / `0.4492`, `step25_denovo_v2s = 0.6288 / 0.4853 / 0.3917`, `step25_evidence_v2s = 0.6730 / 0.5414 / 0.4610` (무보정 `step25_evidence` `gffcompare cds_only` `67.21/50.74/52.81%` > Helixer), `empty_ctrl_fp = 0/12`, `after_mismatch_genes = 0`. ([STEP25_GATE_REPORT_20261202.md](../notes/b6_wp5_prep_20261022/STEP25_GATE_REPORT_20261202.md))
