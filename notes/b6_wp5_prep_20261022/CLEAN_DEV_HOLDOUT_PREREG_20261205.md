@@ -50,3 +50,11 @@ Cross-bundle overlap check (`dev` vs `holdout` vs `{test102, valid240, cohort180
    - Acceptance gate to advance any post-processing candidate (`seg_logits` gate, `EV+DN` non-overlapping complementation, or `B2` `eos>=0.5` fallback) to `holdout_multitier_t1clean_fresh_ev`:
      - Must strictly improve `cds_bp_f1` OR `boundary_f1`/`interval_f1` on `dev_multitier_t1clean_ev` (specifically including `129k` tier) **without** reducing `empty` specificity (`emp_fp <= baseline`) and without degrading `cds_tx_exact` / `ic_exact` beyond `-0.005`.
    - Evaluate frozen rule **once** on `holdout_multitier_t1clean_fresh_ev` alongside `Helixer`.
+
+## 4. Dev Outcomes & Pre-Holdout Frozen Rule Lock (2026-12-06, Recorded BEFORE Holdout Run)
+- **Rule 1 (`FWD` vs `RC` Causality): REFUTED (`Q1 > Q4` in both orientations).**
+  - `129k DN`: `FWD` `Q1=0.719 > Q4=0.423`, `RC` `Q1=0.606 > Q4=0.417`; `129k EV`: `FWD` `Q1=0.782 > Q4=0.673`, `RC` `Q1=0.688 > Q4=0.525`; `30k` same pattern (`FWD` `0.793/0.843 > 0.539/0.649`, `RC` `0.691/0.765 > 0.632/0.720`).
+- **Rule 2 (`dev` Gate Results -> Frozen Holdout Candidates):**
+  - **Rejected:** `ev_plus_dn` (`bp 0.7319 -> 0.7063`, `tx/ic -0.0161`), gated `ev+dn(thr>=0.50)` (`0.8023 < 0.8155`), standalone `B2 eos>=0.5` on `EV` without `seg_logits` (`ic -0.0053 < -0.005`, `129k` no gain).
+  - **Frozen Rule 1 (`Track A-2 seg_logits`, `min_p_cds_same = 0.50`, `eos_min_prob = 0.0`):** `DN` `0.6868 -> 0.7082` (`129k 0.6583 -> 0.7145`), `EV` `0.7319 -> 0.8155` (`129k 0.8067 -> 0.8201`, `emp_fp=4/12 == baseline`, `PREREG=PASS`).
+  - **Frozen Rule 2 (`B2 eos>=0.5` + `Track A-2 min_p_cds_same = 0.50`):** `DN` `0.6868 -> 0.7219` (`129k 0.6583 -> 0.7418`), `EV` `0.7319 -> 0.8195` (`129k 0.8067 -> 0.8146`, `hit 123->128/163`, `emp_fp=4/12`, `PREREG=PASS`). Detail: [FROZEN_HOLDOUT_DECISION_20261206.md](dev_rc_seggate_20261205/FROZEN_HOLDOUT_DECISION_20261206.md).

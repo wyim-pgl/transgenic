@@ -1,0 +1,40 @@
+
+=== Track A-2 seg_logits Gate Sweep on dev_fwd_b2_eos05 (n=102) ===
+  -- Mode: de_novo --
+    thr_cds_same>=0.00 | bp=0.6980(P=0.728,R=0.671) bnd=0.5527 iv=0.4786 tx=0.2000 ic=0.2293 hit=108/163(pred=160) emp_fp=4/12
+    thr_cds_same>=0.05 | bp=0.7071(P=0.750,R=0.669) bnd=0.5667 iv=0.4906 tx=0.2021 ic=0.2315 hit=107/163(pred=156) emp_fp=4/12 | PREREG=PASS
+    thr_cds_same>=0.10 | bp=0.7089(P=0.754,R=0.669) bnd=0.5685 iv=0.4921 tx=0.2042 ic=0.2323 hit=107/163(pred=152) emp_fp=4/12 | PREREG=PASS
+    thr_cds_same>=0.15 | bp=0.7097(P=0.756,R=0.669) bnd=0.5688 iv=0.4924 tx=0.2047 ic=0.2323 hit=107/163(pred=151) emp_fp=4/12 | PREREG=PASS
+    thr_cds_same>=0.20 | bp=0.7111(P=0.759,R=0.669) bnd=0.5692 iv=0.4927 tx=0.2053 ic=0.2323 hit=107/163(pred=150) emp_fp=4/12 | PREREG=PASS
+    thr_cds_same>=0.30 | bp=0.7146(P=0.767,R=0.669) bnd=0.5739 iv=0.4966 tx=0.2074 ic=0.2353 hit=107/163(pred=146) emp_fp=4/12 | PREREG=PASS
+    thr_cds_same>=0.40 | bp=0.7150(P=0.768,R=0.669) bnd=0.5746 iv=0.4972 tx=0.2080 ic=0.2361 hit=107/163(pred=145) emp_fp=4/12 | PREREG=PASS
+  -- Mode: evidence_on --
+    thr_cds_same>=0.00 | bp=0.7373(P=0.666,R=0.826) bnd=0.7125 iv=0.6494 tx=0.3002 ic=0.2882 hit=130/163(pred=180) emp_fp=4/12
+    thr_cds_same>=0.05 | bp=0.8126(P=0.801,R=0.824) bnd=0.7107 iv=0.6482 tx=0.3024 ic=0.2899 hit=129/163(pred=178) emp_fp=4/12 | PREREG=FAIL(no gain on 129k bp/bnd/iv)
+    thr_cds_same>=0.10 | bp=0.8140(P=0.804,R=0.824) bnd=0.7120 iv=0.6493 tx=0.3047 ic=0.2899 hit=129/163(pred=175) emp_fp=4/12 | PREREG=PASS
+    thr_cds_same>=0.15 | bp=0.8140(P=0.804,R=0.824) bnd=0.7120 iv=0.6493 tx=0.3047 ic=0.2899 hit=129/163(pred=175) emp_fp=4/12 | PREREG=PASS
+    thr_cds_same>=0.20 | bp=0.8140(P=0.804,R=0.824) bnd=0.7120 iv=0.6493 tx=0.3047 ic=0.2899 hit=129/163(pred=175) emp_fp=4/12 | PREREG=PASS
+    thr_cds_same>=0.30 | bp=0.8158(P=0.809,R=0.823) bnd=0.7152 iv=0.6522 tx=0.3077 ic=0.2917 hit=128/163(pred=171) emp_fp=4/12 | PREREG=PASS
+    thr_cds_same>=0.40 | bp=0.8169(P=0.811,R=0.823) bnd=0.7180 iv=0.6547 tx=0.3085 ic=0.2925 hit=128/163(pred=170) emp_fp=4/12 | PREREG=PASS
+
+=== Detailed Multi-Tier Arm Summary (dev_fwd_b2_eos05, n=102) ===
+  [all n=102]
+    de_novo      | bp=0.6980(P=0.728,R=0.671) bnd=0.5527 iv=0.4786 tx=0.2000 ic=0.2293 hit=108/163(pred=160) emp_fp=4/12 | PREREG=PASS
+    evidence_on  | bp=0.7373(P=0.666,R=0.826) bnd=0.7125 iv=0.6494 tx=0.3002 ic=0.2882 hit=130/163(pred=180) emp_fp=4/12 | PREREG=FAIL(ic_f1 drop -0.0053 < -0.005; no gain on 129k bp/bnd/iv)
+    ev_plus_dn   | bp=0.7122(P=0.621,R=0.835) bnd=0.6767 iv=0.6156 tx=0.2844 ic=0.2737 hit=133/163(pred=203) emp_fp=4/12
+    helixer      | bp=0.6258(P=0.646,R=0.607) bnd=0.5142 iv=0.4848 tx=0.2333 ic=0.2278 hit=97/163(pred=248) emp_fp=3/12
+  [tier_30720 n=34]
+    de_novo      | bp=0.6850(P=0.740,R=0.638) bnd=0.4651 iv=0.4017 tx=0.2581 ic=0.3434 hit=35/60(pred=52) emp_fp=2/4
+    evidence_on  | bp=0.8126(P=0.770,R=0.860) bnd=0.6955 iv=0.6213 tx=0.2993 ic=0.3248 hit=50/60(pred=72) emp_fp=2/4
+    ev_plus_dn   | bp=0.8062(P=0.751,R=0.871) bnd=0.6898 iv=0.6117 tx=0.2876 ic=0.3167 hit=51/60(pred=78) emp_fp=2/4
+    helixer      | bp=0.4711(P=0.663,R=0.365) bnd=0.3437 iv=0.3300 tx=0.2857 ic=0.2651 hit=20/60(pred=35) emp_fp=1/4
+  [tier_61440 n=34]
+    de_novo      | bp=0.7217(P=0.762,R=0.685) bnd=0.6426 iv=0.5719 tx=0.2190 ic=0.2500 hit=40/59(pred=55) emp_fp=1/4
+    evidence_on  | bp=0.6345(P=0.522,R=0.810) bnd=0.7206 iv=0.6718 tx=0.3571 ic=0.3390 hit=44/59(pred=58) emp_fp=1/4
+    ev_plus_dn   | bp=0.6201(P=0.499,R=0.819) bnd=0.6980 iv=0.6500 tx=0.3401 ic=0.3226 hit=45/59(pred=65) emp_fp=1/4
+    helixer      | bp=0.5732(P=0.553,R=0.595) bnd=0.4392 iv=0.4193 tx=0.1468 ic=0.1576 hit=38/59(pred=146) emp_fp=1/4
+  [tier_129024 n=34]
+    de_novo      | bp=0.6851(P=0.674,R=0.696) bnd=0.5220 iv=0.4355 tx=0.1240 ic=0.0971 hit=33/44(pred=53) emp_fp=1/4
+    evidence_on  | bp=0.8013(P=0.801,R=0.801) bnd=0.7201 iv=0.6520 tx=0.2381 ic=0.1905 hit=36/44(pred=50) emp_fp=1/4
+    ev_plus_dn   | bp=0.7323(P=0.669,R=0.808) bnd=0.6428 iv=0.5836 tx=0.2206 ic=0.1754 hit=37/44(pred=60) emp_fp=1/4
+    helixer      | bp=0.8299(P=0.738,R=0.948) bnd=0.7153 iv=0.6618 tx=0.3286 ic=0.3036 hit=39/44(pred=67) emp_fp=1/4
