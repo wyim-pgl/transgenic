@@ -1062,3 +1062,13 @@ User instruction (10-22): start WP5 preparation items 1 (input/scoring inventory
 - **`test102 129k` & `cohort180 'u'` 감사:** `valid_clean_240` `129k` `Q4[96k..129k]`에서는 `EV 0.849 > DN 0.386`이며, `test102 129k Q4`(`EV 0.500`, boot CI `[0.22,0.82]`) FP `14,681 bp`의 ~95%(`13,904 bp`)가 `4`창(`rn=72760` Helixer 동일 예측·C0 `100%`, `80351`, `82816`, `102891`)에서 발생. `cohort180` `'u'` `59`건 중 `31`건(`52.5%`)은 `10%` 이상 C0 트랙 근거 존재(`56/59` 내부), `28`건(`47.5%`)은 `<10%`.
 - **신규 `dev`/`RC`/`holdout` C0 추출·검증 완료 (`pronghorn 6337813` COMPLETED `25:22`, `0` DeltaAI GPU-h):**
   - `b5_full_b6_v1.db` 미사용 `T1`-clean `test` 풀에서 `test102`/`valid240`/`cohort180`/`dev48`/`COHORT_E12`와 `0`-bp 겹침인 `dev_multitier_t1clean_ev`(`102`), `dev_multitier_t1clean_rc_ev`(`102`, 102/102 RC involution 검증), `holdout_multitier_t1clean_fresh_ev`(`102`) 생성·이관·SHA-256 사전 등록 완료 ([CLEAN_DEV_HOLDOUT_PREREG_20261205.md](CLEAN_DEV_HOLDOUT_PREREG_20261205.md)).
+
+## 2026-12-06 — `Chr4` 전장 `DN` 조기종료 수정 완료 (`C4_B2`/`C4_D2`) & `dev_rc_seggate` Phase 1 착수
+- **`Chr4` 전장 `DN` (`wg_recall_fix_20261205`, `pgl-gpu`, `0` DeltaAI GPU-h):**
+  - `C4_B2_fixed_eos05_fb` (`604` 고정 타일, `35,999.0s`): valid `584/604` (`dead_end 24 → 6`, `empty 14`, `fallback 156`, `max_end<30720=134`, `max_end` 중앙값 `54,236.5 bp`, `p_eos` 중앙값 `0.9797`), `3,437` genes (`3,861` tx), `cds_bp_f1 = 0.8440` (`Sn 0.831/Sp 0.893`), `bf1 0.7350`, `iv 0.6381`, `tx 0.2282`, `ic 0.2433`, `gffcompare` Base `Sn 81.9/Sp 87.0/F1 84.37`, Exon `66.07`, Intron `73.72`, `Missed loci 841/4,122 (20.4%)` (기존 `1,234/4,122 [29.9%]`).
+  - `C4_D2_adapt_eos05_fb` (`688` adaptive 타일, `38,441.0s`): valid `666/688` (`dead_end 4`, `empty 18`, `fallback 158`, `max_end<30720=169`, `max_end` 중앙값 `54,827.0 bp`, `p_eos` 중앙값 `0.9808`), `3,619` genes (`4,102` tx), `cds_bp_f1 = 0.8636` (`Sn 0.8674/Sp 0.8906`), `bf1 0.7510`, `iv 0.6520`, `tx 0.2306`, `ic 0.2480`, `gffcompare` Base `Sn 85.8/Sp 87.0/F1 86.40`, Exon `67.63`, Intron `75.51`, `Missed loci 669/4,122 (16.2%)`.
+  - 요약 결과(`summary.json`, `meta.json`, `cmp.stats`, `tiles.jsonl`, `UNIFIED_EVAL_REPORT.*`, 로그) 로컬 `wg_recall_fix_20261205/results/` 동기화 및 [REPORT.md](wg_recall_fix_20261205/REPORT.md) 갱신.
+- **`dev_rc_seggate_20261205` Phase 1 착수 (`pgl-gpu PID 3649847`):**
+  - `test_dev_rc_seggate.py` `3/3 OK`, `clean_eval_20261205/` 전 파일 SHA-256 일치 확인.
+  - `run_phase1_dev_rc.sh`: `Helixer dev` → `cohort180 seg_logits` → `dev_fwd` (`102`) → `dev_rc` (`102`) → `dev_fwd_b2_eos05` (`102`) → `analyze_dev_rc_seggate.py` 순차 실행 중.
+- **`DeltaAI 3727029` (`step3-ep34-v2`):** `PENDING (Priority)`, 예상 시작 `2026-12-07T04:47:48 CST`, 잔여 `425 GPU-h`.

@@ -1,0 +1,21 @@
+{
+ "mode": "adaptive",
+ "eos_min_prob": 0.5,
+ "back": 1500,
+ "min_step": 3072,
+ "tile_len": 61440,
+ "stride": 30720,
+ "edge_margin": 1000,
+ "region": [
+  0,
+  18585056
+ ],
+ "chrom": "Chr4",
+ "decode_config": {
+  "num_beams": 2,
+  "empty_prob_threshold": 0.85,
+  "poe_scale": 1.0,
+  "v2s_k": 50,
+  "v2s_lam": 0.05
+ }
+}
