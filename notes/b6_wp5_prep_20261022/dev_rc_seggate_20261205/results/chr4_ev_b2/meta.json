@@ -1,0 +1,16 @@
+{
+ "mode": "fixed_ev",
+ "chrom": "Chr4",
+ "tile_len": 61440,
+ "stride": 30720,
+ "edge_margin": 1000,
+ "eos_min_prob": 0.5,
+ "genome_ev": "/home/pgl/scratch1/wyim/wp5_decode/a2/step4_eval_bundles/ath_chr4_ev.npz",
+ "decode_config": {
+  "num_beams": 2,
+  "empty_prob_threshold": 0.85,
+  "poe_scale": 1.0,
+  "v2s_k": 50,
+  "v2s_lam": 0.05
+ }
+}
