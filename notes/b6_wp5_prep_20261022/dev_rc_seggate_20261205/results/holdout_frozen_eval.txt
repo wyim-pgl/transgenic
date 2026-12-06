@@ -1,0 +1,49 @@
+=== Frozen Holdout Evaluation (n=102, frozen_min_p_cds_same=0.50) ===
+  [all n=102]
+    de_novo     base      | bp=0.7210(P=0.725,R=0.717) bnd=0.6066 iv=0.5422 tx=0.2346 ic=0.2890 hit=95/147(pred=142) emp_fp=3/12
+    de_novo     seg>=0.50 | bp=0.7568(P=0.808,R=0.712) bnd=0.6415 iv=0.5744 tx=0.2542 ic=0.3128 hit=92/147(pred=118) emp_fp=3/12
+    de_novo     b2_raw    | bp=0.7147(P=0.699,R=0.731) bnd=0.5955 iv=0.5320 tx=0.2308 ic=0.2794 hit=98/147(pred=155) emp_fp=3/12
+    de_novo     b2_s>=0.50| bp=0.7608(P=0.799,R=0.726) bnd=0.6387 iv=0.5714 tx=0.2549 ic=0.3077 hit=95/147(pred=125) emp_fp=3/12
+    evidence_on base      | bp=0.7567(P=0.722,R=0.795) bnd=0.6798 iv=0.6344 tx=0.3540 ic=0.3955 hit=108/147(pred=151) emp_fp=3/12
+    evidence_on seg>=0.50 | bp=0.7865(P=0.781,R=0.792) bnd=0.7059 iv=0.6606 tx=0.3715 ic=0.4047 hit=105/147(pred=135) emp_fp=3/12
+    evidence_on b2_raw    | bp=0.7256(P=0.655,R=0.812) bnd=0.6507 iv=0.6070 tx=0.3416 ic=0.3746 hit=111/147(pred=174) emp_fp=3/12
+    evidence_on b2_s>=0.50| bp=0.7709(P=0.736,R=0.809) bnd=0.6873 iv=0.6429 tx=0.3680 ic=0.3895 hit=108/147(pred=148) emp_fp=3/12
+    helixer               | bp=0.6519(P=0.626,R=0.680) bnd=0.4879 iv=0.4601 tx=0.2899 ic=0.3082 hit=95/147(pred=227) emp_fp=3/12
+  [tier_30720 n=34]
+    de_novo     base      | bp=0.7684(P=0.771,R=0.765) bnd=0.6779 iv=0.6181 tx=0.1875 ic=0.2338 hit=29/45(pred=45) emp_fp=0/4
+    de_novo     seg>=0.50 | bp=0.7944(P=0.833,R=0.759) bnd=0.7062 iv=0.6432 tx=0.2000 ic=0.2500 hit=28/45(pred=39) emp_fp=0/4
+    de_novo     b2_raw    | bp=0.7540(P=0.743,R=0.765) bnd=0.6686 iv=0.6097 tx=0.1856 ic=0.2308 hit=29/45(pred=46) emp_fp=0/4
+    de_novo     b2_s>=0.50| bp=0.7944(P=0.833,R=0.759) bnd=0.7062 iv=0.6432 tx=0.2000 ic=0.2500 hit=28/45(pred=39) emp_fp=0/4
+    evidence_on base      | bp=0.8443(P=0.838,R=0.851) bnd=0.7661 iv=0.7033 tx=0.3333 ic=0.2571 hit=34/45(pred=42) emp_fp=0/4
+    evidence_on seg>=0.50 | bp=0.8443(P=0.838,R=0.851) bnd=0.7661 iv=0.7033 tx=0.3333 ic=0.2571 hit=34/45(pred=42) emp_fp=0/4
+    evidence_on b2_raw    | bp=0.8192(P=0.790,R=0.851) bnd=0.7360 iv=0.6758 tx=0.3137 ic=0.2400 hit=34/45(pred=47) emp_fp=0/4
+    evidence_on b2_s>=0.50| bp=0.8192(P=0.790,R=0.851) bnd=0.7360 iv=0.6758 tx=0.3137 ic=0.2400 hit=34/45(pred=47) emp_fp=0/4
+    helixer               | bp=0.6684(P=0.763,R=0.595) bnd=0.6126 iv=0.5748 tx=0.2588 ic=0.3333 hit=21/45(pred=33) emp_fp=0/4
+  [tier_61440 n=34]
+    de_novo     base      | bp=0.7228(P=0.698,R=0.750) bnd=0.5545 iv=0.4958 tx=0.3281 ic=0.3894 hit=40/57(pred=58) emp_fp=1/4
+    de_novo     seg>=0.50 | bp=0.7663(P=0.793,R=0.742) bnd=0.6019 iv=0.5425 tx=0.3652 ic=0.4314 hit=38/57(pred=46) emp_fp=1/4
+    de_novo     b2_raw    | bp=0.7175(P=0.676,R=0.764) bnd=0.5438 iv=0.4848 tx=0.3088 ic=0.3697 hit=42/57(pred=65) emp_fp=1/4
+    de_novo     b2_s>=0.50| bp=0.7641(P=0.772,R=0.756) bnd=0.5948 iv=0.5345 tx=0.3500 ic=0.4190 hit=40/57(pred=51) emp_fp=1/4
+    evidence_on base      | bp=0.7384(P=0.663,R=0.833) bnd=0.6242 iv=0.5950 tx=0.3971 ic=0.5042 hit=45/57(pred=65) emp_fp=1/4
+    evidence_on seg>=0.50 | bp=0.8028(P=0.779,R=0.828) bnd=0.6786 iv=0.6485 tx=0.4252 ic=0.5310 hit=44/57(pred=56) emp_fp=1/4
+    evidence_on b2_raw    | bp=0.6877(P=0.581,R=0.843) bnd=0.5864 iv=0.5576 tx=0.3699 ic=0.4800 hit=46/57(pred=75) emp_fp=1/4
+    evidence_on b2_s>=0.50| bp=0.7826(P=0.734,R=0.839) bnd=0.6599 iv=0.6288 tx=0.4122 ic=0.5172 hit=45/57(pred=60) emp_fp=1/4
+    helixer               | bp=0.5612(P=0.529,R=0.597) bnd=0.3271 iv=0.3051 tx=0.2222 ic=0.2410 hit=38/57(pred=139) emp_fp=1/4
+  [tier_129024 n=34]
+    de_novo     base      | bp=0.6482(P=0.692,R=0.610) bnd=0.5739 iv=0.4958 tx=0.1600 ic=0.1918 hit=26/45(pred=39) emp_fp=2/4
+    de_novo     seg>=0.50 | bp=0.6872(P=0.787,R=0.610) bnd=0.5997 iv=0.5176 tx=0.1702 ic=0.2029 hit=26/45(pred=33) emp_fp=2/4
+    de_novo     b2_raw    | bp=0.6538(P=0.666,R=0.642) bnd=0.5619 iv=0.4863 tx=0.1714 ic=0.1867 hit=27/45(pred=44) emp_fp=2/4
+    de_novo     b2_s>=0.50| bp=0.7066(P=0.786,R=0.642) bnd=0.6003 iv=0.5190 tx=0.1875 ic=0.2000 hit=27/45(pred=35) emp_fp=2/4
+    evidence_on base      | bp=0.6596(P=0.649,R=0.670) bnd=0.6429 iv=0.5984 tx=0.3178 ic=0.3544 hit=29/45(pred=44) emp_fp=2/4
+    evidence_on seg>=0.50 | bp=0.6809(P=0.699,R=0.663) bnd=0.6591 iv=0.6184 tx=0.3400 ic=0.3514 hit=27/45(pred=37) emp_fp=2/4
+    evidence_on b2_raw    | bp=0.6537(P=0.598,R=0.720) bnd=0.6296 iv=0.5870 tx=0.3304 ic=0.3373 hit=31/45(pred=52) emp_fp=2/4
+    evidence_on b2_s>=0.50| bp=0.6880(P=0.664,R=0.713) bnd=0.6556 iv=0.6158 tx=0.3654 ic=0.3421 hit=29/45(pred=41) emp_fp=2/4
+    helixer               | bp=0.7321(P=0.616,R=0.903) bnd=0.5939 iv=0.5669 tx=0.4348 ic=0.4186 hit=36/45(pred=55) emp_fp=2/4
+
+=== Holdout Pre-Registered Gate Checks vs Baseline ===
+  de_novo     seg>=0.50   : PASS
+  de_novo     b2_raw      : FAIL(ic_f1 drop -0.0096 < -0.005; no gain on all bp/bnd/iv)
+  de_novo     b2_seg>=0.50: PASS
+  evidence_on seg>=0.50   : PASS
+  evidence_on b2_raw      : FAIL(tx_f1 drop -0.0124 < -0.005; ic_f1 drop -0.0210 < -0.005; no gain on all bp/bnd/iv; no gain on 129k bp/bnd/iv)
+  evidence_on b2_seg>=0.50: FAIL(ic_f1 drop -0.0060 < -0.005)

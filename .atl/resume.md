@@ -1,7 +1,13 @@
 # Resume — 현재 B6/C2 모델 완성 우선 / B6 본학습 대기 / Delta CPU 사용 가능
 
 2026-12-05 Chr4 Epoch 2 재검증. EV 누락 1,260개 중 모든 valid 타일의 마지막 예측 좌표 밖 645개, 한 타일 안에 전부 들어간 경우 518개, 일부 겹침 94개, 병합 손실 3개. EV 공백에 DN 560개를 추가해 456개를 회수했다(2,868 → 3,324/4,128). CDS base Sn 72.5 → 82.8%, Sp 90.0 → 88.6%. [탐색적 평가, 누락 목록 및 재현 코드](https://github.com/wyim-pgl/transgenic/blob/08dd44f4e061cbc0600b62dab46374e68ea751b0/mydocs/working/chr4_ep2_recall.md)
-- **2026-12-06 05:45 PST 최신 (`dev_rc_seggate` Phase 1 완료 & `holdout` + `Chr4 EV B2` Phase 2 실행 중):**
+- **2026-12-06 07:30 PST 최신 (비접촉 `holdout` 단일 검증 완료 & `Chr4 EV B2` 실행 중):**
+  - **비접촉 `holdout_multitier_t1clean_fresh_ev` (`N=102`, `0` DeltaAI GPU-h, `pgl-gpu`) 완료 ([HOLDOUT_RESULTS_20261206.md](../notes/b6_wp5_prep_20261022/dev_rc_seggate_20261205/HOLDOUT_RESULTS_20261206.md)):**
+    - **`Track A-2 seg_logits >= 0.50` (`eos=0.0`) 양 모드 `PREREG PASS`:** `DN` `0.7210→0.7568` (`bnd 0.6415`, `iv 0.5744`, `tx 0.2542`, `ic 0.3128 > Helixer 0.3082`, `129k 0.6872`); **`EV`** **`0.7567→0.7865`** (`P 0.722→0.781, R 0.795→0.792`, `bnd 0.7059`, `iv 0.6606`, `tx 0.3715`, `ic 0.4047`, `129k 0.6809`, `emp_fp=3/12`) — **`EV seg>=0.50`이 `Helixer` (`0.6519 / 0.4879 / 0.4601 / 0.2899 / 0.3082`, `emp_fp=3/12`)를 전 5개 지표(`+8.16~+21.80%p`) 상회**(`129k` 단독도 `P/bnd/iv` 우위, `R 0.663 vs 0.903`만 잔여).
+    - **`B2 eos>=0.5` (`holdout_b2_eos05`):** `DN+seg>=0.50` `PASS` (`0.7608`, `129k 0.7066`); 반면 `EV`는 `129k R` 상승(`0.663→0.713`)에도 `30k/61k` 꼬리 과예측으로 `EV b2+seg>=0.50` `0.7709` (`ic -0.0060` `FAIL`).
+  - **`Chr4` 전장 `EV + B2 eos>=0.5` 실행 중 (`pgl-gpu PID 3688926`):** `EV_UNGATED_PARITY_PASS 3/3 tiles exact match` 확인 후 `604`타일 진행 중 (`1/604`, GPU `89%` / `7,364 MiB`).
+  - **`DeltaAI 3727029` (`step3-ep34-v2`):** `PENDING (Priority)`, 예상 시작 `2026-12-07T09:45:20 CST`, 잔여 `425 GPU-h`.
+- **2026-12-06 05:45 PST (`dev_rc_seggate` Phase 1 완료):**
   - **Phase 1 완료 (`dev` + `dev_rc` + `dev_fwd_b2_eos05` + `cohort180 seg_logits`, `0` DeltaAI GPU-h, `pgl-gpu`):**
     - **RC 인과 진단 (`HyenaDNA` 좌측 결손 가설 기각):** `30k`·`129k` 모두 `FWD`와 `RC` 양쪽에서 모델 입력 `Q1 > Q4` 유지(`129k DN`: `FWD 0.719>0.423`, `RC 0.606>0.417`; `129k EV`: `FWD 0.782>0.673`, `RC 0.688>0.525`) → 병목은 인코더 좌측이 아니라 디코더 우측(`Q4`) 조기 종료.
     - **`cohort180 seg_logits` 보정력:** `=`(`0.913` DN / `0.956` EV, `<0.30` 각 `0`건) vs `u`(`0.442` / `0.445`, `<0.30` `22/58` · `20/53`).
