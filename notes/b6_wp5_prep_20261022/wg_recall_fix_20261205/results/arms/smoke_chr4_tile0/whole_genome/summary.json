@@ -1,0 +1,79 @@
+{
+ "meta": {
+  "mode": "fixed",
+  "eos_min_prob": null,
+  "back": 1500,
+  "min_step": 3072,
+  "tile_len": 61440,
+  "stride": 30720,
+  "edge_margin": 1000,
+  "region": [
+   0,
+   61440
+  ],
+  "chrom": "Chr4",
+  "decode_config": {
+   "num_beams": 2,
+   "empty_prob_threshold": 0.85,
+   "poe_scale": 1.0,
+   "v2s_k": 50,
+   "v2s_lam": 0.05
+  }
+ },
+ "n_tiles": 1,
+ "status": {
+  "non-empty-valid": 1
+ },
+ "elapsed_sec": 26.3,
+ "n_ref_genes": 17,
+ "n_pred_genes": 6,
+ "raw_candidates": 6,
+ "scores": {
+  "n_ref_cds": 92,
+  "n_pred_cds": 63,
+  "n_ref_tx": 18,
+  "n_pred_tx": 6,
+  "cds_bp_f1": 0.7182401917109589,
+  "boundary_f1": 0.6840390879478827,
+  "interval_f1": 0.6193548387096774,
+  "cds_tx_exact": 0.08333333333333333,
+  "intron_chain_exact": 0.1111111111111111
+ },
+ "cds_bp_sn": 0.5785,
+ "cds_bp_sp": 0.9471,
+ "gffcompare": {
+  "status": "ok",
+  "levels": {
+   "base": {
+    "sn": 57.8,
+    "sp": 94.7,
+    "f1": 71.78570491803279
+   },
+   "exon": {
+    "sn": 53.3,
+    "sp": 77.8,
+    "f1": 63.26071700991609
+   },
+   "intron": {
+    "sn": 57.5,
+    "sp": 73.7,
+    "f1": 64.59984756097562
+   },
+   "intron_chain": {
+    "sn": 8.3,
+    "sp": 16.7,
+    "f1": 11.0888
+   },
+   "transcript": {
+    "sn": 5.6,
+    "sp": 16.7,
+    "f1": 8.387443946188341
+   },
+   "locus": {
+    "sn": 5.9,
+    "sp": 16.7,
+    "f1": 8.719469026548673
+   }
+  }
+ }
+}

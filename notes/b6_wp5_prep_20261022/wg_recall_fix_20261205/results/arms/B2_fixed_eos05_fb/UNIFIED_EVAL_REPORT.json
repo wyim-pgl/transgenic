@@ -1,0 +1,92 @@
+{
+ "schema": "step4_unified_report_v1",
+ "ckpt": "/home/pgl/scratch1/wyim/wp5_decode/a2/step3_biptr_v2_20261202/best_valid.pt",
+ "ckpt_update": 3976,
+ "selected_decode_config": {
+  "num_beams": 2,
+  "empty_prob_threshold": 0.85,
+  "poe_scale": 1.0,
+  "v2s_k": 50,
+  "v2s_lam": 0.05
+ },
+ "selected_decode_label": "b2_tau0.85_poe1_lam0.05",
+ "stage3_whole_genome": {
+  "meta": {
+   "mode": "fixed",
+   "eos_min_prob": 0.5,
+   "back": 1500,
+   "min_step": 3072,
+   "tile_len": 61440,
+   "stride": 30720,
+   "edge_margin": 1000,
+   "region": [
+    5000000,
+    7400000
+   ],
+   "chrom": "Chr1",
+   "decode_config": {
+    "num_beams": 2,
+    "empty_prob_threshold": 0.85,
+    "poe_scale": 1.0,
+    "v2s_k": 50,
+    "v2s_lam": 0.05
+   }
+  },
+  "n_tiles": 78,
+  "status": {
+   "non-empty-valid": 78
+  },
+  "elapsed_sec": 8208.2,
+  "n_ref_genes": 671,
+  "n_pred_genes": 572,
+  "raw_candidates": 876,
+  "scores": {
+   "n_ref_cds": 3947,
+   "n_pred_cds": 3497,
+   "n_ref_tx": 806,
+   "n_pred_tx": 636,
+   "cds_bp_f1": 0.8336280087733005,
+   "boundary_f1": 0.7598122576695463,
+   "interval_f1": 0.6665771090811392,
+   "cds_tx_exact": 0.23717059639389737,
+   "intron_chain_exact": 0.2408821034775233
+  },
+  "cds_bp_sn": 0.8394,
+  "cds_bp_sp": 0.874,
+  "gffcompare": {
+   "status": "ok",
+   "levels": {
+    "base": {
+     "sn": 82.2,
+     "sp": 84.6,
+     "f1": 83.38273381294964
+    },
+    "exon": {
+     "sn": 65.2,
+     "sp": 73.5,
+     "f1": 69.10165825522711
+    },
+    "intron": {
+     "sn": 72.5,
+     "sp": 80.3,
+     "f1": 76.20091623036649
+    },
+    "intron_chain": {
+     "sn": 21.3,
+     "sp": 26.9,
+     "f1": 23.774688796680497
+    },
+    "transcript": {
+     "sn": 17.4,
+     "sp": 21.8,
+     "f1": 19.353061224489796
+    },
+    "locus": {
+     "sn": 21.2,
+     "sp": 25.3,
+     "f1": 23.069247311827958
+    }
+   }
+  }
+ }
+}
