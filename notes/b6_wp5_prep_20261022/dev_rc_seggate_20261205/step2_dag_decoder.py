@@ -67,15 +67,16 @@ class DagConfig:
     w_seg: float = 0.06         # weight per 1-bp seg log-odds (calibrated with bnd LLR on dev)
     w_bnd: float = 2.0          # weight per boundary log-odds
     gc_donor_pen: float = 2.5   # penalty for GC vs GT donor
-    gene_open_pen: float = 22.0 # minimum dense evidence needed to open a gene (suppresses empty/noise)
+    gene_open_pen: float = 23.0 # minimum dense evidence needed to open a gene (suppresses empty/noise)
     intron_open_pen: float = 4.0
     cand_per_mb: int = 3500     # candidate budget per role per Mb (motif-filtered)
     min_exon: int = 3
     max_exon: int = 15000
     min_intron: int = 30
     max_intron: int = 25000
-    min_cds_bp: int = 90
-    min_p_cds_same: float = 0.50
+    min_cds_bp: int = 120
+    min_multi_exon_cds_bp: int = 180
+    min_p_cds_same: float = 0.55
     resolve_opposite_strand_ov: float = 0.50
 
 
@@ -411,6 +412,8 @@ def decode_window_dag(
             if gain_sc <= 0.0:
                 continue
             gen_ivs = ex_s if st == "+" else sorted((L - b, L - a) for a, b in ex_s)
+            if len(gen_ivs) > 1 and sum(b - a for a, b in gen_ivs) < cfg.min_multi_exon_cds_bp:
+                continue
             same_cols = [5, 6, 7] if st == "+" else [8, 9, 10]
             cds_idx = np.concatenate([np.arange(a, b, dtype=np.int64) for a, b in gen_ivs])
             p_cds_same = float(seg_p_raw[cds_idx][:, same_cols].sum(axis=1).mean())
@@ -558,10 +561,11 @@ def main() -> None:
     ap.add_argument("--bnd-llr-offset", type=float, default=1.0)
     ap.add_argument("--w-seg", type=float, default=0.06)
     ap.add_argument("--w-bnd", type=float, default=2.0)
-    ap.add_argument("--gene-open-pen", type=float, default=22.0)
+    ap.add_argument("--gene-open-pen", type=float, default=23.0)
     ap.add_argument("--intron-open-pen", type=float, default=4.0)
-    ap.add_argument("--min-cds-bp", type=int, default=90)
-    ap.add_argument("--min-p-cds-same", type=float, default=0.50)
+    ap.add_argument("--min-cds-bp", type=int, default=120)
+    ap.add_argument("--min-multi-exon-cds-bp", type=int, default=180)
+    ap.add_argument("--min-p-cds-same", type=float, default=0.55)
     ap.add_argument("--cand-per-mb", type=int, default=3500)
     args = ap.parse_args()
 
@@ -575,6 +579,7 @@ def main() -> None:
         gene_open_pen=args.gene_open_pen,
         intron_open_pen=args.intron_open_pen,
         min_cds_bp=args.min_cds_bp,
+        min_multi_exon_cds_bp=args.min_multi_exon_cds_bp,
         min_p_cds_same=args.min_p_cds_same,
         cand_per_mb=args.cand_per_mb,
     )

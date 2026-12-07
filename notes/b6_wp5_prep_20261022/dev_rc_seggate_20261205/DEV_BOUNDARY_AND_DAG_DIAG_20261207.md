@@ -55,8 +55,37 @@ Decodes both strands globally in `5'->3'` frame coordinates over canonical motif
 | **`dag_evidence_on`** (~`5.6m`) | `3,806` | **`0.9437`** | **`0.9134`** | **`0.8807`** | **`0.6492`** | **`0.6775`** | **`2,854`** | **`0/3,806`** / `45 (92)` | **`16.3%` (`378`)** | `17.03% /` **`97.90% / 1.68%`** | **`0.6943 / 0.7445 / 0.9668`** |
 | `Helixer` (`land_plant.h5`) | `4,186` | `0.9566` | `0.8982` | `0.8613` | `0.6260` | `0.6220` | `2,871` | `0/4,186` / `11 (22)` | `16.5%` (`383`) | `17.31% / 94.39% / 5.14%` | `0.6755 / 0.7071 / 0.9798` |
 
-## 4. Verification & Reproducibility
+## 4. Bidirectional (`FWD + RC`) Dense Ensemble & Fragment Filter v2 (`dev`-Locked)
 
-- **Unit Tests (`pgl-gpu`, 14/14 OK):** `test_chr4_seggate.py` (`3`), `test_dev_rc_seggate.py` (`3`), `test_diag_boundaries_bridges.py` (`3`), `test_step2_dag_decoder.py` (`4`), `test_eval_step2_dag_oof.py` (`1`) — `Ran 14 tests in 0.010s OK`.
-- **Saved Results:** `results/diag_20261207/` (`dev_boundary_stage_audit.*`, `chr4_bridge_audit.*`, `step2_dag_dev.*`, `step2_dag_holdout.*`, `step2_dag_chr4.*`, `proteome_dag_{de_novo,evidence_on}.json`).
-- **Remaining Limitations & Next Focus:** (1) On `holdout evidence_on`, DAG over-generates partial fragments (`P=0.653`, `198` pred vs `135`), suggesting stronger gene-open prior / fragment filtering calibrated for EV precision; (2) on `de_novo`, dense `bnd_logits` precision/recall (especially `stop` and multi-exon `129k` interiors, `dag_de_novo` `Chr4` `tx_f1 0.4674` vs `dag_evidence_on 0.6492`) remains bounded by dense head accuracy — directly motivating post-`3727029` Epoch 3–4 dense head audit + targeted Track B improvements.
+Driver: [step2_dag_rc_ensemble.py](step2_dag_rc_ensemble.py), [eval_step2_dag_oof.py](eval_step2_dag_oof.py) (`--use-rc-ensemble`, `w_rc=0.25`, `max_bnd_boost=0.15`, [test_step2_dag_rc_ensemble.py](test_step2_dag_rc_ensemble.py)). Because `HyenaDNA` is unidirectional (`5'->3'`), reverse-complement inference supplies upstream sequence context for `-`-strand (and distal `+`-strand) signals; evidence tracks/chains map identically via frozen `b6_track_spec.rc_tracks` + `b6_track_spec.rc_chain` (`102/102` bit-exact match vs `dev_multitier_t1clean_rc_ev.npz`). Error audit on `dev` also fixed `DagConfig v2` (`gene_open_pen=23.0`, `min_cds_bp=120`, `min_multi_exon_cds_bp=180`, `min_p_cds_same=0.55`) before touching `holdout`/`Chr4`.
+
+### 4a. Clean `dev` (`N=102`) & Unseen `holdout` (`N=102`, Out-of-Sample Component Decomposition)
+
+| Split | Mode / Variant (`0` Retraining) | `bp_f1` (`P/R`) | `bnd_f1` | `iv_f1` | `tx_f1` | `ic_f1` | Hits (`Pred`) | `<empty> FP` | `Int *` / `Fused` | `800/Mb` `start/stop/don/acc` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `dev` | `DN` `FWD v2` | `0.7831` (`0.810/0.758`) | `0.6928` | `0.6358` | `0.2933` | `0.3175` | `118/163` (`160`) | `4/12` | `0` / `1` | `0.869/0.828/0.957/0.925` |
+| `dev` | **`DN` `FWD+RC` (`w25,mb15`)** | **`0.7847`** (`0.820/0.752`) | `0.6910` | `0.6350` | **`0.3052`** | **`0.3268`** | `116/163` (`152`) | — | `0` / `1` | **`0.903/0.874/0.964/0.938`** |
+| `dev` | `EV` `FWD v2` | `0.8181` (`0.749/0.902`) | `0.7453` | `0.7030` | `0.4252` | `0.4241` | `139/163` (`213`) | `3/12` | `0` / `1` | `0.909/0.862/0.976/0.951` |
+| `dev` | **`EV` `FWD+RC` (`w25,mb15`)** | **`0.8314`** (`0.766/0.909`) | **`0.7680`** | **`0.7256`** | **`0.4434`** | **`0.4393`** | **`140/163`** (`209`) | — | `0` / `1` | **`0.931/0.891`**`/0.971/0.958` |
+| `holdout` | `DN` `FWD v1` (base) | `0.7607` (`0.742/0.781`) | `0.6645` | `0.6099` | `0.3003` | `0.3630` | `107/147` (`153`) | `3/12` | `0` / `0` | — |
+| `holdout` | `DN` `FWD v2` (filter) | `0.7594` (`0.743/0.777`) | `0.6672` | `0.6143` | `0.3049` | `0.3698` | `106/147` (`148`) | `3/12` | `0` / `0` | — |
+| `holdout` | **`DN` `FWD+RC` (`w25,mb15`)** | **`0.7678`** (`0.768/0.767`) | **`0.6870`** | **`0.6339`** | **`0.3596`** | **`0.3922`** | `105/147` (`137`) | **`2/12`** | **`0`** / **`0`** | (`61k`: `tx 0.5167 / ic 0.5849`) |
+| `holdout` | `EV` `FWD v1` (base) | `0.7447` (`0.653/0.866`) | `0.6431` | `0.6094` | `0.4074` | `0.4158` | `118/147` (`198`) | `3/12` | `0` / `0` | — |
+| `holdout` | `EV` `FWD v2` (filter) | `0.7457` (`0.655/0.866`) | `0.6474` | `0.6141` | `0.4107` | `0.4200` | `118/147` (`195`) | `3/12` | `0` / `0` | — |
+| `holdout` | **`EV` `FWD+RC` (`w25,mb15`)** | **`0.7598`** (`0.674/0.871`) | **`0.6632`** | **`0.6285`** | **`0.4329`** | **`0.4276`** | **`118/147`** (`185`) | `3/12` | **`0`** / **`0`** | (`61k`: `tx 0.5538 / ic 0.5965`) |
+
+### 4b. Whole `A. thaliana Chr4` (`604` Tiles) + `BUSCO`/`OMArk` (`FWD+RC` vs `FWD v1` vs `Helixer`)
+
+| Arm (`0` Retraining) | Genes | `cds_bp_f1` | `bf1` | `iv_f1` | **`tx_f1`** | **`ic_f1`** | Exact Ref (`4,128`) | Hits (`4,128`) | `Int *` / Fused (`Ref`) | `BUSCO` (`2,326`) | `OMArk` `HOG S% / A% / U%` | Unseen `1-Mb` `tx / ic / bp` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
+| `dag_de_novo` (`FWD v1`) | `3,475` | `0.9096` | `0.8570` | `0.8074` | `0.4674` | `0.5011` | `1,978` | `3,393` | `0` / `75 (153)` | `14.7%` (`343`) | `16.20% / 97.81% / 1.81%` | `0.5192 / 0.5839 / 0.9435` |
+| **`dag_de_novo` (`FWD+RC`)** | `3,432` | **`0.9225`** | **`0.8747`** | **`0.8315`** | **`0.5163`** | **`0.5517`** | **`2,173`** | `3,381` | **`0`** / `56 (115)` | **`15.3%` (`355`)** | `16.15% /` **`98.48% / 1.22%`** | **`0.5815 / 0.6397 / 0.9542`** |
+| `dag_evidence_on` (`FWD v1`) | `3,806` | `0.9437` | `0.9134` | `0.8807` | `0.6492` | `0.6775` | `2,854` | `3,648` | `0` / `45 (92)` | `16.3%` (`378`) | `17.03% / 97.90% / 1.68%` | `0.6943 / 0.7445 / 0.9668` |
+| **`dag_evidence_on` (`FWD+RC`)** | `3,772` | **`0.9478`** | **`0.9187`** | **`0.8876`** | **`0.6670`** | **`0.6926`** | **`2,921`** | `3,639` | **`0`** / `29 (60)` | **`16.3%` (`380`)** | `17.03% /` **`98.54% / 1.11%`** | **`0.7132 / 0.7609 / 0.9694`** |
+| `Helixer` (`land_plant.h5`) | `4,186` | **`0.9566`** | `0.8982` | `0.8613` | `0.6260` | `0.6220` | `2,871` | — | `0` / `11 (22)` | **`16.5%` (`383`)** | **`17.31%`**` / 94.39% / 5.14%` | `0.6755 / 0.7071 / 0.9798` |
+
+## 5. Verification & Reproducibility
+
+- **Unit Tests (`pgl-gpu`, 18/18 OK):** `test_chr4_seggate.py` (`3`), `test_dev_rc_seggate.py` (`3`), `test_diag_boundaries_bridges.py` (`3`), `test_step2_dag_decoder.py` (`4`), `test_eval_step2_dag_oof.py` (`1`), `test_step2_dag_rc_ensemble.py` (`4`) — `Ran 18 tests in 0.013s OK`.
+- **Saved Results:** `results/diag_20261207/` (`dev_boundary_stage_audit.*`, `chr4_bridge_audit.*`, `step2_dag_dev.*`, `step2_dag_dev_rc_ensemble.*`, `holdout_oof/step2_dag_holdout*`, `holdout_oof_rc/step2_dag_holdout_rc.*`, `chr4_oof/*`, `chr4_oof_rc/{step2_dag_chr4.*,proteome_dag_*.*}`).
+- **Remaining Limitations & Next Focus:** (1) On `holdout evidence_on`, DAG still has lower precision (`0.674` vs `seg>=0.50` `0.781`) from single-copy over-calls (`185` pred vs `147` Ref) even after `FWD+RC` and `DagConfig v2`; (2) `dag_de_novo` (`FWD+RC`, `tx_f1 0.5163`) trails `dag_evidence_on` (`0.6670`) by `15.1%p` and misses `-350` Ref loci where dense `bnd_logits` recall without RNA/protein tracks needs Epoch 3–4 (`DeltaAI 3727029`) + Track B targeted boundary/intergenic supervision.

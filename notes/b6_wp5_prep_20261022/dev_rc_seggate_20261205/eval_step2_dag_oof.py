@@ -60,6 +60,7 @@ import eval_chr4_seggate as EC  # noqa: E402
 import eval_dev_rc_seggate as ED  # noqa: E402
 import refine_boundaries as rb  # noqa: E402
 import step2_dag_decoder as SD  # noqa: E402
+import step2_dag_rc_ensemble as RE  # noqa: E402
 import step4_core as S4  # noqa: E402
 
 CHR4_TEST_LO = 12386304
@@ -192,28 +193,38 @@ def run_holdout_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
     rows = [json.loads(ln) for ln in open(args.holdout_jsonl) if ln.strip()]
 
     _configure_offline_hf()
-    model = ctx = ev_lk = None
+    model = ctx = ev_lk = ts_mod = None
 
     def _ensure():
-        nonlocal model, ctx, ev_lk
+        nonlocal model, ctx, ev_lk, ts_mod
         if model is None:
             model, ctx = ED.setup_model_and_ctx(args)
             ev_lk = S4.EvidenceLookup(Path(args.holdout_ev_npz)) if Path(args.holdout_ev_npz).is_file() else None
+        if args.use_rc_ensemble and ts_mod is None:
+            ts_mod = RE.load_b6_track_spec(args.repo_dir)
 
-    for mode in ("de_novo", "evidence_on"):
-        is_dn = (mode == "de_novo")
-        mdir = cache_dir / mode
-        mdir.mkdir(parents=True, exist_ok=True)
-        missing = [r for r in rows if not (mdir / f"rn_{int(r['rn'])}.npz").is_file()]
-        if missing:
+    def _encode_holdout_cache(target_dir: Path, is_rc: bool) -> None:
+        tag = "holdout rc cache" if is_rc else "holdout cache"
+        for mode in ("de_novo", "evidence_on"):
+            is_dn = (mode == "de_novo")
+            mdir = target_dir / mode
+            mdir.mkdir(parents=True, exist_ok=True)
+            missing = [r for r in rows if not (mdir / f"rn_{int(r['rn'])}.npz").is_file()]
+            if not missing:
+                continue
             _ensure()
             t0 = time.time()
             for idx, r in enumerate(missing):
                 rn = int(r["rn"])
                 L = len(r["sequence"])
-                col, _ = P4.build_window_batch(
-                    r["sequence"], rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"], is_denovo=is_dn
-                )
+                if is_rc:
+                    col, _ = RE.build_rc_window_batch(
+                        r["sequence"], rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"], ts_mod, is_denovo=is_dn
+                    )
+                else:
+                    col, _ = P4.build_window_batch(
+                        r["sequence"], rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"], is_denovo=is_dn
+                    )
                 feats = P4.encode_window_features(model, col, is_dn, ctx["device"])
                 sl = feats["seg_logits"][0, :L].float().cpu().numpy().astype(np.float16)
                 bl = feats["bnd_logits"][0, : L + 1].float().cpu().numpy().astype(np.float16)
@@ -221,7 +232,36 @@ def run_holdout_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
                 np.savez(mdir / f"rn_{rn}.npz", seg_logits=sl, bnd_logits=bl)
                 if (idx + 1) % 25 == 0 or idx + 1 == len(missing):
                     torch.cuda.empty_cache()
-                    print(f"  [holdout cache {mode}: {idx+1}/{len(missing)} t={time.time()-t0:.1f}s]", flush=True)
+                    print(f"  [{tag} {mode}: {idx+1}/{len(missing)} t={time.time()-t0:.1f}s]", flush=True)
+
+    _encode_holdout_cache(cache_dir, is_rc=False)
+    eval_cache_dir = cache_dir
+    out_json = out_dir / "step2_dag_holdout.json"
+    bench_lbl = "Unseen Holdout"
+    if args.use_rc_ensemble:
+        rc_cache_dir = Path(args.holdout_rc_cache_dir)
+        _encode_holdout_cache(rc_cache_dir, is_rc=True)
+        ens_dir_str = args.holdout_ens_cache_dir or str(
+            cache_dir.parent / f"holdout_ens_w{int(round(args.w_rc * 100)):02d}_mb{int(round(args.max_bnd_boost * 100)):02d}_cache"
+        )
+        ens_dir = Path(ens_dir_str)
+        for mode in ("de_novo", "evidence_on"):
+            emdir = ens_dir / mode
+            emdir.mkdir(parents=True, exist_ok=True)
+            for r in rows:
+                rn = int(r["rn"])
+                out_p = emdir / f"rn_{rn}.npz"
+                if out_p.is_file():
+                    continue
+                with np.load(cache_dir / mode / f"rn_{rn}.npz") as fz, np.load(rc_cache_dir / mode / f"rn_{rn}.npz") as rz:
+                    sl_e, bl_e = RE.ensemble_fwd_rc_logits(
+                        fz["seg_logits"], fz["bnd_logits"], rz["seg_logits"], rz["bnd_logits"],
+                        w_rc=args.w_rc, max_bnd_boost=args.max_bnd_boost,
+                    )
+                np.savez(out_p, seg_logits=sl_e.astype(np.float16), bnd_logits=bl_e.astype(np.float16))
+        eval_cache_dir = ens_dir
+        out_json = out_dir / "step2_dag_holdout_rc.json"
+        bench_lbl = f"Unseen Holdout (FWD+RC w={args.w_rc:.2f}, mb={args.max_bnd_boost:.2f})"
 
     if ev_lk is not None:
         ev_lk.close()
@@ -230,8 +270,8 @@ def run_holdout_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
         torch.cuda.empty_cache()
 
     rep = SD.eval_dag_on_dev(
-        cache_dir, Path(args.holdout_jsonl), Path(args.helixer_holdout_gff),
-        out_dir / "step2_dag_holdout.json", cfg, benchmark_label="Unseen Holdout",
+        eval_cache_dir, Path(args.holdout_jsonl), Path(args.helixer_holdout_gff),
+        out_json, cfg, benchmark_label=bench_lbl,
     )
     return rep
 
@@ -255,13 +295,15 @@ def run_chr4_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
 
     modes = [m.strip() for m in args.chr4_modes.split(",") if m.strip()]
     _configure_offline_hf()
-    model = ctx = ev_lk = None
+    model = ctx = ev_lk = ts_mod = None
 
     def _ensure():
-        nonlocal model, ctx, ev_lk
+        nonlocal model, ctx, ev_lk, ts_mod
         if model is None:
             model, ctx = ED.setup_model_and_ctx(args)
             ev_lk = S4.EvidenceLookup(Path(args.genome_ev)) if Path(args.genome_ev).is_file() else None
+        if args.use_rc_ensemble and ts_mod is None:
+            ts_mod = RE.load_b6_track_spec(args.repo_dir)
 
     results: Dict[str, Any] = {
         "chrom": args.chrom,
@@ -270,6 +312,9 @@ def run_chr4_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
         "stride": args.stride,
         "n_tiles": len(tiles),
         "n_test_ref_mrna": n_test_ref_mrna,
+        "use_rc_ensemble": bool(args.use_rc_ensemble),
+        "w_rc": float(args.w_rc) if args.use_rc_ensemble else 0.0,
+        "max_bnd_boost": float(args.max_bnd_boost) if args.use_rc_ensemble else 0.0,
         "modes": {},
     }
 
@@ -294,14 +339,20 @@ def run_chr4_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
                     use_rn = ev_rn if ev_rn is not None else -(tidx + 1)
                 else:
                     use_rn = -(tidx + 1)
-                col, _ = P4.build_window_batch(
-                    seq[ws:we], use_rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"],
-                    is_denovo=is_dn, model_len=ml,
-                )
-                feats = P4.encode_window_features(model, col, is_dn, ctx["device"])
-                sl = feats["seg_logits"][0, :L_tile].float().cpu().numpy().astype(np.float16)
-                bl = feats["bnd_logits"][0, : L_tile + 1].float().cpu().numpy().astype(np.float16)
-                del feats
+                if args.use_rc_ensemble:
+                    sl, bl = RE.encode_fwd_rc_logits(
+                        model, ctx, seq[ws:we], use_rn, ev_lk, ts_mod,
+                        is_denovo=is_dn, model_len=ml, w_rc=args.w_rc, max_bnd_boost=args.max_bnd_boost,
+                    )
+                else:
+                    col, _ = P4.build_window_batch(
+                        seq[ws:we], use_rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"],
+                        is_denovo=is_dn, model_len=ml,
+                    )
+                    feats = P4.encode_window_features(model, col, is_dn, ctx["device"])
+                    sl = feats["seg_logits"][0, :L_tile].float().cpu().numpy().astype(np.float16)
+                    bl = feats["bnd_logits"][0, : L_tile + 1].float().cpu().numpy().astype(np.float16)
+                    del feats
 
                 gsf, gf = SD.decode_window_dag(seq[ws:we], sl, bl, cfg)
                 st_str = "non-empty-valid" if (gsf and gsf != rb.EMPTY) else "empty"
@@ -349,8 +400,13 @@ def run_chr4_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
         torch.cuda.empty_cache()
 
     # Format concise Markdown summary
+    ens_suffix = (
+        f" · `FWD+RC` (`w_rc={args.w_rc:.2f}`, `max_bnd_boost={args.max_bnd_boost:.2f}`)"
+        if args.use_rc_ensemble
+        else ""
+    )
     md = [
-        "# Step 2 Semi-Markov DAG (`dev`-Locked) on Whole `A. thaliana Chr4` (`0` Retraining)",
+        f"# Step 2 Semi-Markov DAG (`dev`-Locked{ens_suffix}) on Whole `A. thaliana Chr4` (`0` Retraining)",
         "",
         "| Mode | Genes | `cds_bp_f1` | `bf1` | `iv_f1` | `tx_f1` | `ic_f1` | Base `Sn/Sp` | Exact Ref (`4,128`) | Hits (`4,128`) | `Int * tx` | Fused tx (Ref) | Unseen `1-Mb` `tx / ic / bp` |",
         "|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---|",
@@ -392,6 +448,11 @@ def main() -> None:
     ap.add_argument("--holdout-ev-npz", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step4_eval_bundles/clean_eval_20261205/holdout_multitier_t1clean_fresh_ev.npz")
     ap.add_argument("--helixer-holdout-gff", default="/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/helixer_holdout.gff3")
     ap.add_argument("--holdout-cache-dir", default="/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/diag_20261207/holdout_dense_cache")
+    ap.add_argument("--holdout-rc-cache-dir", default="/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/diag_20261207/holdout_rc_dense_cache")
+    ap.add_argument("--holdout-ens-cache-dir", default="")
+    ap.add_argument("--use-rc-ensemble", action="store_true")
+    ap.add_argument("--w-rc", type=float, default=0.25)
+    ap.add_argument("--max-bnd-boost", type=float, default=0.15)
     ap.add_argument("--fasta", default="/home/pgl/scratch1/wyim/transgenic_data/genomes_src/genomes/Athaliana_167_TAIR10.fa")
     ap.add_argument("--ref-gff3", default="/home/pgl/scratch1/wyim/transgenic_data/genomes_src/genomes/Athaliana_167_TAIR10.gene.clean.gff3")
     ap.add_argument("--genome-ev", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step4_eval_bundles/ath_chr4_ev.npz")
@@ -406,10 +467,12 @@ def main() -> None:
 
     cfg = SD.DagConfig()  # Exact dev-locked configuration; zero tuning on holdout/Chr4!
     out_dir = Path(args.out_dir)
+    holdout_sub = "holdout_oof_rc" if args.use_rc_ensemble else "holdout_oof"
+    chr4_sub = "chr4_oof_rc" if args.use_rc_ensemble else "chr4_oof"
     if args.run_holdout:
-        run_holdout_oof(args, cfg, out_dir / "holdout_oof")
+        run_holdout_oof(args, cfg, out_dir / holdout_sub)
     if args.run_chr4:
-        run_chr4_oof(args, cfg, out_dir / "chr4_oof")
+        run_chr4_oof(args, cfg, out_dir / chr4_sub)
     print("OOF_DAG_ALL_DONE", str(out_dir), flush=True)
 
 

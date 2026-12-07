@@ -78,7 +78,7 @@ class TestStep2DagDecoder(unittest.TestCase):
         # two separate '+' genes must NEVER be fused!
         sl, bl = _paint_synthetic_signals(600, [("+", [(30, 100), (160, 222)]), ("-", [(320, 380), (450, 510)])])
         for mode in ("llr_bg", "log_prob"):
-            cfg = SD.DagConfig(bnd_score_mode=mode, gene_open_pen=2.0, min_cds_bp=40)
+            cfg = SD.DagConfig(bnd_score_mode=mode, gene_open_pen=2.0, min_cds_bp=40, min_multi_exon_cds_bp=0)
             gsf, gf = SD.decode_window_dag(dna, sl, bl, cfg)
             txs = DG.extract_tx_cds_list(gsf)
             self.assertEqual(len(txs), 2, msg=f"mode={mode}")
@@ -137,10 +137,15 @@ class TestStep2DagDecoder(unittest.TestCase):
         sl[90:96, 5:8] = 4.0
         bl[96, 3] = -8.0
         bl[90, 3] = 6.0
-        cfg = SD.DagConfig(gene_open_pen=2.0, min_cds_bp=40, w_bnd=2.0, w_seg=0.15)
+        cfg = SD.DagConfig(gene_open_pen=2.0, min_cds_bp=40, min_multi_exon_cds_bp=0, w_bnd=2.0, w_seg=0.15)
         gsf, _ = SD.decode_window_dag(dna_s, sl, bl, cfg)
         txs = DG.extract_tx_cds_list(gsf)
         self.assertEqual(txs, [("+", [(30, 90), (150, 210)])])
+
+        # With default min_multi_exon_cds_bp=180, a 120-bp 2-exon chain must be suppressed!
+        cfg_m = SD.DagConfig(gene_open_pen=2.0, min_cds_bp=40, min_multi_exon_cds_bp=180, w_bnd=2.0, w_seg=0.15)
+        gsf_m, _ = SD.decode_window_dag(dna_s, sl, bl, cfg_m)
+        self.assertEqual(gsf_m, "<empty>")
 
 
 if __name__ == "__main__":
