@@ -1,0 +1,417 @@
+#!/usr/bin/env python3
+"""Single-shot out-of-sample evaluation of the dev-locked Step 2 Semi-Markov DAG decoder.
+
+Evaluates the fixed DagConfig() calibrated solely on clean dev (N=102) without any tuning on:
+  1. Unseen Holdout (`holdout_multitier_t1clean_fresh_ev`, N=102, 0-bp overlap with dev) for both
+     `de_novo` and `evidence_on`, across all three window tiers (`30k/61k/129k`), vs `Helixer`.
+  2. Whole-genome A. thaliana `Chr4` (`604` 61,440-bp tiles at 30,720-bp stride) for both `de_novo`
+     and `evidence_on`, reconciled with frozen `step4_core.reconcile_whole_genome_candidates` +
+     `gffcompare`, plus exact unseen 1.03-Mb `test` block (`12,386,304..13,418,496`) and ORF/fusion
+     diagnostics (`0` retraining).
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import json
+import os
+import sys
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+NOTES_ROOT = HERE.parent
+S4_DIR = Path(
+    os.environ.get(
+        "S4_DIR",
+        str(NOTES_ROOT / "step4_unified_20261202")
+        if (NOTES_ROOT / "step4_unified_20261202").is_dir()
+        else "/home/pgl/scratch1/wyim/wp5_decode/a2/step4_unified_20261202",
+    )
+)
+V2S_DIR = Path(
+    os.environ.get(
+        "V2S_DIR",
+        str(NOTES_ROOT / "a2_boundary_refine_20261107" / "v2s")
+        if (NOTES_ROOT / "a2_boundary_refine_20261107" / "v2s").is_dir()
+        else "/home/pgl/scratch1/wyim/wp5_decode/a2/boundary_refine_20261107/frozen_v2",
+    )
+)
+STEP25_DIR = Path(
+    os.environ.get(
+        "STEP25_DIR",
+        str(NOTES_ROOT / "step25_gate_20261202" / "scripts")
+        if (NOTES_ROOT / "step25_gate_20261202" / "scripts").is_dir()
+        else "/home/pgl/scratch1/wyim/wp5_decode/a2/step25_gate_20261202/scripts",
+    )
+)
+os.environ.setdefault("S4_DIR", str(S4_DIR))
+os.environ.setdefault("V2S_DIR", str(V2S_DIR))
+for _p in (HERE, S4_DIR, V2S_DIR, STEP25_DIR):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+import analyze_dev_rc_seggate as AN  # noqa: E402
+import diag_dev_boundaries_and_chr4_bridges as DG  # noqa: E402
+import eval_chr4_seggate as EC  # noqa: E402
+import eval_dev_rc_seggate as ED  # noqa: E402
+import refine_boundaries as rb  # noqa: E402
+import step2_dag_decoder as SD  # noqa: E402
+import step4_core as S4  # noqa: E402
+
+CHR4_TEST_LO = 12386304
+CHR4_TEST_HI = 13418496
+
+
+def parse_gff3_txs(gff_path: Path, chrom: str) -> Tuple[Dict[str, List[Tuple[int, int, str]]], Dict[str, str]]:
+    """Parse 0-based CDS intervals [(a0, b0, strand)] per mRNA ID and mRNA->gene mapping."""
+    tx_cds: Dict[str, List[Tuple[int, int, str]]] = collections.defaultdict(list)
+    mrna2gene: Dict[str, str] = {}
+    with open(gff_path) as fh:
+        for ln in fh:
+            if not ln.strip() or ln.startswith("#"):
+                continue
+            cols = ln.rstrip("\n").split("\t")
+            if len(cols) != 9 or cols[0] != chrom:
+                continue
+            attrs = dict(p.split("=", 1) for p in cols[8].split(";") if "=" in p)
+            if cols[2] in ("mRNA", "transcript") and "ID" in attrs:
+                mrna2gene[attrs["ID"]] = attrs.get("Parent", attrs["ID"]).split(",")[0]
+            elif cols[2] == "CDS":
+                a0, b0, st = int(cols[3]) - 1, int(cols[4]), cols[6]
+                for pid in attrs.get("Parent", "").split(","):
+                    if pid:
+                        tx_cds[pid].append((a0, b0, st))
+    return dict(tx_cds), mrna2gene
+
+
+def subset_gff3_by_span(gff_path: Path, out_path: Path, chrom: str, lo0: int, hi0: int) -> int:
+    """Write GFF3 subset containing genes/mRNAs/CDS whose mRNA CDS span lies inside [lo0, hi0)."""
+    tx_cds, mrna2g = parse_gff3_txs(gff_path, chrom)
+    kept_mrnas = {
+        tid
+        for tid, ivs in tx_cds.items()
+        if min(a for a, _, _ in ivs) >= lo0 and max(b for _, b, _ in ivs) <= hi0
+    }
+    kept_genes = {mrna2g.get(tid, tid) for tid in kept_mrnas}
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(gff_path) as src, open(out_path, "w") as dst:
+        dst.write("##gff-version 3\n")
+        for ln in src:
+            if not ln.strip() or ln.startswith("#"):
+                continue
+            cols = ln.rstrip("\n").split("\t")
+            if len(cols) != 9 or cols[0] != chrom:
+                continue
+            attrs = dict(p.split("=", 1) for p in cols[8].split(";") if "=" in p)
+            ft = cols[2]
+            if ft == "gene" and attrs.get("ID") in kept_genes:
+                dst.write(ln if ln.endswith("\n") else ln + "\n")
+            elif ft in ("mRNA", "transcript") and attrs.get("ID") in kept_mrnas:
+                dst.write(ln if ln.endswith("\n") else ln + "\n")
+            elif ft in ("CDS", "exon") and any(pid in kept_mrnas for pid in attrs.get("Parent", "").split(",")):
+                dst.write(ln if ln.endswith("\n") else ln + "\n")
+    return len(kept_mrnas)
+
+
+def audit_gff_orf_fusions_and_exact(
+    seq: str, ref_gff: Path, pred_gff: Path, chrom: str
+) -> Dict[str, Any]:
+    """Count exact Ref genes matched, internal-stop transcripts, and multi-gene fused transcripts."""
+    ref_tx, mrna2g_r = parse_gff3_txs(ref_gff, chrom)
+    pred_tx, _ = parse_gff3_txs(pred_gff, chrom)
+
+    g_to_ivs: Dict[str, Tuple[str, List[Tuple[int, int]]]] = {}
+    ref_gene_tx_sets: Dict[str, set] = collections.defaultdict(set)
+    for tid, ivs in ref_tx.items():
+        st = ivs[0][2]
+        cds_s = tuple(sorted((a, b) for a, b, _ in ivs))
+        gid = mrna2g_r.get(tid, tid)
+        ref_gene_tx_sets[gid].add((st, cds_s))
+        if gid not in g_to_ivs:
+            g_to_ivs[gid] = (st, [])
+        g_to_ivs[gid][1].extend(cds_s)
+    ref_spans = [
+        (st, min(a for a, _ in ivs), max(b for _, b in ivs), sorted(set(ivs)))
+        for st, ivs in g_to_ivs.values()
+    ]
+
+    n_int_stop = 0
+    n_fused = 0
+    fused_ref_spans = set()
+    pred_tx_set = set()
+    for tid, ivs in pred_tx.items():
+        st = ivs[0][2]
+        cds_s = sorted((a, b) for a, b, _ in ivs)
+        pred_tx_set.add((st, tuple(cds_s)))
+        if DG.check_tx_internal_stop(seq, st, cds_s):
+            n_int_stop += 1
+        pa, pb = cds_s[0][0], cds_s[-1][1]
+        hits = sorted(
+            (r0, r1)
+            for rst, r0, r1, rivs in ref_spans
+            if rst == st and r1 > pa and r0 < pb and any(b > ra and a < rb_ for a, b in cds_s for ra, rb_ in rivs)
+        )
+        chain: List[Tuple[int, int]] = []
+        for h in hits:
+            if not chain or h[0] >= chain[-1][1]:
+                chain.append(h)
+        if len(chain) >= 2:
+            n_fused += 1
+            for h in chain:
+                fused_ref_spans.add((st, h[0], h[1]))
+
+    exact_ref_genes = sum(1 for txset in ref_gene_tx_sets.values() if txset & pred_tx_set)
+    return {
+        "n_tx": len(pred_tx),
+        "n_int_stop_tx": n_int_stop,
+        "n_fused_tx": n_fused,
+        "n_fused_ref_genes": len(fused_ref_spans),
+        "exact_ref_genes": exact_ref_genes,
+        "n_ref_genes": len(ref_gene_tx_sets),
+    }
+
+
+def _configure_offline_hf() -> None:
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+    if not os.environ.get("HF_HOME") and Path("/home/wyim/lsativa_rerun/HFmodels").is_dir():
+        os.environ["HF_HOME"] = "/home/wyim/lsativa_rerun/HFmodels"
+
+
+def run_holdout_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
+    """Encode dense logits (or reuse cache) on unseen holdout N=102 and run locked Step 2 DAG."""
+    import torch
+    import step4_pipeline as P4  # noqa: E402
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    cache_dir = Path(args.holdout_cache_dir)
+    rows = [json.loads(ln) for ln in open(args.holdout_jsonl) if ln.strip()]
+
+    _configure_offline_hf()
+    model = ctx = ev_lk = None
+
+    def _ensure():
+        nonlocal model, ctx, ev_lk
+        if model is None:
+            model, ctx = ED.setup_model_and_ctx(args)
+            ev_lk = S4.EvidenceLookup(Path(args.holdout_ev_npz)) if Path(args.holdout_ev_npz).is_file() else None
+
+    for mode in ("de_novo", "evidence_on"):
+        is_dn = (mode == "de_novo")
+        mdir = cache_dir / mode
+        mdir.mkdir(parents=True, exist_ok=True)
+        missing = [r for r in rows if not (mdir / f"rn_{int(r['rn'])}.npz").is_file()]
+        if missing:
+            _ensure()
+            t0 = time.time()
+            for idx, r in enumerate(missing):
+                rn = int(r["rn"])
+                L = len(r["sequence"])
+                col, _ = P4.build_window_batch(
+                    r["sequence"], rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"], is_denovo=is_dn
+                )
+                feats = P4.encode_window_features(model, col, is_dn, ctx["device"])
+                sl = feats["seg_logits"][0, :L].float().cpu().numpy().astype(np.float16)
+                bl = feats["bnd_logits"][0, : L + 1].float().cpu().numpy().astype(np.float16)
+                del feats
+                np.savez(mdir / f"rn_{rn}.npz", seg_logits=sl, bnd_logits=bl)
+                if (idx + 1) % 25 == 0 or idx + 1 == len(missing):
+                    torch.cuda.empty_cache()
+                    print(f"  [holdout cache {mode}: {idx+1}/{len(missing)} t={time.time()-t0:.1f}s]", flush=True)
+
+    if ev_lk is not None:
+        ev_lk.close()
+    if model is not None:
+        del model
+        torch.cuda.empty_cache()
+
+    rep = SD.eval_dag_on_dev(
+        cache_dir, Path(args.holdout_jsonl), Path(args.helixer_holdout_gff),
+        out_dir / "step2_dag_holdout.json", cfg, benchmark_label="Unseen Holdout",
+    )
+    return rep
+
+
+def run_chr4_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
+    """Encode dense logits on Chr4 61,440-bp tiles, decode via locked Step 2 DAG, and reconcile."""
+    import torch
+    import step4_pipeline as P4  # noqa: E402
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    seq = S4.read_fasta(Path(args.fasta), chroms=[args.chrom])[args.chrom]
+    clen = len(seq)
+    tiles = S4.plan_tiles({args.chrom: clen}, tile_len=args.tile_len, stride=args.stride)
+    ref_cds = S4.filter_and_normalize_ref_gff3(
+        Path(args.ref_gff3), out_dir / "ref.cds_only.gff3", chroms=[args.chrom], cds_only=True
+    )
+    ref_test_cds = out_dir / "ref_test_block.cds_only.gff3"
+    n_test_ref_mrna = subset_gff3_by_span(ref_cds, ref_test_cds, args.chrom, CHR4_TEST_LO, CHR4_TEST_HI)
+    hel_p = Path(args.helixer_chr4_gff3) if args.helixer_chr4_gff3 and Path(args.helixer_chr4_gff3).is_file() else None
+    gffcmp_bin = S4.find_gffcompare()
+
+    modes = [m.strip() for m in args.chr4_modes.split(",") if m.strip()]
+    _configure_offline_hf()
+    model = ctx = ev_lk = None
+
+    def _ensure():
+        nonlocal model, ctx, ev_lk
+        if model is None:
+            model, ctx = ED.setup_model_and_ctx(args)
+            ev_lk = S4.EvidenceLookup(Path(args.genome_ev)) if Path(args.genome_ev).is_file() else None
+
+    results: Dict[str, Any] = {
+        "chrom": args.chrom,
+        "clen": clen,
+        "tile_len": args.tile_len,
+        "stride": args.stride,
+        "n_tiles": len(tiles),
+        "n_test_ref_mrna": n_test_ref_mrna,
+        "modes": {},
+    }
+
+    for mode in modes:
+        is_dn = (mode == "de_novo")
+        arm_key = f"dag_{mode}"
+        tiles_jsonl = out_dir / f"tiles_{arm_key}.jsonl"
+        scored_rows: List[Dict[str, Any]] = []
+        if tiles_jsonl.is_file() and sum(1 for _ in open(tiles_jsonl)) == len(tiles):
+            scored_rows = [json.loads(ln) for ln in open(tiles_jsonl) if ln.strip()]
+            scored_rows.sort(key=lambda r: int(r["tile_idx"]))
+            print(f"  [reusing existing {tiles_jsonl} ({len(scored_rows)} tiles)]", flush=True)
+        else:
+            _ensure()
+            t0 = time.time()
+            tmp_rows: List[Dict[str, Any]] = []
+            for tidx, tinfo in enumerate(tiles):
+                ws, we, ml = int(tinfo["start0"]), int(tinfo["end0"]), int(tinfo["model_len"])
+                L_tile = we - ws
+                if not is_dn and ev_lk is not None:
+                    ev_rn = ev_lk.resolve_tile_rn(tidx, args.chrom, ws, we)
+                    use_rn = ev_rn if ev_rn is not None else -(tidx + 1)
+                else:
+                    use_rn = -(tidx + 1)
+                col, _ = P4.build_window_batch(
+                    seq[ws:we], use_rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"],
+                    is_denovo=is_dn, model_len=ml,
+                )
+                feats = P4.encode_window_features(model, col, is_dn, ctx["device"])
+                sl = feats["seg_logits"][0, :L_tile].float().cpu().numpy().astype(np.float16)
+                bl = feats["bnd_logits"][0, : L_tile + 1].float().cpu().numpy().astype(np.float16)
+                del feats
+
+                gsf, gf = SD.decode_window_dag(seq[ws:we], sl, bl, cfg)
+                st_str = "non-empty-valid" if (gsf and gsf != rb.EMPTY) else "empty"
+                tmp_rows.append({
+                    "tile_idx": tidx,
+                    "ws": ws,
+                    "we": we,
+                    arm_key: {"status": st_str, "gsf_v2s": gsf, "gene_feats": gf},
+                })
+                if (tidx + 1) % 100 == 0 or tidx + 1 == len(tiles):
+                    torch.cuda.empty_cache()
+                    print(f"  [Chr4 {mode}: {tidx+1}/{len(tiles)} t={time.time()-t0:.1f}s]", flush=True)
+            with open(tiles_jsonl, "w") as fh:
+                for row in tmp_rows:
+                    fh.write(json.dumps(row) + "\n")
+            scored_rows = tmp_rows
+
+        arm_dir = out_dir / arm_key
+        summ, _ = EC.filter_and_reconcile_arm(
+            scored_rows=scored_rows,
+            tiles=tiles,
+            chrom=args.chrom,
+            clen=clen,
+            arm_key=arm_key,
+            min_p_cds_same=cfg.min_p_cds_same,
+            edge_margin=args.edge_margin,
+            ref_cds=ref_cds,
+            helixer_gff=hel_p,
+            gffcompare_bin=gffcmp_bin,
+            out_dir=arm_dir,
+            source_label=f"transgenic_{arm_key}",
+        )
+        pred_cds = arm_dir / "pred.cds_only.gff3"
+        pred_test = arm_dir / "pred_test_block.cds_only.gff3"
+        subset_gff3_by_span(pred_cds, pred_test, args.chrom, CHR4_TEST_LO, CHR4_TEST_HI)
+        summ["test_block_scores"] = S4.score_whole_genome_cds(ref_test_cds, pred_test, chroms=[args.chrom])
+        summ["orf_and_fusions"] = audit_gff_orf_fusions_and_exact(seq, ref_cds, pred_cds, args.chrom)
+        results["modes"][mode] = summ
+        (out_dir / "step2_dag_chr4.json").write_text(json.dumps(results, indent=1) + "\n")
+
+    if ev_lk is not None:
+        ev_lk.close()
+    if model is not None:
+        del model
+        torch.cuda.empty_cache()
+
+    # Format concise Markdown summary
+    md = [
+        "# Step 2 Semi-Markov DAG (`dev`-Locked) on Whole `A. thaliana Chr4` (`0` Retraining)",
+        "",
+        "| Mode | Genes | `cds_bp_f1` | `bf1` | `iv_f1` | `tx_f1` | `ic_f1` | Base `Sn/Sp` | Exact Ref (`4,128`) | Hits (`4,128`) | `Int * tx` | Fused tx (Ref) | Unseen `1-Mb` `tx / ic / bp` |",
+        "|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---|",
+    ]
+    for mode, summ in results["modes"].items():
+        sc = summ["scores"]
+        ts = summ["test_block_scores"]
+        oa = summ["orf_and_fusions"]
+        bs = summ.get("gffcompare", {}).get("levels", {}).get("base", {})
+        rc = summ["recovery"]
+        md.append(
+            f"| `dag_{mode}` | `{summ['n_pred_genes']:,}` | `{sc['cds_bp_f1']:.4f}` | `{sc['boundary_f1']:.4f}` | "
+            f"`{sc['interval_f1']:.4f}` | **`{sc['cds_tx_exact']:.4f}`** | **`{sc['intron_chain_exact']:.4f}`** | "
+            f"`{bs.get('sn', 0):.1f} / {bs.get('sp', 0):.1f}` | **`{oa['exact_ref_genes']:,}`** | "
+            f"`{rc['ref_genes_cds_ov1bp_hit']:,}` | `{oa['n_int_stop_tx']:,}` (`{oa['n_tx']:,}`) | "
+            f"`{oa['n_fused_tx']}` (`{oa['n_fused_ref_genes']}`) | "
+            f"`{ts['cds_tx_exact']:.4f} / {ts['intron_chain_exact']:.4f} / {ts['cds_bp_f1']:.4f}` |"
+        )
+    md_txt = "\n".join(md) + "\n"
+    (out_dir / "step2_dag_chr4.md").write_text(md_txt)
+    (out_dir / "step2_dag_chr4.json").write_text(json.dumps(results, indent=1) + "\n")
+    print(md_txt, flush=True)
+    return results
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ckpt", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step3_biptr_v2_20261202/best_valid.pt")
+    ap.add_argument("--base-v2-ckpt", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step25_gate_20261202/runs_v2/step25v2_best_dev.pt")
+    ap.add_argument("--e22-safetensors", default="/home/pgl/scratch1/wyim/wp5_decode/a2/ckpt_e22/B6/epoch_22/model.safetensors")
+    ap.add_argument("--config", default="/home/wyim/wp5/src_40c96b8/configs/b6_400m_win_v3.json")
+    ap.add_argument("--repo-dir", default="/home/wyim/wp5/src_40c96b8")
+    ap.add_argument("--v2s-dir", default=str(V2S_DIR))
+    ap.add_argument("--step25-scripts-dir", default=str(STEP25_DIR))
+    ap.add_argument("--device", default="cuda:0")
+    ap.add_argument("--run-holdout", action="store_true")
+    ap.add_argument("--run-chr4", action="store_true")
+    ap.add_argument("--holdout-jsonl", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step4_eval_bundles/clean_eval_20261205/holdout_multitier_t1clean_fresh_ev.jsonl")
+    ap.add_argument("--holdout-ev-npz", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step4_eval_bundles/clean_eval_20261205/holdout_multitier_t1clean_fresh_ev.npz")
+    ap.add_argument("--helixer-holdout-gff", default="/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/helixer_holdout.gff3")
+    ap.add_argument("--holdout-cache-dir", default="/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/diag_20261207/holdout_dense_cache")
+    ap.add_argument("--fasta", default="/home/pgl/scratch1/wyim/transgenic_data/genomes_src/genomes/Athaliana_167_TAIR10.fa")
+    ap.add_argument("--ref-gff3", default="/home/pgl/scratch1/wyim/transgenic_data/genomes_src/genomes/Athaliana_167_TAIR10.gene.clean.gff3")
+    ap.add_argument("--genome-ev", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step4_eval_bundles/ath_chr4_ev.npz")
+    ap.add_argument("--helixer-chr4-gff3", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step4_step3_v2_20261204/whole_genome/helixer_subset.cds_only.gff3")
+    ap.add_argument("--chrom", default="Chr4")
+    ap.add_argument("--tile-len", type=int, default=61440)
+    ap.add_argument("--stride", type=int, default=30720)
+    ap.add_argument("--edge-margin", type=int, default=1000)
+    ap.add_argument("--chr4-modes", default="de_novo,evidence_on")
+    ap.add_argument("--out-dir", required=True)
+    args = ap.parse_args()
+
+    cfg = SD.DagConfig()  # Exact dev-locked configuration; zero tuning on holdout/Chr4!
+    out_dir = Path(args.out_dir)
+    if args.run_holdout:
+        run_holdout_oof(args, cfg, out_dir / "holdout_oof")
+    if args.run_chr4:
+        run_chr4_oof(args, cfg, out_dir / "chr4_oof")
+    print("OOF_DAG_ALL_DONE", str(out_dir), flush=True)
+
+
+if __name__ == "__main__":
+    main()
