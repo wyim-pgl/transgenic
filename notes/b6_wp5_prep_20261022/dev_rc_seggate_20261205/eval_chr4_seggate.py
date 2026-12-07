@@ -52,7 +52,7 @@ import step4_core as S4  # noqa: E402
 
 
 def load_tile_arms(b2_tiles_jsonl: Optional[Path], base_tiles_jsonl: Optional[Path]) -> Dict[str, List[Dict[str, Any]]]:
-    """Load decoded tile status/gsf_v2s lists keyed by arm name ('ev_b2', 'ev_base')."""
+    """Load decoded EV tile status/gsf_v2s lists keyed by arm name ('ev_b2', 'ev_base')."""
     arms: Dict[str, List[Dict[str, Any]]] = {}
     if b2_tiles_jsonl and b2_tiles_jsonl.is_file():
         with open(b2_tiles_jsonl) as fh:
@@ -78,38 +78,120 @@ def load_tile_arms(b2_tiles_jsonl: Optional[Path], base_tiles_jsonl: Optional[Pa
     return arms
 
 
-def score_tiles_encoder_only(
+def load_denovo_arms(
+    chrom: str,
+    clen: int,
+    tile_len: int,
+    fixed_tiles: Sequence[Dict[str, Any]],
+    dn_base_tiles: Optional[Path],
+    dn_b2_tiles: Optional[Path],
+    dn_d2_tiles: Optional[Path],
+) -> Tuple[Dict[str, List[Dict[str, Any]]], Dict[str, List[Dict[str, Any]]]]:
+    """Load Chr4 de novo arms ('dn_base', 'dn_b2', 'dn_d2') with per-arm fixed or adaptive tile geometries."""
+    arms: Dict[str, List[Dict[str, Any]]] = {}
+    tiles_by_arm: Dict[str, List[Dict[str, Any]]] = {}
+
+    if dn_base_tiles and dn_base_tiles.is_file():
+        with open(dn_base_tiles) as fh:
+            rows = [json.loads(ln) for ln in fh if ln.strip()]
+        rows.sort(key=lambda r: int(r["tile_idx"]))
+        if len(rows) != len(fixed_tiles):
+            raise ValueError(f"dn_base tile count {len(rows)} != fixed {len(fixed_tiles)}")
+        arms["dn_base"] = [
+            {"tile_idx": int(r["tile_idx"]), "status": r["status"], "gsf_v2s": r.get("gsf_v2s", "")}
+            for r in rows
+        ]
+        tiles_by_arm["dn_base"] = list(fixed_tiles)
+
+    for arm_name, path in (("dn_b2", dn_b2_tiles), ("dn_d2", dn_d2_tiles)):
+        if not path or not path.is_file():
+            continue
+        with open(path) as fh:
+            rows = [json.loads(ln) for ln in fh if ln.strip()]
+        rows.sort(key=lambda r: int(r["tile_idx"]))
+        arms[arm_name] = [
+            {"tile_idx": int(r["tile_idx"]), "status": r["status"], "gsf_v2s": r.get("gsf_v2s", "")}
+            for r in rows
+        ]
+        t_list: List[Dict[str, Any]] = []
+        for r in rows:
+            ws = int(r["ws"])
+            we = min(clen, ws + tile_len)
+            t_list.append({
+                "chrom": chrom,
+                "chrom_len": clen,
+                "start0": ws,
+                "end0": we,
+                "model_len": we - ws,
+                "is_leftmost": (ws == 0),
+                "is_rightmost": (we >= clen),
+            })
+        tiles_by_arm[arm_name] = t_list
+    return arms, tiles_by_arm
+
+
+def score_arms_encoder_only(
     args,
     seq: str,
-    tiles: Sequence[Dict[str, Any]],
     arms_tiles: Dict[str, List[Dict[str, Any]]],
-    scored_jsonl: Path,
-) -> List[Dict[str, Any]]:
-    """Run one encoder-only GPU pass across all tiles and score seg_logits/bnd_logits per gene."""
+    tiles_by_arm: Dict[str, Sequence[Dict[str, Any]]],
+    is_denovo: bool,
+    out_dir: Path,
+) -> Dict[str, List[Dict[str, Any]]]:
+    """Run deduplicated encoder-only GPU passes across arm tile geometries and cache scored JSONLs."""
     import numpy as np
     import torch
     import step4_pipeline as P4  # noqa: E402
 
     arm_names = sorted(arms_tiles)
-    for name in arm_names:
-        if len(arms_tiles[name]) != len(tiles):
-            raise ValueError(f"Arm {name} tile count {len(arms_tiles[name])} != expected {len(tiles)}")
+    done_by_arm: Dict[str, Dict[int, Dict[str, Any]]] = {name: {} for name in arm_names}
 
-    done: Dict[int, Dict[str, Any]] = {}
-    if scored_jsonl.is_file():
-        with open(scored_jsonl) as fh:
+    # Support legacy EV single-file cache if present alongside per-arm caches
+    legacy_p = out_dir / "scored_tiles.jsonl"
+    if not is_denovo and legacy_p.is_file():
+        with open(legacy_p) as fh:
             for ln in fh:
                 if not ln.strip():
                     continue
                 try:
                     r = json.loads(ln)
-                    if all(a in r for a in arm_names):
-                        done[int(r["tile_idx"])] = r
+                    tid = int(r["tile_idx"])
+                    for name in arm_names:
+                        if name in r:
+                            done_by_arm[name][tid] = {
+                                "tile_idx": tid, "ws": r["ws"], "we": r["we"], "ev_rn": r.get("ev_rn"),
+                                "win_max_cds_p": r.get("win_max_cds_p"), name: r[name],
+                            }
                 except json.JSONDecodeError:
                     break
-        if len(done) == len(tiles):
-            print(f"Reusing complete cached encoder features: {scored_jsonl} ({len(done)} tiles)", flush=True)
-            return [done[i] for i in range(len(tiles))]
+
+    for name in arm_names:
+        arm_cache = out_dir / f"scored_{name}.jsonl"
+        if arm_cache.is_file():
+            with open(arm_cache) as fh:
+                for ln in fh:
+                    if not ln.strip():
+                        continue
+                    try:
+                        r = json.loads(ln)
+                        if name in r:
+                            done_by_arm[name][int(r["tile_idx"])] = r
+                    except json.JSONDecodeError:
+                        break
+
+    pending_groups: Dict[Tuple[int, int, int], List[Tuple[str, int]]] = collections.defaultdict(list)
+    for name in arm_names:
+        tiles = tiles_by_arm[name]
+        if len(arms_tiles[name]) != len(tiles):
+            raise ValueError(f"Arm {name} tile count {len(arms_tiles[name])} != expected {len(tiles)}")
+        for idx_t, tinfo in enumerate(tiles):
+            if idx_t not in done_by_arm[name]:
+                key = (int(tinfo["start0"]), int(tinfo["end0"]), int(tinfo["model_len"]))
+                pending_groups[key].append((name, idx_t))
+
+    if not pending_groups:
+        print(f"Reusing complete cached encoder features for {arm_names}", flush=True)
+        return {name: [done_by_arm[name][i] for i in range(len(tiles_by_arm[name]))] for name in arm_names}
 
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
@@ -117,57 +199,64 @@ def score_tiles_encoder_only(
         os.environ["HF_HOME"] = "/home/wyim/lsativa_rerun/HFmodels"
 
     model, ctx = ED.setup_model_and_ctx(args)
-    ev_lk = S4.EvidenceLookup(Path(args.genome_ev))
+    ev_lk = None if is_denovo else S4.EvidenceLookup(Path(args.genome_ev))
     sig_cols = [c for c in range(31) if c not in (7, 15, 23)]
-    open_mode = "a" if done else "w"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    handles = {
+        name: open(out_dir / f"scored_{name}.jsonl", "a" if done_by_arm[name] else "w")
+        for name in arm_names
+    }
+    sorted_keys = sorted(pending_groups)
     t0 = time.time()
     try:
-        scored_jsonl.parent.mkdir(parents=True, exist_ok=True)
-        with open(scored_jsonl, open_mode) as out_f:
-            for idx_t, tinfo in enumerate(tiles):
-                if idx_t in done:
-                    continue
-                ws, we, ml = int(tinfo["start0"]), int(tinfo["end0"]), int(tinfo["model_len"])
-                L_tile = we - ws
-                ev_rn = ev_lk.resolve_tile_rn(idx_t, args.chrom, ws, we)
-                use_rn = ev_rn if ev_rn is not None else -(idx_t + 1)
+        for gi, (ws, we, ml) in enumerate(sorted_keys):
+            L_tile = we - ws
+            rep_idx = pending_groups[(ws, we, ml)][0][1]
+            ev_rn = ev_lk.resolve_tile_rn(rep_idx, args.chrom, ws, we) if ev_lk is not None else None
+            use_rn = ev_rn if ev_rn is not None else -(rep_idx + 1)
 
-                col, _ = P4.build_window_batch(
-                    seq[ws:we], use_rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"],
-                    is_denovo=False, model_len=ml,
-                )
-                feats = P4.encode_window_features(model, col, False, ctx["device"])
-                seg_probs = torch.softmax(feats["seg_logits"][0, :L_tile].float(), dim=-1).cpu().numpy()
-                bnd_probs = torch.softmax(feats["bnd_logits"][0, :L_tile].float(), dim=-1).cpu().numpy()
-                del feats
+            col, _ = P4.build_window_batch(
+                seq[ws:we], use_rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"],
+                is_denovo=is_denovo, model_len=ml,
+            )
+            feats = P4.encode_window_features(model, col, is_denovo, ctx["device"])
+            seg_probs = torch.softmax(feats["seg_logits"][0, :L_tile].float(), dim=-1).cpu().numpy()
+            bnd_probs = torch.softmax(feats["bnd_logits"][0, :L_tile].float(), dim=-1).cpu().numpy()
+            del feats
 
-                tr_sig_mask = None
-                if ev_lk.has_rn(use_rn):
-                    tr_arr = ev_lk.get(use_rn, ml)[0][:L_tile]
-                    tr_sig_mask = np.any(np.asarray(tr_arr)[:, sig_cols] != 0, axis=1)
+            tr_sig_mask = None
+            if ev_lk is not None and ev_lk.has_rn(use_rn):
+                tr_arr = ev_lk.get(use_rn, ml)[0][:L_tile]
+                tr_sig_mask = np.any(np.asarray(tr_arr)[:, sig_cols] != 0, axis=1)
 
+            win_max_p = round(float(seg_probs[:, 5:11].sum(axis=1).max()), 5)
+            for name, idx_t in pending_groups[(ws, we, ml)]:
+                trec = arms_tiles[name][idx_t]
+                gsf = trec["gsf_v2s"] if trec["status"] == "non-empty-valid" else ""
+                g_feats = ED.compute_gene_seg_features(gsf, seg_probs, bnd_probs, ctx["rb"], tr_sig_mask)
                 row_out: Dict[str, Any] = {
-                    "tile_idx": idx_t, "ws": ws, "we": we, "ev_rn": use_rn,
-                    "win_max_cds_p": round(float(seg_probs[:, 5:11].sum(axis=1).max()), 5),
-                }
-                for name in arm_names:
-                    trec = arms_tiles[name][idx_t]
-                    gsf = trec["gsf_v2s"] if trec["status"] == "non-empty-valid" else ""
-                    g_feats = ED.compute_gene_seg_features(gsf, seg_probs, bnd_probs, ctx["rb"], tr_sig_mask)
-                    row_out[name] = {
+                    "tile_idx": idx_t, "ws": ws, "we": we, "ev_rn": None if is_denovo else use_rn,
+                    "win_max_cds_p": win_max_p,
+                    name: {
                         "status": trec["status"],
                         "gsf_v2s": trec["gsf_v2s"],
                         "gene_feats": g_feats,
-                    }
-                done[idx_t] = row_out
-                out_f.write(json.dumps(row_out) + "\n")
-                out_f.flush()
-                if (idx_t + 1) % 50 == 0 or idx_t + 1 == len(tiles):
-                    torch.cuda.empty_cache()
-                    print(f"  [encode {idx_t+1}/{len(tiles)} t={time.time()-t0:.1f}s]", flush=True)
+                    },
+                }
+                done_by_arm[name][idx_t] = row_out
+                handles[name].write(json.dumps(row_out) + "\n")
+                handles[name].flush()
+
+            if (gi + 1) % 50 == 0 or gi + 1 == len(sorted_keys):
+                torch.cuda.empty_cache()
+                print(f"  [encode {gi+1}/{len(sorted_keys)} unique tiles t={time.time()-t0:.1f}s]", flush=True)
     finally:
-        ev_lk.close()
-    return [done[i] for i in range(len(tiles))]
+        for fh in handles.values():
+            fh.close()
+        if ev_lk is not None:
+            ev_lk.close()
+
+    return {name: [done_by_arm[name][i] for i in range(len(tiles_by_arm[name]))] for name in arm_names}
 
 
 def check_gff3_integrity(gff_path: Path) -> Dict[str, int]:
@@ -371,12 +460,14 @@ def audit_filtered_removed_genes(
 
 
 def extract_expected_metrics(summary_path: Path, arm_key: str) -> Tuple[int, Dict[str, Any]]:
-    """Read expected gene count and metric dict from chr4_ev_b2/summary.json or whole_genome_summary.json."""
+    """Read expected gene count and metric dict from Chr4 arm summary.json or whole_genome_summary.json."""
     obj = json.loads(summary_path.read_text())
     if "n_pred_genes" in obj and "scores" in obj and "cds_bp_f1" in obj["scores"]:
         return int(obj["n_pred_genes"]), obj["scores"]
     if arm_key == "ev_base" and "reconciled_genes_ev" in obj and "transgenic_v2_ev" in obj.get("scores", {}):
         return int(obj["reconciled_genes_ev"]), obj["scores"]["transgenic_v2_ev"]
+    if arm_key == "dn_base" and "reconciled_genes" in obj and "transgenic_v2" in obj.get("scores", {}):
+        return int(obj["reconciled_genes"]), obj["scores"]["transgenic_v2"]
     raise ValueError(f"Unrecognized expected summary schema at {summary_path} for arm={arm_key}")
 
 
@@ -401,10 +492,10 @@ def verify_unfiltered_parity(arm_key: str, summ_zero: Dict[str, Any], expected_s
     )
 
 
-def format_comparison_markdown(results: Dict[str, Dict[str, Any]], audits: Dict[str, Dict[str, Any]]) -> str:
+def format_comparison_markdown(results: Dict[str, Dict[str, Any]], audits: Dict[str, Dict[str, Any]], mode_label: str = "Evidence-ON") -> str:
     """Render concise Markdown comparison table across baseline and seg_logits>=0.50 Chr4 runs."""
     lines = [
-        "# Chr4 Whole-Genome Evidence-ON + Holdout-Frozen `seg_logits >= 0.50` Filter Results",
+        f"# Chr4 Whole-Genome {mode_label} + Holdout-Frozen `seg_logits >= 0.50` Filter Results",
         "",
         "Frozen threshold applied BEFORE cross-tile `reconcile_whole_genome_candidates`: `min_p_cds_same = 0.50`.",
         "",
@@ -454,10 +545,15 @@ def main() -> None:
     ap.add_argument("--ref-gff3", default="/home/pgl/scratch1/wyim/transgenic_data/genomes_src/genomes/Athaliana_167_TAIR10.gene.clean.gff3")
     ap.add_argument("--genome-ev", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step4_eval_bundles/ath_chr4_ev.npz")
     ap.add_argument("--helixer-gff3", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step4_step3_v2_20261204/whole_genome/helixer_subset.cds_only.gff3")
+    ap.add_argument("--mode", choices=("ev", "denovo"), default="ev")
     ap.add_argument("--b2-tiles", default="/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr4_ev_b2/tiles.jsonl")
     ap.add_argument("--b2-expected-summary", default="/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr4_ev_b2/summary.json")
     ap.add_argument("--base-tiles", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step4_step3_v2_20261204/whole_genome/tiles_progress.jsonl")
     ap.add_argument("--base-expected-summary", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step4_step3_v2_20261204/whole_genome/whole_genome_summary.json")
+    ap.add_argument("--dn-b2-tiles", default="/home/pgl/scratch1/wyim/wp5_decode/a2/wg_recall_fix_20261205/arms/C4_B2_fixed_eos05_fb/whole_genome/tiles.jsonl")
+    ap.add_argument("--dn-b2-expected-summary", default="/home/pgl/scratch1/wyim/wp5_decode/a2/wg_recall_fix_20261205/arms/C4_B2_fixed_eos05_fb/whole_genome/summary.json")
+    ap.add_argument("--dn-d2-tiles", default="/home/pgl/scratch1/wyim/wp5_decode/a2/wg_recall_fix_20261205/arms/C4_D2_adapt_eos05_fb/whole_genome/tiles.jsonl")
+    ap.add_argument("--dn-d2-expected-summary", default="/home/pgl/scratch1/wyim/wp5_decode/a2/wg_recall_fix_20261205/arms/C4_D2_adapt_eos05_fb/whole_genome/summary.json")
     ap.add_argument("--chrom", default="Chr4")
     ap.add_argument("--tile-len", type=int, default=61440)
     ap.add_argument("--stride", type=int, default=30720)
@@ -471,30 +567,50 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     seq = S4.read_fasta(Path(args.fasta), chroms=[args.chrom])[args.chrom]
     clen = len(seq)
-    tiles = S4.plan_tiles({args.chrom: clen}, tile_len=args.tile_len, stride=args.stride)
-    arms_tiles = load_tile_arms(
-        Path(args.b2_tiles) if args.b2_tiles else None,
-        Path(args.base_tiles) if args.base_tiles else None,
-    )
+    fixed_tiles = S4.plan_tiles({args.chrom: clen}, tile_len=args.tile_len, stride=args.stride)
+    is_denovo = (args.mode == "denovo")
+    if not is_denovo:
+        arms_tiles = load_tile_arms(
+            Path(args.b2_tiles) if args.b2_tiles else None,
+            Path(args.base_tiles) if args.base_tiles else None,
+        )
+        tiles_by_arm = {k: fixed_tiles for k in arms_tiles}
+        expected_map = {
+            "ev_b2": Path(args.b2_expected_summary) if args.b2_expected_summary else None,
+            "ev_base": Path(args.base_expected_summary) if args.base_expected_summary else None,
+        }
+        mode_label = "Evidence-ON"
+    else:
+        arms_tiles, tiles_by_arm = load_denovo_arms(
+            args.chrom, clen, args.tile_len, fixed_tiles,
+            Path(args.base_tiles) if args.base_tiles else None,
+            Path(args.dn_b2_tiles) if args.dn_b2_tiles else None,
+            Path(args.dn_d2_tiles) if args.dn_d2_tiles else None,
+        )
+        expected_map = {
+            "dn_base": Path(args.base_expected_summary) if args.base_expected_summary else None,
+            "dn_b2": Path(args.dn_b2_expected_summary) if args.dn_b2_expected_summary else None,
+            "dn_d2": Path(args.dn_d2_expected_summary) if args.dn_d2_expected_summary else None,
+        }
+        mode_label = "De Novo"
+
     if not arms_tiles:
         raise RuntimeError("No input tile JSONLs found.")
 
-    scored_rows = score_tiles_encoder_only(args, seq, tiles, arms_tiles, out_dir / "scored_tiles.jsonl")
+    scored_by_arm = score_arms_encoder_only(args, seq, arms_tiles, tiles_by_arm, is_denovo, out_dir)
     ref_cds = S4.filter_and_normalize_ref_gff3(Path(args.ref_gff3), out_dir / "ref.cds_only.gff3", chroms=[args.chrom], cds_only=True)
     ref_sha = hashlib.sha256(ref_cds.read_bytes()).hexdigest()
     hel_p = Path(args.helixer_gff3) if args.helixer_gff3 and Path(args.helixer_gff3).is_file() else None
     gffcmp_bin = S4.find_gffcompare()
 
-    expected_map = {
-        "ev_b2": Path(args.b2_expected_summary) if args.b2_expected_summary else None,
-        "ev_base": Path(args.base_expected_summary) if args.base_expected_summary else None,
-    }
     results: Dict[str, Dict[str, Any]] = {}
     audits: Dict[str, Dict[str, Any]] = {}
 
     for arm_key in sorted(arms_tiles):
+        arm_tiles = tiles_by_arm[arm_key]
+        arm_scored = scored_by_arm[arm_key]
         summ0, cands0 = filter_and_reconcile_arm(
-            scored_rows, tiles, args.chrom, clen, arm_key, 0.0, args.edge_margin,
+            arm_scored, arm_tiles, args.chrom, clen, arm_key, 0.0, args.edge_margin,
             ref_cds, hel_p, gffcmp_bin, out_dir / f"{arm_key}_thr000", f"tg_{arm_key}",
         )
         exp_p = expected_map.get(arm_key)
@@ -503,7 +619,7 @@ def main() -> None:
         results[f"{arm_key}_raw"] = summ0
 
         summ_f, cands_f = filter_and_reconcile_arm(
-            scored_rows, tiles, args.chrom, clen, arm_key, args.frozen_thr, args.edge_margin,
+            arm_scored, arm_tiles, args.chrom, clen, arm_key, args.frozen_thr, args.edge_margin,
             ref_cds, hel_p, gffcmp_bin, out_dir / f"{arm_key}_seg050", f"tg_{arm_key}_seg050",
         )
         for tag, sm in ((f"{arm_key}_raw", summ0), (f"{arm_key}_seg050", summ_f)):
@@ -513,12 +629,12 @@ def main() -> None:
         results[f"{arm_key}_seg050"] = summ_f
         audits[arm_key] = audit_filtered_removed_genes(cands0, cands_f, ref_cds, args.chrom, clen)
 
-    summary_bundle = {"ref_cds_sha256": ref_sha, "frozen_thr": args.frozen_thr, "results": results, "audits": audits}
+    summary_bundle = {"mode": args.mode, "ref_cds_sha256": ref_sha, "frozen_thr": args.frozen_thr, "results": results, "audits": audits}
     (out_dir / "chr4_seggate_summary.json").write_text(json.dumps(summary_bundle, indent=1) + "\n")
-    md = format_comparison_markdown(results, audits)
+    md = format_comparison_markdown(results, audits, mode_label=mode_label)
     (out_dir / "chr4_seggate_summary.md").write_text(md)
     print(md, flush=True)
-    print("CHR4_SEGGATE_DONE", json.dumps({"ref_cds_sha256": ref_sha, "arms": list(results.keys())}), flush=True)
+    print("CHR4_SEGGATE_DONE", json.dumps({"mode": args.mode, "ref_cds_sha256": ref_sha, "arms": list(results.keys())}), flush=True)
 
 
 if __name__ == "__main__":

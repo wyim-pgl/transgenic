@@ -101,6 +101,30 @@ class TestChr4Seggate(unittest.TestCase):
             self.assertEqual([r["tile_idx"] for r in arms["ev_b2"]], [0, 1])
             self.assertEqual(arms["ev_base"][0]["gsf_v2s"], "y")
 
+    def test_load_denovo_arms_fixed_and_adaptive(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            fixed = S4.plan_tiles({"Chr4": 2400}, tile_len=1200, stride=600)
+            dn_base_p = p / "tiles_progress.jsonl"
+            dn_b2_p = p / "b2.jsonl"
+            dn_d2_p = p / "d2.jsonl"
+            dn_base_p.write_text("\n".join(json.dumps({"tile_idx": i, "status": "non-empty-valid", "gsf_v2s": f"g{i}"}) for i in range(len(fixed))) + "\n")
+            dn_b2_p.write_text("\n".join(json.dumps({"tile_idx": i, "ws": t["start0"], "status": "non-empty-valid", "gsf_v2s": f"b{i}"}) for i, t in enumerate(fixed)) + "\n")
+            d2_ws = [0, 300, 900, 1200]
+            dn_d2_p.write_text("\n".join(json.dumps({"tile_idx": i, "ws": w, "status": "non-empty-valid", "gsf_v2s": f"d{i}"}) for i, w in enumerate(d2_ws)) + "\n")
+            arms, tmap = ECS.load_denovo_arms("Chr4", 2400, 1200, fixed, dn_base_p, dn_b2_p, dn_d2_p)
+            self.assertEqual(sorted(arms), ["dn_b2", "dn_base", "dn_d2"])
+            self.assertEqual([t["start0"] for t in tmap["dn_d2"]], d2_ws)
+            self.assertTrue(tmap["dn_d2"][0]["is_leftmost"])
+            self.assertTrue(tmap["dn_d2"][-1]["is_rightmost"])
+
+            wg_sum = p / "wg.json"
+            sc = {"cds_bp_f1": 0.8, "boundary_f1": 0.7, "interval_f1": 0.6, "cds_tx_exact": 0.2, "intron_chain_exact": 0.2}
+            wg_sum.write_text(json.dumps({"reconciled_genes": 12, "scores": {"transgenic_v2": sc}}))
+            n_g, got_sc = ECS.extract_expected_metrics(wg_sum, "dn_base")
+            self.assertEqual(n_g, 12)
+            self.assertEqual(got_sc["cds_bp_f1"], 0.8)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,30 @@
+# gffcompare v0.12.6 | Command line was:
+#/home/pgl/scratch1/jlomas/miniforge3/bin/gffcompare -r /home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr4_dn_seggate_20261207/ref.cds_only.gff3 -o /home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr4_dn_seggate_20261207/dn_d2_seg050/cmp /home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr4_dn_seggate_20261207/dn_d2_seg050/pred.cds_only.gff3
+#
+
+#= Summary for dataset: /home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr4_dn_seggate_20261207/dn_d2_seg050/pred.cds_only.gff3 
+#     Query mRNAs :    4012 in    3312 loci  (3293 multi-exon transcripts)
+#            (413 multi-transcript loci, ~1.2 transcripts per locus)
+# Reference mRNAs :    5036 in    4122 loci  (3990 multi-exon)
+# Super-loci w/ reference transcripts:     3080
+#-----------------| Sensitivity | Precision  |
+        Base level:    84.7     |    91.7    |
+        Exon level:    65.3     |    72.8    |
+      Intron level:    73.7     |    80.1    |
+Intron chain level:    22.6     |    27.3    |
+  Transcript level:    17.9     |    22.4    |
+       Locus level:    21.8     |    27.1    |
+
+     Matching intron chains:     900
+       Matching transcripts:     900
+              Matching loci:     899
+
+          Missed exons:    3234/22623	( 14.3%)
+           Novel exons:    1562/20286	(  7.7%)
+        Missed introns:    2724/18062	( 15.1%)
+         Novel introns:    1659/16627	( 10.0%)
+           Missed loci:     748/4122	( 18.1%)
+            Novel loci:     144/3312	(  4.3%)
+
+ Total union super-loci across all input datasets: 3224 
+4012 out of 4012 consensus transcripts written in /home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr4_dn_seggate_20261207/dn_d2_seg050/cmp.annotated.gtf (0 discarded as redundant)
