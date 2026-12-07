@@ -183,6 +183,77 @@ def _configure_offline_hf() -> None:
         os.environ["HF_HOME"] = "/home/wyim/lsativa_rerun/HFmodels"
 
 
+def score_bundle_subgroups(
+    cache_root: Path,
+    bundle_jsonl: Path,
+    helixer_gff: Path,
+    cfg: SD.DagConfig,
+    benchmark_label: str = "Benchmark",
+) -> Dict[str, Any]:
+    """Compute evidence-tier (with_chains/tracks_only/no_evidence) and per-species DAG vs Helixer scores."""
+    rows = [json.loads(ln) for ln in open(bundle_jsonl) if ln.strip()]
+    hel_map = AN.load_helixer_cds_structures(helixer_gff) if helixer_gff and helixer_gff.is_file() else None
+    decoded_by_mode: Dict[str, List[Dict[str, Any]]] = {}
+    for mode in ("de_novo", "evidence_on"):
+        mdir = cache_root / mode
+        dec = []
+        for r in rows:
+            rn = int(r["rn"])
+            with np.load(mdir / f"rn_{rn}.npz") as npz:
+                gsf, _ = SD.decode_window_dag(r["sequence"], npz["seg_logits"], npz["bnd_logits"], cfg)
+            dec.append({"rn": rn, "locus_id": r["locus_id"], "gff": r["gff"], "gsf": gsf})
+        decoded_by_mode[mode] = dec
+
+    groups: List[Tuple[str, List[int]]] = []
+    if any("n_chains" in r or "tracks_nonzero_bp" in r for r in rows):
+        for name, pred_fn in (
+            ("with_chains", lambda r: int(r.get("n_chains", 0)) > 0),
+            ("tracks_only", lambda r: int(r.get("n_chains", 0)) == 0 and int(r.get("tracks_nonzero_bp", 0)) > 0),
+            ("no_evidence", lambda r: int(r.get("n_chains", 0)) == 0 and int(r.get("tracks_nonzero_bp", 0)) == 0),
+        ):
+            idxs = [i for i, r in enumerate(rows) if pred_fn(r)]
+            if idxs:
+                groups.append((f"ev:{name}", idxs))
+    for sp in sorted({str(r["species"]) for r in rows if r.get("species")}):
+        idxs = [i for i, r in enumerate(rows) if str(r.get("species", "")) == sp]
+        if idxs:
+            groups.append((f"sp:{sp}", idxs))
+
+    out_groups: Dict[str, Any] = {}
+    md = [
+        f"# Subgroup Breakdown — {benchmark_label} (`N={len(rows)}`)",
+        "",
+        "| Subgroup | N | Mode | `bp_f1` (`P/R`) | `bnd_f1` | `iv_f1` | `tx_f1` | `ic_f1` | Hits (`Pred`) |",
+        "|---|---:|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for gname, idxs in groups:
+        g_res: Dict[str, Any] = {"n": len(idxs)}
+        for mode in ("de_novo", "evidence_on"):
+            sub = [decoded_by_mode[mode][i] for i in idxs]
+            sc = AN.score_rows_detailed(sub, AN._gsf_pred_fn(lambda x: x["gsf"]))
+            g_res[mode] = sc
+            md.append(
+                f"| `{gname}` | `{len(idxs)}` | `{mode}` | `{sc['bp_f1']:.4f}` (`{sc['bp_p']:.3f}/{sc['bp_r']:.3f}`) | "
+                f"`{sc['bnd_f1']:.4f}` | `{sc['iv_f1']:.4f}` | **`{sc['tx_f1']:.4f}`** | **`{sc['ic_f1']:.4f}`** | "
+                f"`{sc['ref_hits']}/{sc['ref_genes']}` (`{sc['pred_genes']}`) |"
+            )
+        if hel_map is not None:
+            sub_r = [rows[i] for i in idxs]
+            hsc = AN.score_rows_detailed(
+                sub_r,
+                lambda r: (hel_map[r["locus_id"]][0], hel_map[r["locus_id"]][1], hel_map[r["locus_id"]][2], hel_map[r["locus_id"]][3], bool(hel_map[r["locus_id"]][3]))
+                if r["locus_id"] in hel_map else (set(), set(), set(), [], False),
+            )
+            g_res["helixer"] = hsc
+            md.append(
+                f"| `{gname}` | `{len(idxs)}` | `helixer` | `{hsc['bp_f1']:.4f}` (`{hsc['bp_p']:.3f}/{hsc['bp_r']:.3f}`) | "
+                f"`{hsc['bnd_f1']:.4f}` | `{hsc['iv_f1']:.4f}` | **`{hsc['tx_f1']:.4f}`** | **`{hsc['ic_f1']:.4f}`** | "
+                f"`{hsc['ref_hits']}/{hsc['ref_genes']}` (`{hsc['pred_genes']}`) |"
+            )
+        out_groups[gname] = g_res
+    return {"groups": out_groups, "markdown": "\n".join(md) + "\n"}
+
+
 def run_holdout_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
     """Encode dense logits (or reuse cache) on unseen holdout N=102 and run locked Step 2 DAG."""
     import torch
@@ -236,13 +307,16 @@ def run_holdout_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
 
     _encode_holdout_cache(cache_dir, is_rc=False)
     eval_cache_dir = cache_dir
-    out_json = out_dir / "step2_dag_holdout.json"
-    bench_lbl = "Unseen Holdout"
+    bname = args.bench_name
+    blabel = args.bench_label or ("Unseen Holdout" if bname == "holdout" else bname)
+    suffix = "_rc" if args.use_rc_ensemble else ""
+    out_json = out_dir / f"step2_dag_{bname}{suffix}.json"
+    bench_lbl = f"{blabel} (FWD+RC w={args.w_rc:.2f}, mb={args.max_bnd_boost:.2f})" if args.use_rc_ensemble else blabel
     if args.use_rc_ensemble:
         rc_cache_dir = Path(args.holdout_rc_cache_dir)
         _encode_holdout_cache(rc_cache_dir, is_rc=True)
         ens_dir_str = args.holdout_ens_cache_dir or str(
-            cache_dir.parent / f"holdout_ens_w{int(round(args.w_rc * 100)):02d}_mb{int(round(args.max_bnd_boost * 100)):02d}_cache"
+            cache_dir.parent / f"{bname}_ens_w{int(round(args.w_rc * 100)):02d}_mb{int(round(args.max_bnd_boost * 100)):02d}_cache"
         )
         ens_dir = Path(ens_dir_str)
         for mode in ("de_novo", "evidence_on"):
@@ -260,8 +334,6 @@ def run_holdout_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
                     )
                 np.savez(out_p, seg_logits=sl_e.astype(np.float16), bnd_logits=bl_e.astype(np.float16))
         eval_cache_dir = ens_dir
-        out_json = out_dir / "step2_dag_holdout_rc.json"
-        bench_lbl = f"Unseen Holdout (FWD+RC w={args.w_rc:.2f}, mb={args.max_bnd_boost:.2f})"
 
     if ev_lk is not None:
         ev_lk.close()
@@ -273,6 +345,13 @@ def run_holdout_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
         eval_cache_dir, Path(args.holdout_jsonl), Path(args.helixer_holdout_gff),
         out_json, cfg, benchmark_label=bench_lbl,
     )
+    if args.score_subgroups:
+        sub_rep = score_bundle_subgroups(
+            eval_cache_dir, Path(args.holdout_jsonl), Path(args.helixer_holdout_gff), cfg, benchmark_label=bench_lbl
+        )
+        rep["subgroups"] = sub_rep["groups"]
+        out_json.write_text(json.dumps(rep, indent=1) + "\n")
+        (out_dir / f"step2_dag_{bname}{suffix}_subgroups.md").write_text(sub_rep["markdown"])
     return rep
 
 
@@ -450,6 +529,9 @@ def main() -> None:
     ap.add_argument("--holdout-cache-dir", default="/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/diag_20261207/holdout_dense_cache")
     ap.add_argument("--holdout-rc-cache-dir", default="/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/diag_20261207/holdout_rc_dense_cache")
     ap.add_argument("--holdout-ens-cache-dir", default="")
+    ap.add_argument("--bench-name", default="holdout")
+    ap.add_argument("--bench-label", default="")
+    ap.add_argument("--score-subgroups", action="store_true")
     ap.add_argument("--use-rc-ensemble", action="store_true")
     ap.add_argument("--w-rc", type=float, default=0.25)
     ap.add_argument("--max-bnd-boost", type=float, default=0.15)
@@ -467,7 +549,8 @@ def main() -> None:
 
     cfg = SD.DagConfig()  # Exact dev-locked configuration; zero tuning on holdout/Chr4!
     out_dir = Path(args.out_dir)
-    holdout_sub = "holdout_oof_rc" if args.use_rc_ensemble else "holdout_oof"
+    bname = args.bench_name
+    holdout_sub = f"{bname}_oof_rc" if args.use_rc_ensemble else f"{bname}_oof"
     chr4_sub = "chr4_oof_rc" if args.use_rc_ensemble else "chr4_oof"
     if args.run_holdout:
         run_holdout_oof(args, cfg, out_dir / holdout_sub)

@@ -73,6 +73,22 @@ class TestEvalStep2DagOof(unittest.TestCase):
             au = EO.audit_gff_orf_fusions_and_exact(dna, ref_gff, tmp / "arm" / "pred.cds_only.gff3", "Chr4")
             self.assertEqual(au, {"n_tx": 2, "n_int_stop_tx": 0, "n_fused_tx": 0, "n_fused_ref_genes": 0, "exact_ref_genes": 2, "n_ref_genes": 2})
 
+            # Verify bundle subgroup scoring and eval_dag_on_dev work without an explicit window_len key.
+            import json
+            import numpy as np
+            croot = tmp / "cache"
+            for m in ("de_novo", "evidence_on"):
+                (croot / m).mkdir(parents=True, exist_ok=True)
+                np.savez(croot / m / "rn_42.npz", seg_logits=sl.astype(np.float16), bnd_logits=bl.astype(np.float16))
+            b_jsonl = tmp / "bundle.jsonl"
+            b_jsonl.write_text(json.dumps({"rn": 42, "locus_id": "loc42", "species": "Osativa", "n_chains": 2, "tracks_nonzero_bp": 500, "sequence": dna, "gff": gsf}) + "\n")
+            rep = SD.eval_dag_on_dev(croot, b_jsonl, tmp / "missing_hel.gff3", tmp / "out.json", cfg, benchmark_label="Synthetic")
+            self.assertAlmostEqual(rep["modes"]["de_novo"]["tiers"]["all"]["tx_f1"], 1.0, places=6)
+            sub = EO.score_bundle_subgroups(croot, b_jsonl, tmp / "missing_hel.gff3", cfg, benchmark_label="Synthetic")
+            self.assertIn("ev:with_chains", sub["groups"])
+            self.assertIn("sp:Osativa", sub["groups"])
+            self.assertAlmostEqual(sub["groups"]["sp:Osativa"]["evidence_on"]["tx_f1"], 1.0, places=6)
+
 
 if __name__ == "__main__":
     unittest.main()

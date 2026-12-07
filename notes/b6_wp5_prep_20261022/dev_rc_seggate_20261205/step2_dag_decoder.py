@@ -490,8 +490,8 @@ def eval_dag_on_dev(
     rows = [json.loads(ln) for ln in open(dev_jsonl) if ln.strip()]
     hel_map = AN.load_helixer_cds_structures(helixer_gff) if helixer_gff.is_file() else None
     tiers = [("all", list(range(len(rows))))] + [
-        (f"tier_{L}", [i for i, r in enumerate(rows) if int(r["window_len"]) == L])
-        for L in sorted({int(r["window_len"]) for r in rows})
+        (f"tier_{L}", [i for i, r in enumerate(rows) if int(r.get("window_len", len(r["sequence"]))) == L])
+        for L in sorted({int(r.get("window_len", len(r["sequence"]))) for r in rows})
     ]
 
     report: Dict[str, Any] = {"config": dataclasses.asdict(cfg), "modes": {}}

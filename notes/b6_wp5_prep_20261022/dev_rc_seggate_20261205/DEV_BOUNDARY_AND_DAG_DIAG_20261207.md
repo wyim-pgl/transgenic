@@ -84,8 +84,33 @@ Driver: [step2_dag_rc_ensemble.py](step2_dag_rc_ensemble.py), [eval_step2_dag_oo
 | **`dag_evidence_on` (`FWD+RC`)** | `3,772` | **`0.9478`** | **`0.9187`** | **`0.8876`** | **`0.6670`** | **`0.6926`** | **`2,921`** | `3,639` | **`0`** / `29 (60)` | **`16.3%` (`380`)** | `17.03% /` **`98.54% / 1.11%`** | **`0.7132 / 0.7609 / 0.9694`** |
 | `Helixer` (`land_plant.h5`) | `4,186` | **`0.9566`** | `0.8982` | `0.8613` | `0.6260` | `0.6220` | `2,871` | — | `0` / `11 (22)` | **`16.5%` (`383`)** | **`17.31%`**` / 94.39% / 5.14%` | `0.6755 / 0.7071 / 0.9798` |
 
+### 4c. Multi-Species Plant Generalization (`cohort180` `N=180` & `valid_clean_240` `N=240`, `9` Species, `0` Tuning)
+
+| Benchmark | Mode / Arm (`0` Retraining) | `bp_f1` (`P/R`) | `bnd_f1` | `iv_f1` | **`tx_f1`** | **`ic_f1`** | Hits (`Pred`) | `<empty> FP` | Highlight Subgroup / Causal Control |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `cohort180` | `DN beam=2 + v2s` | `0.6828` | `0.5796` | `0.5010` | `0.2110` | `0.2235` | — | — | Stage 2 Epoch 2 baseline |
+| `cohort180` | `DN Step 2 DAG (FWD)` | `0.7335` (`0.847/0.647`) | `0.6815` | `0.6287` | `0.2937` | `0.3313` | `124/216` (`157`) | `0/0` | `Ptrichocarpa tx 0.6087` |
+| `cohort180` | **`DN Step 2 DAG (FWD+RC)`** | **`0.7519`** (`0.855/0.671`) | **`0.7082`** | **`0.6616`** | **`0.3325`** | **`0.3540`** | **`124/216`** (`149`) | `0/0` | Beats `Helixer` without evidence |
+| `cohort180` | `EV beam=2 + v2s` | `0.7025` | `0.6053` | `0.5383` | `0.2394` | `0.2521` | — | — | `with_chains tx 0.2118 / ic 0.3117` |
+| `cohort180` | `EV Step 2 DAG (FWD)` | `0.7479` (`0.831/0.680`) | `0.7021` | `0.6582` | `0.3562` | `0.3929` | `128/216` (`166`) | `0/0` | `no_evidence` control diff `0.0000` |
+| `cohort180` | **`EV Step 2 DAG (FWD+RC)`** | **`0.7680`** (`0.848/0.702`) | **`0.7247`** | **`0.6845`** | **`0.3843`** | **`0.4012`** | **`129/216`** (`160`) | `0/0` | **`with_chains tx 0.4500 / ic 0.5714`**, `no_ev = 0.0000` |
+| `cohort180` | `Helixer` (`land_plant.h5`) | `0.5284` (`0.817/0.390`) | `0.4930` | `0.4711` | `0.3177` | `0.3254` | `77/216` (`112`) | `0/0` | `with_chains tx 0.3692 / ic 0.4138` |
+| `valid240` | `DN beam=2 + v2s` | `0.6096` | `0.5625` | `0.4868` | `0.1398` | `0.1749` | — | — | `30k tx 0.1598` |
+| `valid240` | `DN Step 2 DAG (FWD)` | `0.7357` (`0.746/0.725`) | `0.6718` | `0.6122` | `0.2408` | `0.2981` | `153/234` (`210`) | `8/52` | `129k tx 0.0800 / ic 0.0909` |
+| `valid240` | **`DN Step 2 DAG (FWD+RC)`** | **`0.7607`** (`0.785/0.738`) | **`0.7116`** | **`0.6568`** | **`0.2823`** | **`0.3550`** | `149/234` (`191`) | **`5/52`** | `129k tx 0.1667 / ic 0.1905` |
+| `valid240` | `EV beam=2 + v2s` | `0.6850` | `0.6248` | `0.5576` | `0.2214` | `0.2581` | — | — | `30k tx 0.2519` |
+| `valid240` | `EV Step 2 DAG (FWD)` | `0.7706` (`0.757/0.785`) | `0.7077` | `0.6554` | `0.3010` | `0.3538` | **`163/234`** (`220`) | `9/52` | `30k tx 0.3581` |
+| `valid240` | **`EV Step 2 DAG (FWD+RC)`** | **`0.7917`** (`0.798/0.786`) | **`0.7376`** | **`0.6889`** | **`0.3360`** | **`0.3911`** | `158/234` (`201`) | `6/52` | **`with_chains 0.4714 / 0.5271`**, `30k 0.4011` |
+| `valid240` | `Helixer` (`land_plant.h5`) | `0.4324` (`0.481/0.393`) | `0.3453` | `0.3298` | `0.1403` | `0.1698` | `84/234` (`308`) | `12/52` | `Ppatens/Gmax/Sbicolor/Sitalica/Vvinifera` all lower |
+
+### 4d. `Chr4 FWD+RC` Residual Ref-Gene Audit (`4,128` Genes, [chr4_dag_gap_audit.json](results/diag_20261207/chr4_oof_rc/chr4_dag_gap_audit.json))
+
+- **`dag_evidence_on (FWD+RC)`:** Exact **`2,921`**, Inexact `658` (`splice_error_or_alt 383`, `truncated_subset_introns 103`, `introns_exact_terminal_start_or_stop 81`, `single_exon_start_or_stop 76`, `split 15`), Fused `60`, Missed **`489`** (`single=265, multi=224`, `<180bp=92`). Only **`111`** of the `489` missed genes are exact in `Helixer`, whereas **`EV_RC` uniquely gets `366` genes exact where `Helixer` fails** (vs `316` Helixer-unique, and `21` exact in `EV_RC` where `Helixer` completely misses).
+- **`dag_de_novo (FWD+RC)`:** Exact **`2,173`**, Inexact `1,092` (`splice_error_or_alt 610`, `truncated_subset_introns 224`, `introns_exact_terminal_start_or_stop 145`, `single_exon_start_or_stop 96`, `split 17`), Fused `116`, Missed **`747`** (`single=375, multi=372`). (`2,073` shared exact with `EV_RC`, `100` `DN_RC`-only exact, `848` `EV_RC`-only exact.)
+- **`Helixer`:** Exact `2,871`, Inexact **`911`** (`splice_error_or_alt 674` vs `EV_RC 383`, `introns_exact_terminal_start_or_stop 76`, `truncated 61`, `single_exon_start_or_stop 49`, `split 51`), Fused `26`, Missed **`320`** (`single=173, multi=147`, `<180bp=85`).
+
 ## 5. Verification & Reproducibility
 
-- **Unit Tests (`pgl-gpu`, 18/18 OK):** `test_chr4_seggate.py` (`3`), `test_dev_rc_seggate.py` (`3`), `test_diag_boundaries_bridges.py` (`3`), `test_step2_dag_decoder.py` (`4`), `test_eval_step2_dag_oof.py` (`1`), `test_step2_dag_rc_ensemble.py` (`4`) — `Ran 18 tests in 0.013s OK`.
-- **Saved Results:** `results/diag_20261207/` (`dev_boundary_stage_audit.*`, `chr4_bridge_audit.*`, `step2_dag_dev.*`, `step2_dag_dev_rc_ensemble.*`, `holdout_oof/step2_dag_holdout*`, `holdout_oof_rc/step2_dag_holdout_rc.*`, `chr4_oof/*`, `chr4_oof_rc/{step2_dag_chr4.*,proteome_dag_*.*}`).
-- **Remaining Limitations & Next Focus:** (1) On `holdout evidence_on`, DAG still has lower precision (`0.674` vs `seg>=0.50` `0.781`) from single-copy over-calls (`185` pred vs `147` Ref) even after `FWD+RC` and `DagConfig v2`; (2) `dag_de_novo` (`FWD+RC`, `tx_f1 0.5163`) trails `dag_evidence_on` (`0.6670`) by `15.1%p` and misses `-350` Ref loci where dense `bnd_logits` recall without RNA/protein tracks needs Epoch 3–4 (`DeltaAI 3727029`) + Track B targeted boundary/intergenic supervision.
+- **Unit Tests (`pgl-gpu`, 18/18 OK):** `test_chr4_seggate.py` (`3`), `test_dev_rc_seggate.py` (`3`), `test_diag_boundaries_bridges.py` (`3`), `test_step2_dag_decoder.py` (`4`), `test_eval_step2_dag_oof.py` (`1`, covering omitted `window_len` & subgroup scoring), `test_step2_dag_rc_ensemble.py` (`4`) — `Ran 18 tests in 0.024s OK`.
+- **Saved Results:** `results/diag_20261207/` (`dev_boundary_stage_audit.*`, `chr4_bridge_audit.*`, `step2_dag_dev.*`, `step2_dag_dev_rc_ensemble.*`, `holdout_oof/step2_dag_holdout*`, `holdout_oof_rc/step2_dag_holdout_rc.*`, `chr4_oof/*`, `chr4_oof_rc/{step2_dag_chr4.*,proteome_dag_*.md,chr4_dag_gap_audit.json}`, `cohort180_oof*/*`, `valid240_oof*/*`).
+- **Remaining Limitations & Next Focus:** (1) `ev_rc` already makes `253` fewer structural errors than `Helixer` (`658` vs `911`), so its residual `-0.88%p` base F1 gap (`0.9478` vs `0.9566`) stems from `489` missed loci (`265` single-exon + `224` multi-exon); (2) `dn_rc` trails `ev_rc` by `-15.07%p` `tx_f1` (`0.5163` vs `0.6670`) primarily via `610` splice errors & `747` missed genes; (3) awaiting `DeltaAI 3727029` (Epoch 3–4) to re-test dense head improvements on `Step 2 DAG (FWD+RC)` before designing Track B boundary/intergenic supervision.
