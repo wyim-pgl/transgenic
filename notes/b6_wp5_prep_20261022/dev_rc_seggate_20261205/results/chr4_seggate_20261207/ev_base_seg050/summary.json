@@ -1,0 +1,94 @@
+{
+ "arm_key": "ev_base",
+ "min_p_cds_same": 0.5,
+ "n_tiles": 604,
+ "tile_status": {
+  "non-empty-valid": 549,
+  "grammar_dead_end": 20,
+  "filtered_empty": 26,
+  "empty": 9
+ },
+ "tile_filter_stats": {
+  "raw_valid_tiles": 575,
+  "all_filtered_tiles": 26,
+  "raw_gene_blocks": 4079,
+  "kept_gene_blocks": 3869,
+  "dropped_gene_blocks": 210,
+  "valid_max_end_median": 38139
+ },
+ "raw_candidates": 3869,
+ "n_pred_genes": 2859,
+ "gff3_integrity": {
+  "n_genes": 2859,
+  "n_mrnas": 3263,
+  "n_cds": 20800,
+  "dup_g": 0,
+  "dup_m": 0,
+  "bad_coords": 0,
+  "bad_strand": 0,
+  "bad_phase": 0
+ },
+ "scores": {
+  "n_ref_cds": 22632,
+  "n_pred_cds": 17215,
+  "n_ref_tx": 4989,
+  "n_pred_tx": 3216,
+  "cds_bp_f1": 0.8190241755701607,
+  "boundary_f1": 0.7655081950511315,
+  "interval_f1": 0.7034406605265139,
+  "cds_tx_exact": 0.3297989031078611,
+  "intron_chain_exact": 0.33767019667170955
+ },
+ "gffcompare": {
+  "status": "ok",
+  "levels": {
+   "base": {
+    "sn": 72.1,
+    "sp": 94.8,
+    "f1": 81.90629119233074
+   },
+   "exon": {
+    "sn": 62.7,
+    "sp": 82.3,
+    "f1": 71.1753103448276
+   },
+   "intron": {
+    "sn": 68.8,
+    "sp": 88.0,
+    "f1": 77.22448979591836
+   },
+   "intron_chain": {
+    "sn": 28.0,
+    "sp": 41.7,
+    "f1": 33.50358680057389
+   },
+   "transcript": {
+    "sn": 22.2,
+    "sp": 34.2,
+    "f1": 26.923404255319145
+   },
+   "locus": {
+    "sn": 27.1,
+    "sp": 39.5,
+    "f1": 32.14564564564565
+   }
+  }
+ },
+ "loci_counts": {
+  "missed_loci": 1300,
+  "missed_loci_total": 4122,
+  "novel_loci": 91,
+  "novel_loci_total": 2825
+ },
+ "recovery": {
+  "n_ref_genes_with_cds": 4128,
+  "ref_genes_cds_ov1bp_hit": 2826,
+  "ref_genes_cds_ov1bp_miss": 1302,
+  "ref_gene_recovery_rate": 0.6846,
+  "covered_prefix_frac": 0.7947,
+  "covered_prefix_ref_cds_bp": 4293609,
+  "covered_prefix_same_strand_cds_recall": 0.8582,
+  "covered_prefix_helixer_same_strand_cds_recall": 0.9663
+ },
+ "pred_cds_sha256": "321edf64457b8fff1cdf7b19109a5f88a5cb5b7417c79d11f1fa4ff969e3a156"
+}
