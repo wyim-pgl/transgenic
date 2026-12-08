@@ -33,6 +33,7 @@ echo "=== Stage 1: de novo annotation ==="
 python "$ROOT_DIR/src/run_genome_annotation.py" \
     "$GENOME" "$GFF" \
     -o "$DENOVO_GFF" \
+    --model "$MODEL" \
     --device cuda
 
 echo "=== Stage 2: self-prompted isoform completion ==="

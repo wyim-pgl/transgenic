@@ -410,6 +410,7 @@ def parse_gff_isoforms(path: Path) -> GffSummary:
                         "read_ids": set(),
                         "sample": None,
                         "genotype": None,
+                        "genotype_tags": [],
                     },
                 )
                 info["start"] = min(info["start"], start)
@@ -424,8 +425,12 @@ def parse_gff_isoforms(path: Path) -> GffSummary:
                                 read_to_isoforms.setdefault(rid, set()).add(tx_id)
                 if "sample" in attrs and attrs["sample"]:
                     info["sample"] = attrs["sample"]
+                    if attrs["sample"] not in info["genotype_tags"]:
+                        info["genotype_tags"].append(attrs["sample"])
                 if "genotype" in attrs and attrs["genotype"]:
                     info["genotype"] = attrs["genotype"]
+                    if attrs["genotype"] not in info["genotype_tags"]:
+                        info["genotype_tags"].append(attrs["genotype"])
                 lines_by_transcript.setdefault(tx_id, []).append(line)
 
     return GffSummary(
@@ -527,21 +532,30 @@ def iter_flnc_records(path: Path) -> Iterable[tuple[str, str]]:
             raise ValueError(f"{path}: unrecognized FASTA/FASTQ header line {first!r}")
 
 
+def _add_unique_hint(target: list[str], value: str) -> None:
+    if value and value not in target:
+        target.append(value)
+
+
 def extract_header_metadata(
     header: str,
     demux: DemuxTable,
     barcode_map: dict[str, str] | None = None,
+    sample_map: dict[str, str] | None = None,
 ) -> dict[str, str | None]:
     """Extract read_id, optional isoform ID, and sample/genotype clues from an FLNC header."""
     tokens = header.strip().split()
     raw_id = tokens[0]
     read_id = raw_id
     kv: dict[str, str] = {}
+    kv_items: list[tuple[str, str]] = []
 
     for part in re.split(r"[\s;]+", header.strip()):
         if "=" in part:
             k, v = part.split("=", 1)
-            kv[k.strip().lower()] = v.strip()
+            kl, vs = k.strip().lower(), v.strip()
+            kv[kl] = vs
+            kv_items.append((kl, vs))
 
     pbid = kv.get("pbid") or kv.get("transcript_id") or kv.get("isoform") or kv.get("isoform_id")
     if pbid is None and "|" in raw_id:
@@ -554,24 +568,82 @@ def extract_header_metadata(
         if m_pb:
             pbid = m_pb.group(1)
 
-    sample_hint = kv.get("sample") or kv.get("genotype") or kv.get("cultivar") or kv.get("stratum")
-    if sample_hint is None:
-        for bkey in ("barcode", "primer", "bc"):
-            if bkey in kv:
-                bval = kv[bkey]
-                sample_hint = barcode_map.get(bval, bval) if barcode_map else bval
-                break
-    if sample_hint is None and "|" in raw_id:
+    hints: list[str] = []
+    fallback_hints: list[str] = []
+    for k, v in kv_items:
+        if not v:
+            continue
+        if k in ("sample", "genotype", "cultivar", "stratum"):
+            _add_unique_hint(hints, v)
+        elif k in ("barcode", "primer", "bc"):
+            resolved = barcode_map.get(v, v) if barcode_map else v
+            if (
+                (barcode_map and v in barcode_map)
+                or resolved in demux.sample_columns
+                or classify_sample_column(resolved, sample_map) != "unknown"
+            ):
+                _add_unique_hint(hints, resolved)
+            else:
+                _add_unique_hint(fallback_hints, resolved)
+
+    if "|" in raw_id:
         for piece in raw_id.split("|"):
-            if piece in demux.sample_columns or classify_sample_column(piece) != "unknown":
-                sample_hint = piece
-                break
-    if sample_hint is None and barcode_map:
+            if (
+                piece in demux.sample_columns
+                or classify_sample_column(piece, sample_map) != "unknown"
+                or piece.lower() in ("unknown", "ambiguous", "ambig", "unassigned")
+            ):
+                _add_unique_hint(hints, piece)
+
+    if barcode_map:
         m_mov = _MOVIE_RE.match(raw_id)
         if m_mov and m_mov.group(1) in barcode_map:
-            sample_hint = barcode_map[m_mov.group(1)]
+            _add_unique_hint(hints, barcode_map[m_mov.group(1)])
 
-    return {"read_id": read_id, "pbid": pbid, "sample_hint": sample_hint}
+    if not hints and fallback_hints:
+        hints = fallback_hints
+
+    if hints:
+        groups = {classify_sample_column(h, sample_map) for h in hints}
+        if len(groups) > 1:
+            header_group: str | None = "conflict"
+            sample_hint: str | None = ",".join(hints)
+        else:
+            header_group = next(iter(groups))
+            sample_hint = hints[0] if len(hints) == 1 else ",".join(hints)
+    else:
+        header_group = None
+        sample_hint = None
+
+    return {
+        "read_id": read_id,
+        "pbid": pbid,
+        "sample_hint": sample_hint,
+        "header_group": header_group,
+    }
+
+
+def _find_gff_genotype_conflict(
+    candidate_pbids: list[str],
+    gff: GffSummary | None,
+    sample_map: dict[str, str] | None,
+) -> str | None:
+    """Return conflicting non-B73 GFF genotype/sample tag on any candidate isoform, else None."""
+    if gff is None:
+        return None
+    for pid in candidate_pbids:
+        ginfo = gff.transcripts.get(pid)
+        if not ginfo:
+            continue
+        tags = list(ginfo.get("genotype_tags") or ())
+        for key in ("genotype", "sample"):
+            val = ginfo.get(key)
+            if val and val not in tags:
+                tags.append(val)
+        for gtag in tags:
+            if classify_sample_column(gtag, sample_map) != "b73":
+                return gtag
+    return None
 
 
 def classify_flnc_read(
@@ -584,7 +656,7 @@ def classify_flnc_read(
     sample_map: dict[str, str] | None = None,
 ) -> ReadDecision:
     """Deterministically assign one FLNC read to its genotype stratum (fail-closed)."""
-    meta = extract_header_metadata(header, demux, barcode_map=barcode_map)
+    meta = extract_header_metadata(header, demux, barcode_map=barcode_map, sample_map=sample_map)
     candidate_pbids: list[str] = []
     seen_pbids: set[str] = set()
 
@@ -600,7 +672,9 @@ def classify_flnc_read(
                 candidate_pbids.append(pid)
 
     header_hint = meta["sample_hint"]
-    header_group = classify_sample_column(header_hint, sample_map) if header_hint else None
+    header_group = meta.get("header_group") or (
+        classify_sample_column(header_hint, sample_map) if header_hint else None
+    )
 
     if candidate_pbids:
         matched_rows = [demux.rows[pid] for pid in candidate_pbids if pid in demux.rows]
@@ -608,7 +682,18 @@ def classify_flnc_read(
         iso_label = ",".join(candidate_pbids)
 
         if not matched_rows:
+            if header_group == "conflict":
+                return ReadDecision(
+                    read_id, STRATUM_AMBIGUOUS, False, header_hint or "", iso_label,
+                    0, 0, 0, 0, "conflicting_header_genotypes"
+                )
             if header_group == "b73":
+                conflict_tag = _find_gff_genotype_conflict(candidate_pbids, gff, sample_map)
+                if conflict_tag is not None:
+                    return ReadDecision(
+                        read_id, STRATUM_AMBIGUOUS, False, conflict_tag, iso_label,
+                        0, 0, 0, 0, "gff_genotype_conflict"
+                    )
                 return ReadDecision(
                     read_id, STRATUM_B73_ONLY, True, header_hint or "B73", iso_label,
                     0, 0, 0, 0, "header_b73_isoform_not_in_demux"
@@ -642,22 +727,24 @@ def classify_flnc_read(
 
         iso_stratum = next(iter(strata))
         # Cross-check optional GFF isoform genotype tag if present
-        if gff is not None:
-            for pid in candidate_pbids:
-                ginfo = gff.transcripts.get(pid)
-                if ginfo:
-                    gtag = ginfo.get("genotype") or ginfo.get("sample")
-                    if gtag and classify_sample_column(gtag, sample_map) != "b73" and iso_stratum == STRATUM_B73_ONLY:
-                        return ReadDecision(
-                            read_id, STRATUM_AMBIGUOUS, False, gtag, iso_label,
-                            b73_tot, non_b73_tot, hybrid_tot, unknown_tot, "gff_genotype_conflict"
-                        )
+        if iso_stratum == STRATUM_B73_ONLY:
+            conflict_tag = _find_gff_genotype_conflict(candidate_pbids, gff, sample_map)
+            if conflict_tag is not None:
+                return ReadDecision(
+                    read_id, STRATUM_AMBIGUOUS, False, conflict_tag, iso_label,
+                    b73_tot, non_b73_tot, hybrid_tot, unknown_tot, "gff_genotype_conflict"
+                )
 
         b73_samples = sorted({s for r in matched_rows for s in r.b73_samples})
         all_samples = sorted({s for r in matched_rows for s in r.non_empty_samples})
         source_sample = header_hint or (",".join(b73_samples) if iso_stratum == STRATUM_B73_ONLY else ",".join(all_samples))
 
         if header_group is not None:
+            if header_group == "conflict":
+                return ReadDecision(
+                    read_id, STRATUM_AMBIGUOUS, False, header_hint or source_sample, iso_label,
+                    b73_tot, non_b73_tot, hybrid_tot, unknown_tot, "conflicting_header_genotypes"
+                )
             if iso_stratum == STRATUM_B73_ONLY and header_group != "b73":
                 return ReadDecision(
                     read_id, STRATUM_AMBIGUOUS, False, header_hint or source_sample, iso_label,
@@ -680,6 +767,11 @@ def classify_flnc_read(
         )
 
     # Header-only fallback when no isoform link exists
+    if header_group == "conflict":
+        return ReadDecision(
+            read_id, STRATUM_AMBIGUOUS, False, header_hint or "", "",
+            0, 0, 0, 0, "conflicting_header_genotypes"
+        )
     if header_group == "b73":
         return ReadDecision(
             read_id, STRATUM_B73_ONLY, True, header_hint or "B73", "",
@@ -722,10 +814,14 @@ def select_wang2020_b73_flnc(
     command: list[str] | None = None,
 ) -> dict:
     """Run deterministic B73-only Wang 2020 FLNC selection and write outputs + provenance JSON."""
+    if out_b73_gff_path is not None and gff_path is None:
+        raise ValueError("--out-b73-gff requires --gff")
     sample_map = parse_key_value_map(sample_map_path) if sample_map_path else None
     barcode_map = parse_key_value_map(barcode_map_path) if barcode_map_path else None
     demux = parse_demux_counts(demux_path, sample_map=sample_map)
     gff = parse_gff_isoforms(gff_path) if gff_path else None
+    if out_b73_gff_path is not None and gff is None:
+        raise ValueError("--out-b73-gff requires --gff")
     read_to_isoforms = parse_read_stat(read_stat_path) if read_stat_path else None
 
     b73_tmp, b73_fh, b73_raw = _atomic_open_output(out_b73_path)

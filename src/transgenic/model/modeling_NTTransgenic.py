@@ -543,7 +543,11 @@ class segmented_sequence_embeddings(EsmForMaskedLM):
 		"""
 		# Handle unbatched input by adding a batch dimension
 		if len(input_ids.shape) == 1:
-			input_ids.unsqueeze(dim=0)
+			input_ids = input_ids.unsqueeze(dim=0)
+		if attention_mask is None:
+			attention_mask = torch.ones_like(input_ids)
+		elif attention_mask.ndim == 1:
+			attention_mask = attention_mask.unsqueeze(dim=0)
 
 		batch_size = input_ids.shape[0]
 		# Calculate number of 1024-token segments needed to cover the full sequence

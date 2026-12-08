@@ -37,11 +37,14 @@ V2S_DIR = Path(
         else "/home/pgl/scratch1/wyim/wp5_decode/a2/boundary_refine_20261107/frozen_v2",
     )
 )
-sys.path.insert(0, str(S4_DIR))
-sys.path.insert(0, str(V2S_DIR))
+for _p in (HERE, S4_DIR, V2S_DIR):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+import _dag_cache_utils as CU  # noqa: E402
 import refine_boundaries as rb  # noqa: E402
-import step4_core as S4  # noqa: E402
 import eval_refine as er  # noqa: E402
+with CU.temporary_torch_stub_if_missing():
+    import step4_core as S4  # noqa: E402
 
 
 def filter_gsf_by_gene_feats(gsf: str, gene_feats: List[dict], min_p_cds_same: float = 0.0,

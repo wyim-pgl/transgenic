@@ -722,7 +722,9 @@ def test_c0_completeness_mapping_and_s12d(tmp_path):
     pb_row = next(r for r in s12d if r["source"] == "PacBio")
     assert (ont_row["count_5C"], ont_row["count_5I"], ont_row["count_3C"], ont_row["count_3I"]) == (1, 1, 1, 1)
     assert (ont_row["count_IC"], ont_row["count_IP"]) == (1, 1)
+    assert (ont_row["tss_cluster_count"], ont_row["tes_cluster_count"]) == (1, 1)
     assert pb_row["a_ccs23_tes_excluded"] is True and pb_row["count_IM"] == 1
+    assert (pb_row["tss_cluster_count"], pb_row["tes_cluster_count"]) == (0, 0)
 
     # Refuses assumed_from_reference pooling and A-CCS23 3C
     bad_json = tmp_path / "assumed.json"
@@ -806,3 +808,78 @@ def test_a37_length_bins_p2_and_a7_sensitivities(tmp_path):
                                   {("dataset", "run1"): role})
     mapq10 = next(r for r in a7 if r["sensitivity_arm"] == "mapq10")
     assert mapq10["accepted_reads"] == 2 and mapq10["additions_single_read_complete"] == 1
+
+
+def test_c0_completeness_indexing_population_fallback_and_s12d_isolation(tmp_path):
+    # 1) Conflicting duplicate records under ("run", ds, run, ident) raise EvidenceError.
+    dup_run = tmp_path / "dup_run.json"
+    dup_run.write_text(json.dumps([
+        {"species": "synthetic", "source": "ont", "dataset": "dataset", "run": "run1",
+         "alignment_id": "r0", "complete_5p_code": "5C", "complete_3p_code": "3C", "read_internal_code": "IC"},
+        {"species": "synthetic", "source": "ont", "dataset": "dataset", "run": "run1",
+         "alignment_id": "r0", "complete_5p_code": "5I", "complete_3p_code": "3I", "read_internal_code": "IX"},
+    ]))
+    with pytest.raises(m.EvidenceError, match="conflicting duplicate"):
+        m.load_completeness_codes(dup_run, population="score")
+
+    # 2) Records with (dataset, run) do NOT populate ("sp", ...) keys; other runs cannot silently match.
+    run_scoped = tmp_path / "run_scoped.json"
+    run_scoped.write_text(json.dumps([
+        {"species": "synthetic", "source": "ont", "dataset": "dataset", "run": "run1",
+         "alignment_id": "r0", "complete_5p_code": "5C", "complete_3p_code": "3C", "read_internal_code": "IC"},
+    ]))
+    comp_run = m.load_completeness_codes(run_scoped, population="score")
+    assert ("run", "dataset", "run1", "r0") in comp_run["by_key"]
+    assert ("sp", "synthetic", "ont", "r0") not in comp_run["by_key"]
+    with pytest.raises(m.EvidenceError, match="missing C0 completeness code"):
+        m.attach_completeness_codes([obs("r0", run="run2")], comp_run, require_all=True)
+
+    # 3) Conflicting records lacking (dataset, run) mark species-level key ambiguous and fail on attach.
+    sp_conflict = tmp_path / "sp_conflict.json"
+    sp_conflict.write_text(json.dumps([
+        {"species": "synthetic", "source": "ont",
+         "alignment_id": "r0", "complete_5p_code": "5C", "complete_3p_code": "3C", "read_internal_code": "IC"},
+        {"species": "synthetic", "source": "ont",
+         "alignment_id": "r0", "complete_5p_code": "5I", "complete_3p_code": "3I", "read_internal_code": "IX"},
+    ]))
+    comp_sp = m.load_completeness_codes(sp_conflict, population="score")
+    with pytest.raises(m.EvidenceError, match="ambiguous C0 completeness key"):
+        m.attach_completeness_codes([obs("r0")], comp_sp, require_all=False)
+
+    # 4) Loaded completeness artifact with zero matching rows must NOT fall back to inline o.metadata.
+    empty_comp = tmp_path / "empty_comp.json"
+    empty_comp.write_text(json.dumps({
+        "population": "score",
+        "records": [
+            {"species": "synthetic", "source": "ont", "dataset": "dataset", "run": "run1",
+             "population": "train_track", "alignment_id": "r0",
+             "complete_5p_code": "5I", "complete_3p_code": "3I", "read_internal_code": "IX"},
+        ],
+    }))
+    comp_empty = m.load_completeness_codes(empty_comp, population="score")
+    assert comp_empty["by_key"] == {}
+    o_inline = obs("r0")
+    o_inline.metadata.update(complete_5p_code="5C", complete_3p_code="3C", read_internal_code="IC")
+    with pytest.raises(m.EvidenceError, match="missing C0 completeness code"):
+        m.attach_completeness_codes([o_inline], comp_empty, require_all=True)
+
+    # 5) purpose="b1" refuses completeness_population != "score".
+    b1_dir = tmp_path / "b1_bad_pop"
+    b1_dir.mkdir()
+    p_b1, cfg_b1 = make_b1_inputs(b1_dir)
+    cfg_b1["completeness_population"] = "train_track"
+    p_b1.write_text(json.dumps(cfg_b1))
+    with pytest.raises(m.EvidenceError, match="completeness_population='score'"):
+        m.execute(p_b1, b1_dir / "out")
+    assert not (b1_dir / "out").exists()
+
+    # 6) s12d_completeness_table reports 0 for non-A-CCS23 library lacking cluster IDs (no species fallback).
+    o_empty_ids = obs("r_empty", library="lib_empty")
+    o_empty_ids.complete_5p_code = "5I"
+    o_empty_ids.complete_3p_code = "3I"
+    o_empty_ids.read_internal_code = "IP"
+    o_empty_ids.completeness_meta = {"three_basis": None, "internal_priming_suspect": False,
+                                     "tss_cluster_id": None, "tes_cluster_id": None}
+    s12d = m.s12d_completeness_table([o_empty_ids], cluster_counts={"synthetic": {"tss": 9, "tes": 11}})
+    assert len(s12d) == 1
+    assert (s12d[0]["tss_cluster_count"], s12d[0]["tes_cluster_count"]) == (0, 0)

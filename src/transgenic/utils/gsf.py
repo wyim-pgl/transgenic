@@ -329,6 +329,8 @@ def gffString2GFF3(gff:str, chr:str, region_start:int, extra_attributes:str) -> 
 		list[str]: A list of GFF3-formatted tab-separated strings, one per
 			annotation line. The list follows the hierarchy: gene line first,
 			then mRNA lines, then CDS/UTR feature lines for each mRNA.
+			For v3 "<empty>" windows, returns []. For v3 multi-gene "<gene>"
+			strings, emits converted GFF3 blocks for each gene in one flat list.
 			Returns [""] if the GSF string cannot be parsed or contains no
 			valid transcripts.
 	"""
@@ -341,6 +343,22 @@ def gffString2GFF3(gff:str, chr:str, region_start:int, extra_attributes:str) -> 
 	# <s> is the start-of-sequence token; </s> is the end-of-sequence token.
 	# The "|</s>" variant handles cases where </s> is pipe-delimited with a feature.
 	gff = gff.replace ("<s>", "").replace("|</s>", "").replace("</s>", "")
+
+	# v3 empty-window prediction: valid window with no complete genes
+	if gff.strip() == "<empty>":
+		return []
+
+	# v3 multi-gene prediction: split on <gene> and emit one flat GFF3 line list
+	if "<gene>" in gff:
+		all_lines: List[str] = []
+		for block in gff.split("<gene>"):
+			block_stripped = block.strip()
+			if not block_stripped or block_stripped == "<empty>":
+				continue
+			block_lines = gffString2GFF3(block_stripped, chr, region_start, extra_attributes)
+			if block_lines and block_lines != [""]:
+				all_lines.extend(block_lines)
+		return all_lines if all_lines else [""]
 
 	# Convert from 0-indexed (model output) to 1-indexed (GFF3 convention)
 	# by incrementing region_start; this offset is added to all feature coordinates later.
@@ -355,10 +373,18 @@ def gffString2GFF3(gff:str, chr:str, region_start:int, extra_attributes:str) -> 
 		# Key features by their type ID (field index 1, e.g., "CDS1") for lookup
 		features = {feat[1]:feat for feat in features}
 		transcripts = transcripts.split(";")
-		# Determine the gene strand from the first CDS feature (CDS1)
-		geneStrand = features["CDS1"][3]
+		# Determine the gene strand from CDS1 when present, or fall back to any present feature
+		if "CDS1" in features and len(features["CDS1"]) >= 4:
+			geneStrand = features["CDS1"][3]
+		else:
+			geneStrand = next(
+				(feat[3] for feat in features.values() if len(feat) >= 4 and feat[3] in ("+", "-")),
+				None,
+			)
+			if geneStrand is None:
+				geneStrand = next(feat[3] for feat in features.values() if len(feat) >= 4)
 	except:
-		# If parsing fails (e.g., malformed GSF, missing ">", missing CDS1),
+		# If parsing fails (e.g., malformed GSF, missing ">", or no feature with strand),
 		# report the error and return an empty result
 		print(f"Error parsing GFF string, skipping.\n{gff}", file=sys.stderr)
 		return [""]
@@ -395,10 +421,6 @@ def gffString2GFF3(gff:str, chr:str, region_start:int, extra_attributes:str) -> 
 			# Reject features with negative coordinates
 			if featStart < 0:
 				print(f"Warning: feature '{feat}' has negative start coordinate: {featStart}. Skipping.", file=sys.stderr)
-				continue
-			# Reject CDS features shorter than 3bp (sub-codon)
-			if 'CDS' in feat and (featEnd - featStart) < 3:
-				print(f"Warning: CDS feature '{feat}' is shorter than 3bp ({featEnd - featStart}bp). Skipping.", file=sys.stderr)
 				continue
 			validFeats.append(feat)
 			# Track the minimum start coordinate across all features in this transcript

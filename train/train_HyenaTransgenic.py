@@ -15,7 +15,8 @@ os.environ['HF_HOME'] = './HFmodels'                       # HuggingFace model c
 os.environ.setdefault('PYTORCH_CUDA_ALLOC_CONF',           # Use CUDA async memory allocator
                        'backend:cudaMallocAsync')           # Reduces alloc/dealloc overhead vs native
 
-import torch, gc, time, sys, math, json, argparse, glob, signal, shutil
+import torch, gc, time, sys, math, json, argparse, glob, signal, shutil, re, random
+from typing import Sequence
 import torch._dynamo                                        # config flag is set in train(); importing there would make `torch` a local
 
 # Weights & Biases is optional: a benchmark or an offline run passes --no-wandb, and the ACCESS/DeltaAI
@@ -230,6 +231,67 @@ def _find_latest_checkpoint(checkpoint_path: str) -> str | None:
         dirs.sort(key=os.path.getmtime)
         best = dirs[-1]
     return best
+
+
+def canonical_locus(gene_model: str | None) -> str:
+    """Return canonical locus identifier by stripping trailing '-rc' suffix."""
+    return re.sub(r"-rc$", "", "" if gene_model is None else str(gene_model))
+
+
+def build_canonical_locus_split(
+    gene_models: Sequence[str],
+    train_frac: float = 0.75,
+    eval_frac: float = 0.10,
+    test_frac: float = 0.15,
+    seed: int = 123,
+) -> tuple[list[int], list[int], list[int]]:
+    """Group dataset indices by canonical locus before splitting into (train, eval, test)."""
+    if train_frac < 0 or eval_frac < 0 or test_frac < 0:
+        raise ValueError("split fractions must be non-negative")
+    total_frac = float(train_frac + eval_frac + test_frac)
+    if total_frac <= 0.0:
+        raise ValueError("at least one split fraction must be positive")
+    if not gene_models:
+        return [], [], []
+
+    groups_by_locus: dict[str, list[int]] = {}
+    for idx, gm in enumerate(gene_models):
+        groups_by_locus.setdefault(canonical_locus(gm), []).append(idx)
+
+    groups = [groups_by_locus[k] for k in sorted(groups_by_locus.keys())]
+    rng = random.Random(seed)
+    rng.shuffle(groups)
+
+    splits = ("train", "eval", "test")
+    norm = {
+        "train": float(train_frac) / total_frac,
+        "eval": float(eval_frac) / total_frac,
+        "test": float(test_frac) / total_frac,
+    }
+    active = [s for s in splits if norm[s] > 0.0]
+    total_rows = len(gene_models)
+    targets = {s: total_rows * norm[s] for s in splits}
+    counts = {s: 0 for s in splits}
+    assigned: dict[str, list[int]] = {s: [] for s in splits}
+
+    for g_idx, grp in enumerate(groups):
+        remaining = len(groups) - g_idx
+        empty_active = [s for s in active if counts[s] == 0]
+        if len(empty_active) >= remaining and empty_active:
+            chosen = max(empty_active, key=lambda s: (targets[s], s == "train"))
+        else:
+            chosen = max(
+                active,
+                key=lambda s: (
+                    (targets[s] - counts[s]) / max(targets[s], 1.0),
+                    targets[s] - counts[s],
+                    s == "train",
+                ),
+            )
+        assigned[chosen].extend(grp)
+        counts[chosen] += len(grp)
+
+    return assigned["train"], assigned["eval"], assigned["test"]
 
 
 # ---------------------------------------------------------------------------
@@ -493,13 +555,16 @@ def train(
     is_main = accelerator.is_main_process
     barrier = accelerator.wait_for_everyone
 
-    def _save_state(epoch: int, step: int, global_step: int, best_score):
+    def _save_state(epoch: int, step: int, global_step: int, best_score, pending_override: int | None = None):
         """Save full Accelerate state (model + optimizer + scheduler + RNG) for resuming."""
         ckpt_dir = os.path.join(checkpoint_path, f"accelerate_epoch{epoch}_step{global_step}")
+        pending = (micro_done % accumulation_steps) if pending_override is None else int(pending_override)
         if is_main:
             os.makedirs(ckpt_dir, exist_ok=True)
         barrier()
         accelerator.save_state(ckpt_dir)        # Saves everything needed to resume training (all ranks)
+        if pending:
+            _save_pending_grads(accelerator.unwrap_model(model), ckpt_dir, accelerator.process_index)
         barrier()
         if is_main:
             _write_json(os.path.join(ckpt_dir, "meta.json"), {
@@ -507,6 +572,7 @@ def train(
                 "step": step,                       # Micro-batch step to resume from within epoch
                 "global_step": global_step,         # Total optimizer steps completed so far
                 "best_eval_score": None if best_score is None else float(best_score),
+                "pending_micro": pending,
             })
         barrier()
 
@@ -579,10 +645,9 @@ def train(
     # Training loop
     # ========================================================================
     best_eval_score = None
+    micro_done = pending_micro         # Ensure micro_done is always bound before try/except KeyboardInterrupt
     try:
         _max_seqlen = int((b5_config or {}).get("max_encoder_seqlen", 49152))
-        micro_done = pending_micro     # completed micro-batches (drives the optimizer step, A35); carries across
-                                       # epochs, and across an epoch-checkpoint resume via pending_micro
         epoch_micro = 0                # micro-batches forwarded in the current epoch (train-loss average)
         batch_skipped = 0              # legacy path only; the frozen recipe raises instead
         _bench_sec, _bench_tok, _bench_tokens, _bench_t0 = [], [], 0, time.perf_counter()
@@ -664,7 +729,7 @@ def train(
                                 "epoch": epoch,
                                 "step": step,
                                 "global_step": global_step,
-                                "loss": step_loss * accumulation_steps,  # Undo the division
+                                "loss": step_loss,                       # Undivided microbatch loss
                                 "mean_loss": mean_loss,                  # Running average loss
                                 "pre_clip_norm": pre_clip_norm,
                                 "post_clip_norm": post_clip_norm,
@@ -915,7 +980,7 @@ if __name__ == '__main__':
                 print("No checkpoint found for auto-resume; starting fresh.", file=sys.stderr)
         else:
             resume_ckpt = args.resume
-    print("WARNING: legacy row-level random_split after RC augmentation (twin leakage); B5 runs must pass --config", file=sys.stderr)
+    print("WARNING: legacy run without --config (using canonical-locus split); B5 runs must pass --config", file=sys.stderr)
     torch.manual_seed(123)                      # Seed for reproducible train/eval/test split
     ds = isoformDataHyena(
         args.db,
@@ -924,13 +989,13 @@ if __name__ == '__main__':
         global_attention=False,                  # No global attention tokens (use sliding window only)
         exclude_prefix="Zm",                    # Exclude Zea mays (maize) genes for held-out testing
     )
-    total = len(ds)
-    train_size = int(total * 0.75)
-    eval_size = int(total * 0.10)
-    test_size = total - train_size - eval_size  # Remainder goes to test (avoids off-by-one)
-    train_data, eval_data, _ = torch.utils.data.random_split(
-        ds, [train_size, eval_size, test_size]  # _ = test set (not used during training)
-    )
+    import duckdb
+    with duckdb.connect(args.db, config={"access_mode": "READ_ONLY"}) as con:
+        rn_to_gm = dict(con.sql("SELECT rn, geneModel FROM geneList").fetchall())
+    gene_models = [rn_to_gm[rn] for rn in ds._index_map]
+    train_idx, eval_idx, _ = build_canonical_locus_split(gene_models, seed=123)
+    train_data = torch.utils.data.Subset(ds, train_idx)
+    eval_data = torch.utils.data.Subset(ds, eval_idx)
     train(
         train_data, eval_data,
         lr=5e-5, num_epochs=10, schedule_lr=True, do_eval=True,

@@ -374,3 +374,82 @@ def test_cli_subprocess_and_require_nonempty(tmp_path):
     assert _parse_fasta(out_b73) == [("r2 sample=B73_root", "TTTTGGGG")]
     assert (tmp_path / "b73.stratified.tsv").is_file()
     assert (tmp_path / "b73.provenance.json").is_file()
+
+
+def test_conflicting_header_genotypes_marked_ambiguous_not_b73(tmp_path):
+    demux_path = tmp_path / "demux.txt"
+    demux_path.write_text("id,B73_root,Mo17_root\nPB.1.1,2,0\n")
+    demux = sel.parse_demux_counts(demux_path)
+    barcode_map = {"bc_b73": "B73_root", "bc_mo17": "Mo17_root"}
+
+    for hdr in (
+        "r1 sample=B73 genotype=Mo17",
+        "r1 sample=B73 sample=Mo17",
+        "r1|B73|Mo17",
+        "r1|Mo17|B73",
+        "r1|B73 sample=Mo17",
+        "r1 sample=B73 primer=bc_mo17",
+        "r1|B73|Mo17 pbid=PB.1.1",
+        "r1 sample=B73 genotype=Mo17 pbid=PB.99.1",
+    ):
+        meta = sel.extract_header_metadata(hdr, demux, barcode_map=barcode_map)
+        assert meta["header_group"] == "conflict", hdr
+        dec = sel.classify_flnc_read(hdr.split()[0], hdr, demux, barcode_map=barcode_map)
+        assert dec.stratum == sel.STRATUM_AMBIGUOUS, hdr
+        assert dec.selected_b73 is False, hdr
+        assert dec.reason == "conflicting_header_genotypes", hdr
+
+    # Consistent multi-clue B73 headers still admit B73
+    ok_dec = sel.classify_flnc_read("r_ok|B73_root", "r_ok|B73_root sample=B73_embryo", demux)
+    assert ok_dec.stratum == sel.STRATUM_B73_ONLY
+    assert ok_dec.selected_b73 is True
+
+
+def test_gff_genotype_conflict_blocks_header_b73_when_isoform_not_in_demux(tmp_path):
+    demux_path = tmp_path / "demux.txt"
+    demux_path.write_text("id,B73_root,Mo17_root\nPB.1.1,2,0\n")
+    demux = sel.parse_demux_counts(demux_path)
+
+    gff_path = tmp_path / "isoforms.gff"
+    gff_path.write_text(
+        '1\tPacBio\ttranscript\t1\t100\t.\t+\t.\tgene_id "PB.99"; transcript_id "PB.99.1"; genotype "Mo17";\n'
+        '1\tPacBio\ttranscript\t200\t300\t.\t+\t.\tgene_id "PB.98"; transcript_id "PB.98.1"; genotype "B73"; sample "Mo17";\n'
+    )
+    gff = sel.parse_gff_isoforms(gff_path)
+
+    for hdr in ("r_hdr1 pbid=PB.99.1 sample=B73_root", "r_hdr2 pbid=PB.98.1 sample=B73_root"):
+        dec = sel.classify_flnc_read(hdr.split()[0], hdr, demux, gff=gff)
+        assert dec.stratum == sel.STRATUM_AMBIGUOUS, hdr
+        assert dec.selected_b73 is False, hdr
+        assert dec.reason == "gff_genotype_conflict", hdr
+
+
+def test_out_b73_gff_without_gff_fails_before_replacing_outputs(tmp_path):
+    demux = tmp_path / "demux.txt"
+    demux.write_text("id,B73_root\nPB.1.1,2\n")
+    flnc = tmp_path / "reads.fa"
+    flnc.write_text(">r1 sample=B73_root\nACGTACGT\n")
+
+    out_b73 = tmp_path / "b73.fa"
+    out_strat = tmp_path / "strat.tsv"
+    out_pooled = tmp_path / "pooled.fa"
+    out_b73.write_text("KEEP_B73\n")
+    out_strat.write_text("KEEP_STRAT\n")
+    out_pooled.write_text("KEEP_POOLED\n")
+
+    with pytest.raises(ValueError, match="--out-b73-gff requires --gff"):
+        sel.select_wang2020_b73_flnc(
+            flnc_path=flnc,
+            demux_path=demux,
+            out_b73_path=out_b73,
+            out_stratified_path=out_strat,
+            out_provenance_path=tmp_path / "prov.json",
+            gff_path=None,
+            out_pooled_path=out_pooled,
+            out_b73_gff_path=tmp_path / "b73.gff",
+        )
+
+    assert out_b73.read_text() == "KEEP_B73\n"
+    assert out_strat.read_text() == "KEEP_STRAT\n"
+    assert out_pooled.read_text() == "KEEP_POOLED\n"
+    assert not list(tmp_path.glob(".*.tmp"))

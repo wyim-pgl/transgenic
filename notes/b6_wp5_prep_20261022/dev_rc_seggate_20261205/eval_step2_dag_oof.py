@@ -56,6 +56,7 @@ for _p in (HERE, S4_DIR, V2S_DIR, STEP25_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+import _dag_cache_utils as CU  # noqa: E402
 import analyze_dev_rc_seggate as AN  # noqa: E402
 import diag_dev_boundaries_and_chr4_bridges as DG  # noqa: E402
 import eval_chr4_seggate as EC  # noqa: E402
@@ -63,32 +64,24 @@ import eval_dev_rc_seggate as ED  # noqa: E402
 import refine_boundaries as rb  # noqa: E402
 import step2_dag_decoder as SD  # noqa: E402
 import step2_dag_rc_ensemble as RE  # noqa: E402
-import step4_core as S4  # noqa: E402
+with CU.temporary_torch_stub_if_missing():
+    import step4_core as S4  # noqa: E402
 
 CHR4_TEST_LO = 12386304
 CHR4_TEST_HI = 13418496
 
+parse_gff3_txs = CU.parse_gff3_txs
+_configure_offline_hf = CU.configure_offline_hf
+file_sha256 = CU.file_sha256
+_check_cache_meta = CU.check_cache_meta
+_write_cache_meta = CU.write_cache_meta
 
-def parse_gff3_txs(gff_path: Path, chrom: str) -> Tuple[Dict[str, List[Tuple[int, int, str]]], Dict[str, str]]:
-    """Parse 0-based CDS intervals [(a0, b0, strand)] per mRNA ID and mRNA->gene mapping."""
-    tx_cds: Dict[str, List[Tuple[int, int, str]]] = collections.defaultdict(list)
-    mrna2gene: Dict[str, str] = {}
-    with open(gff_path) as fh:
-        for ln in fh:
-            if not ln.strip() or ln.startswith("#"):
-                continue
-            cols = ln.rstrip("\n").split("\t")
-            if len(cols) != 9 or cols[0] != chrom:
-                continue
-            attrs = dict(p.split("=", 1) for p in cols[8].split(";") if "=" in p)
-            if cols[2] in ("mRNA", "transcript") and "ID" in attrs:
-                mrna2gene[attrs["ID"]] = attrs.get("Parent", attrs["ID"]).split(",")[0]
-            elif cols[2] == "CDS":
-                a0, b0, st = int(cols[3]) - 1, int(cols[4]), cols[6]
-                for pid in attrs.get("Parent", "").split(","):
-                    if pid:
-                        tx_cds[pid].append((a0, b0, st))
-    return dict(tx_cds), mrna2gene
+
+def classify_dag_gsf_status(gsf: str, window_len: int, gsf_grammar_mod: Any) -> str:
+    """Validate non-empty DAG GSF against `gsf_grammar.validate_gsf(..., v3=True)`."""
+    if not gsf or gsf == rb.EMPTY:
+        return "empty"
+    return "non-empty-valid" if not gsf_grammar_mod.validate_gsf(gsf, window_len, v3=True) else "invalid"
 
 
 def subset_gff3_by_span(gff_path: Path, out_path: Path, chrom: str, lo0: int, hi0: int) -> int:
@@ -152,16 +145,7 @@ def audit_gff_orf_fusions_and_exact(
         pred_tx_set.add((st, tuple(cds_s)))
         if DG.check_tx_internal_stop(seq, st, cds_s):
             n_int_stop += 1
-        pa, pb = cds_s[0][0], cds_s[-1][1]
-        hits = sorted(
-            (r0, r1)
-            for rst, r0, r1, rivs in ref_spans
-            if rst == st and r1 > pa and r0 < pb and any(b > ra and a < rb_ for a, b in cds_s for ra, rb_ in rivs)
-        )
-        chain: List[Tuple[int, int]] = []
-        for h in hits:
-            if not chain or h[0] >= chain[-1][1]:
-                chain.append(h)
+        chain = CU.find_disjoint_hit_chain(st, cds_s, ref_spans)
         if len(chain) >= 2:
             n_fused += 1
             for h in chain:
@@ -178,50 +162,6 @@ def audit_gff_orf_fusions_and_exact(
     }
 
 
-def _configure_offline_hf() -> None:
-    os.environ.setdefault("HF_HUB_OFFLINE", "1")
-    os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
-    if not os.environ.get("HF_HOME") and Path("/home/wyim/lsativa_rerun/HFmodels").is_dir():
-        os.environ["HF_HOME"] = "/home/wyim/lsativa_rerun/HFmodels"
-
-
-def file_sha256(path: Optional[Union[str, Path]]) -> Optional[str]:
-    """Return lowercase hex SHA-256 of a file, or None if missing."""
-    if not path:
-        return None
-    p = Path(path)
-    if not p.is_file():
-        return None
-    h = hashlib.sha256()
-    with open(p, "rb") as fh:
-        while chunk := fh.read(1 << 20):
-            h.update(chunk)
-    return h.hexdigest()
-
-
-def _check_cache_meta(
-    meta_path: Path, expected: Dict[str, Any], overwrite: bool = False
-) -> Tuple[bool, str]:
-    """Validate cached artifact provenance against expected hashes and config."""
-    if overwrite:
-        return False, "overwrite_requested"
-    if not meta_path.is_file():
-        return True, "legacy_no_meta"
-    try:
-        stored = json.loads(meta_path.read_text())
-    except (OSError, json.JSONDecodeError):
-        return False, "corrupt_meta"
-    for key, val in expected.items():
-        if stored.get(key) != val:
-            return False, f"stale:{key}"
-    return True, "ok"
-
-
-def _write_cache_meta(meta_path: Path, payload: Dict[str, Any]) -> None:
-    meta_path.parent.mkdir(parents=True, exist_ok=True)
-    meta_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
-
-
 def score_bundle_subgroups(
     cache_root: Path,
     bundle_jsonl: Path,
@@ -231,7 +171,8 @@ def score_bundle_subgroups(
 ) -> Dict[str, Any]:
     """Compute evidence-tier (with_chains/tracks_only/no_evidence) and per-species DAG vs Helixer scores."""
     cfg_by_mode = SD.resolve_mode_configs(cfg)
-    rows = [json.loads(ln) for ln in open(bundle_jsonl) if ln.strip()]
+    with open(bundle_jsonl, encoding="utf-8") as fh:
+        rows = [json.loads(ln) for ln in fh if ln.strip()]
     hel_map = AN.load_helixer_cds_structures(helixer_gff) if helixer_gff and helixer_gff.is_file() else None
     decoded_by_mode: Dict[str, List[Dict[str, Any]]] = {}
     for mode in ("de_novo", "evidence_on"):
@@ -301,19 +242,21 @@ def run_holdout_oof(
     out_dir: Path,
 ) -> Dict[str, Any]:
     """Encode dense logits (or reuse cache) on unseen bundle and run locked Step 2 DAG."""
+    ev_path_s = getattr(args, "holdout_ev_npz", None)
+    if not ev_path_s or not Path(ev_path_s).is_file():
+        raise FileNotFoundError(f"Missing holdout evidence NPZ required for evidence_on: {ev_path_s}")
+
     import torch
     import step4_pipeline as P4  # noqa: E402
 
     cfg_map = SD.resolve_mode_configs(cfg)
     out_dir.mkdir(parents=True, exist_ok=True)
     cache_dir = Path(args.holdout_cache_dir)
-    rows = [json.loads(ln) for ln in open(args.holdout_jsonl) if ln.strip()]
+    with open(args.holdout_jsonl, encoding="utf-8") as fh:
+        rows = [json.loads(ln) for ln in fh if ln.strip()]
     overwrite = bool(getattr(args, "overwrite_cache", False))
     base_cache_meta = {
-        "ckpt": str(args.ckpt),
-        "ckpt_sha256": file_sha256(args.ckpt),
-        "base_v2_ckpt": str(args.base_v2_ckpt),
-        "base_v2_sha256": file_sha256(args.base_v2_ckpt),
+        **CU.build_model_provenance_meta(args),
         "bundle_jsonl_sha256": file_sha256(args.holdout_jsonl),
         "ev_npz_sha256": file_sha256(args.holdout_ev_npz),
         "n_rows": len(rows),
@@ -326,105 +269,105 @@ def run_holdout_oof(
         nonlocal model, ctx, ev_lk, ts_mod
         if model is None:
             model, ctx = ED.setup_model_and_ctx(args)
-            ev_lk = S4.EvidenceLookup(Path(args.holdout_ev_npz)) if Path(args.holdout_ev_npz).is_file() else None
+            ev_path = Path(args.holdout_ev_npz)
+            if not ev_path.is_file():
+                raise FileNotFoundError(f"Missing holdout evidence NPZ: {ev_path}")
+            ev_lk = S4.EvidenceLookup(ev_path)
         if args.use_rc_ensemble and ts_mod is None:
             ts_mod = RE.load_b6_track_spec(args.repo_dir)
 
     def _encode_holdout_cache(target_dir: Path, is_rc: bool) -> None:
         tag = "holdout rc cache" if is_rc else "holdout cache"
         expected_meta = {**base_cache_meta, "is_rc": bool(is_rc)}
-        meta_path = target_dir / "meta.json"
-        meta_ok, meta_reason = _check_cache_meta(meta_path, expected_meta, overwrite=overwrite)
-        if meta_reason == "legacy_no_meta" and (target_dir / "de_novo").is_dir():
-            print(
-                f"  [WARN {tag}: legacy cache lacks meta.json ({target_dir}); pass --overwrite-cache if checkpoint changed]",
-                flush=True,
-            )
-        elif not meta_ok:
-            print(f"  [{tag}: rebuilding due to {meta_reason}]", flush=True)
-        encoded_any = False
-        for mode in ("de_novo", "evidence_on"):
-            is_dn = (mode == "de_novo")
-            mdir = target_dir / mode
-            mdir.mkdir(parents=True, exist_ok=True)
-            missing = list(rows) if not meta_ok else [r for r in rows if not (mdir / f"rn_{int(r['rn'])}.npz").is_file()]
-            if not missing:
-                continue
-            encoded_any = True
+
+        def _encode_one(r: Dict[str, Any], is_dn: bool) -> Tuple[Any, Any]:
             _ensure()
-            t0 = time.time()
-            for idx, r in enumerate(missing):
-                rn = int(r["rn"])
-                L = len(r["sequence"])
-                if is_rc:
-                    col, _ = RE.build_rc_window_batch(
-                        r["sequence"], rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"], ts_mod, is_denovo=is_dn
-                    )
-                else:
-                    col, _ = P4.build_window_batch(
-                        r["sequence"], rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"], is_denovo=is_dn
-                    )
-                feats = P4.encode_window_features(model, col, is_dn, ctx["device"])
-                sl = feats["seg_logits"][0, :L].float().cpu().numpy().astype(np.float16)
-                bl = feats["bnd_logits"][0, : L + 1].float().cpu().numpy().astype(np.float16)
-                del feats
-                np.savez(mdir / f"rn_{rn}.npz", seg_logits=sl, bnd_logits=bl)
-                if (idx + 1) % 25 == 0 or idx + 1 == len(missing):
-                    torch.cuda.empty_cache()
-                    print(f"  [{tag} {mode}: {idx+1}/{len(missing)} t={time.time()-t0:.1f}s]", flush=True)
-        if encoded_any or not meta_path.is_file():
-            _write_cache_meta(meta_path, expected_meta)
+            rn = int(r["rn"])
+            L = len(r["sequence"])
+            if is_rc:
+                col, _ = RE.build_rc_window_batch(
+                    r["sequence"], rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"], ts_mod, is_denovo=is_dn
+                )
+            else:
+                col, _ = P4.build_window_batch(
+                    r["sequence"], rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"], is_denovo=is_dn
+                )
+            feats = P4.encode_window_features(model, col, is_dn, ctx["device"])
+            sl = feats["seg_logits"][0, :L].float().cpu().numpy().astype(np.float16)
+            bl = feats["bnd_logits"][0, : L + 1].float().cpu().numpy().astype(np.float16)
+            del feats
+            return sl, bl
 
-    _encode_holdout_cache(cache_dir, is_rc=False)
-    eval_cache_dir = cache_dir
-    bname = args.bench_name
-    blabel = args.bench_label or ("Unseen Holdout" if bname == "holdout" else bname)
-    suffix = "_rc" if args.use_rc_ensemble else ""
-    out_json = out_dir / f"step2_dag_{bname}{suffix}.json"
-    bench_lbl = f"{blabel} (FWD+RC w={args.w_rc:.2f}, mb={args.max_bnd_boost:.2f})" if args.use_rc_ensemble else blabel
-    if args.use_rc_ensemble:
-        rc_cache_dir = Path(args.holdout_rc_cache_dir)
-        _encode_holdout_cache(rc_cache_dir, is_rc=True)
-        ens_dir_str = args.holdout_ens_cache_dir or str(
-            cache_dir.parent / f"{bname}_ens_w{int(round(args.w_rc * 100)):02d}_mb{int(round(args.max_bnd_boost * 100)):02d}_cache"
+        CU.encode_dense_window_cache(
+            target_dir,
+            rows,
+            expected_meta,
+            _encode_one,
+            modes=("de_novo", "evidence_on"),
+            ev_npz_path=args.holdout_ev_npz,
+            overwrite=overwrite,
+            tag=tag,
+            progress_every=25,
+            empty_cache_fn=torch.cuda.empty_cache,
         )
-        ens_dir = Path(ens_dir_str)
-        ens_expected = {
-            **base_cache_meta,
-            "w_rc": float(args.w_rc),
-            "max_bnd_boost": float(args.max_bnd_boost),
-            "fwd_cache_meta_sha256": file_sha256(cache_dir / "meta.json"),
-            "rc_cache_meta_sha256": file_sha256(rc_cache_dir / "meta.json"),
-        }
-        ens_meta_path = ens_dir / "meta.json"
-        ens_ok, ens_reason = _check_cache_meta(ens_meta_path, ens_expected, overwrite=overwrite)
-        if not ens_ok:
-            print(f"  [ens cache: rebuilding due to {ens_reason}]", flush=True)
-        built_ens = False
-        for mode in ("de_novo", "evidence_on"):
-            emdir = ens_dir / mode
-            emdir.mkdir(parents=True, exist_ok=True)
-            for r in rows:
-                rn = int(r["rn"])
-                out_p = emdir / f"rn_{rn}.npz"
-                if ens_ok and out_p.is_file():
-                    continue
-                built_ens = True
-                with np.load(cache_dir / mode / f"rn_{rn}.npz") as fz, np.load(rc_cache_dir / mode / f"rn_{rn}.npz") as rz:
-                    sl_e, bl_e = RE.ensemble_fwd_rc_logits(
-                        fz["seg_logits"], fz["bnd_logits"], rz["seg_logits"], rz["bnd_logits"],
-                        w_rc=args.w_rc, max_bnd_boost=args.max_bnd_boost,
-                    )
-                np.savez(out_p, seg_logits=sl_e.astype(np.float16), bnd_logits=bl_e.astype(np.float16))
-        if built_ens or not ens_meta_path.is_file():
-            _write_cache_meta(ens_meta_path, ens_expected)
-        eval_cache_dir = ens_dir
 
-    if ev_lk is not None:
-        ev_lk.close()
-    if model is not None:
-        del model
-        torch.cuda.empty_cache()
+    try:
+        _encode_holdout_cache(cache_dir, is_rc=False)
+        eval_cache_dir = cache_dir
+        bname = args.bench_name
+        blabel = args.bench_label or ("Unseen Holdout" if bname == "holdout" else bname)
+        suffix = "_rc" if args.use_rc_ensemble else ""
+        out_json = out_dir / f"step2_dag_{bname}{suffix}.json"
+        bench_lbl = f"{blabel} (FWD+RC w={args.w_rc:.2f}, mb={args.max_bnd_boost:.2f})" if args.use_rc_ensemble else blabel
+        if args.use_rc_ensemble:
+            rc_cache_dir = Path(args.holdout_rc_cache_dir)
+            _encode_holdout_cache(rc_cache_dir, is_rc=True)
+            ens_dir_str = args.holdout_ens_cache_dir or str(
+                cache_dir.parent / f"{bname}_ens_w{int(round(args.w_rc * 100)):02d}_mb{int(round(args.max_bnd_boost * 100)):02d}_cache"
+            )
+            ens_dir = Path(ens_dir_str)
+            ens_expected = {
+                **base_cache_meta,
+                "w_rc": float(args.w_rc),
+                "max_bnd_boost": float(args.max_bnd_boost),
+                "fwd_cache_meta_sha256": file_sha256(cache_dir / "meta.json"),
+                "rc_cache_meta_sha256": file_sha256(rc_cache_dir / "meta.json"),
+            }
+            ens_meta_path = ens_dir / "meta.json"
+            ens_ok, ens_reason = _check_cache_meta(ens_meta_path, ens_expected, overwrite=overwrite)
+            if not ens_ok:
+                print(f"  [ens cache: rebuilding due to {ens_reason}]", flush=True)
+            missing_ens = {
+                mode: (
+                    list(rows)
+                    if not ens_ok
+                    else [r for r in rows if not (ens_dir / mode / f"rn_{int(r['rn'])}.npz").is_file()]
+                )
+                for mode in ("de_novo", "evidence_on")
+            }
+            if any(missing_ens.values()) or not ens_ok:
+                if not ens_ok:
+                    ens_meta_path.unlink(missing_ok=True)
+                for mode in ("de_novo", "evidence_on"):
+                    emdir = ens_dir / mode
+                    emdir.mkdir(parents=True, exist_ok=True)
+                    for r in missing_ens[mode]:
+                        rn = int(r["rn"])
+                        out_p = emdir / f"rn_{rn}.npz"
+                        with np.load(cache_dir / mode / f"rn_{rn}.npz") as fz, np.load(rc_cache_dir / mode / f"rn_{rn}.npz") as rz:
+                            sl_e, bl_e = RE.ensemble_fwd_rc_logits(
+                                fz["seg_logits"], fz["bnd_logits"], rz["seg_logits"], rz["bnd_logits"],
+                                w_rc=args.w_rc, max_bnd_boost=args.max_bnd_boost,
+                            )
+                        CU.savez_atomic(out_p, seg_logits=sl_e.astype(np.float16), bnd_logits=bl_e.astype(np.float16))
+                _write_cache_meta(ens_meta_path, ens_expected)
+            eval_cache_dir = ens_dir
+    finally:
+        if ev_lk is not None:
+            ev_lk.close()
+        if model is not None:
+            del model
+            torch.cuda.empty_cache()
 
     rep = SD.eval_dag_on_dev(
         eval_cache_dir, Path(args.holdout_jsonl), Path(args.helixer_holdout_gff),
@@ -446,6 +389,12 @@ def run_chr4_oof(
     out_dir: Path,
 ) -> Dict[str, Any]:
     """Encode dense logits on Chr4 61,440-bp tiles, decode via locked Step 2 DAG, and reconcile."""
+    modes = [m.strip() for m in args.chr4_modes.split(",") if m.strip()]
+    if "evidence_on" in modes:
+        gev_s = getattr(args, "genome_ev", None)
+        if not gev_s or not Path(gev_s).is_file():
+            raise FileNotFoundError(f"Missing genome evidence NPZ required for Chr4 evidence_on: {gev_s}")
+
     import torch
     import step4_pipeline as P4  # noqa: E402
 
@@ -462,8 +411,8 @@ def run_chr4_oof(
     n_test_ref_mrna = subset_gff3_by_span(ref_cds, ref_test_cds, args.chrom, CHR4_TEST_LO, CHR4_TEST_HI)
     hel_p = Path(args.helixer_chr4_gff3) if args.helixer_chr4_gff3 and Path(args.helixer_chr4_gff3).is_file() else None
     gffcmp_bin = S4.find_gffcompare()
+    gsf_grammar = CU.load_gsf_grammar(getattr(args, "repo_dir", None))
 
-    modes = [m.strip() for m in args.chr4_modes.split(",") if m.strip()]
     _configure_offline_hf()
     model = ctx = ev_lk = ts_mod = None
 
@@ -471,7 +420,11 @@ def run_chr4_oof(
         nonlocal model, ctx, ev_lk, ts_mod
         if model is None:
             model, ctx = ED.setup_model_and_ctx(args)
-            ev_lk = S4.EvidenceLookup(Path(args.genome_ev)) if Path(args.genome_ev).is_file() else None
+            if "evidence_on" in modes:
+                gev_p = Path(args.genome_ev)
+                if not gev_p.is_file():
+                    raise FileNotFoundError(f"Missing genome evidence NPZ: {gev_p}")
+                ev_lk = S4.EvidenceLookup(gev_p)
         if args.use_rc_ensemble and ts_mod is None:
             ts_mod = RE.load_b6_track_spec(args.repo_dir)
 
@@ -490,10 +443,9 @@ def run_chr4_oof(
     }
 
     base_tile_meta = {
-        "ckpt": str(args.ckpt),
-        "ckpt_sha256": file_sha256(args.ckpt),
-        "base_v2_ckpt": str(args.base_v2_ckpt),
-        "base_v2_sha256": file_sha256(args.base_v2_ckpt),
+        **CU.build_model_provenance_meta(args),
+        "fasta": str(args.fasta),
+        "fasta_sha256": file_sha256(args.fasta),
         "chrom": args.chrom,
         "tile_len": int(args.tile_len),
         "stride": int(args.stride),
@@ -503,100 +455,104 @@ def run_chr4_oof(
         "max_bnd_boost": float(args.max_bnd_boost) if args.use_rc_ensemble else 0.0,
     }
 
-    for mode in modes:
-        is_dn = (mode == "de_novo")
-        mode_cfg = cfg_map[mode]
-        arm_key = f"dag_{mode}"
-        tiles_jsonl = out_dir / f"tiles_{arm_key}.jsonl"
-        tiles_meta_path = out_dir / f"tiles_{arm_key}.meta.json"
-        expected_tile_meta = {
-            **base_tile_meta,
-            "mode": mode,
-            "genome_ev_sha256": None if is_dn else file_sha256(args.genome_ev),
-            "config": dataclasses.asdict(mode_cfg),
-        }
-        tile_meta_ok, tile_meta_reason = _check_cache_meta(tiles_meta_path, expected_tile_meta, overwrite=overwrite)
-        scored_rows: List[Dict[str, Any]] = []
-        if tile_meta_ok and tiles_jsonl.is_file() and sum(1 for _ in open(tiles_jsonl)) == len(tiles):
-            scored_rows = [json.loads(ln) for ln in open(tiles_jsonl) if ln.strip()]
-            scored_rows.sort(key=lambda r: int(r["tile_idx"]))
-            print(f"  [reusing existing {tiles_jsonl} ({len(scored_rows)} tiles, {tile_meta_reason})]", flush=True)
-            if not tiles_meta_path.is_file():
+    try:
+        for mode in modes:
+            is_dn = (mode == "de_novo")
+            mode_cfg = cfg_map[mode]
+            arm_key = f"dag_{mode}"
+            tiles_jsonl = out_dir / f"tiles_{arm_key}.jsonl"
+            tiles_meta_path = out_dir / f"tiles_{arm_key}.meta.json"
+            expected_tile_meta = {
+                **base_tile_meta,
+                "mode": mode,
+                "genome_ev_sha256": None if is_dn else file_sha256(args.genome_ev),
+                "config": dataclasses.asdict(mode_cfg),
+            }
+            tile_meta_ok, tile_meta_reason = _check_cache_meta(tiles_meta_path, expected_tile_meta, overwrite=overwrite)
+            scored_rows: List[Dict[str, Any]] = []
+            reused = False
+            if tile_meta_ok and tiles_jsonl.is_file():
+                with open(tiles_jsonl, encoding="utf-8") as fh:
+                    scored_rows = [json.loads(ln) for ln in fh if ln.strip()]
+                if len(scored_rows) == len(tiles):
+                    scored_rows.sort(key=lambda r: int(r["tile_idx"]))
+                    print(f"  [reusing existing {tiles_jsonl} ({len(scored_rows)} tiles, {tile_meta_reason})]", flush=True)
+                    reused = True
+
+            if not reused:
+                if not tile_meta_ok:
+                    print(f"  [Chr4 {mode}: rebuilding {tiles_jsonl} ({tile_meta_reason})]", flush=True)
+                tiles_meta_path.unlink(missing_ok=True)
+                _ensure()
+                t0 = time.time()
+                tmp_rows: List[Dict[str, Any]] = []
+                for tidx, tinfo in enumerate(tiles):
+                    ws, we, ml = int(tinfo["start0"]), int(tinfo["end0"]), int(tinfo["model_len"])
+                    L_tile = we - ws
+                    if not is_dn:
+                        assert ev_lk is not None
+                        ev_rn = ev_lk.resolve_tile_rn(tidx, args.chrom, ws, we)
+                        use_rn = ev_rn if ev_rn is not None else -(tidx + 1)
+                    else:
+                        use_rn = -(tidx + 1)
+                    if args.use_rc_ensemble:
+                        sl, bl = RE.encode_fwd_rc_logits(
+                            model, ctx, seq[ws:we], use_rn, ev_lk, ts_mod,
+                            is_denovo=is_dn, model_len=ml, w_rc=args.w_rc, max_bnd_boost=args.max_bnd_boost,
+                        )
+                    else:
+                        col, _ = P4.build_window_batch(
+                            seq[ws:we], use_rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"],
+                            is_denovo=is_dn, model_len=ml,
+                        )
+                        feats = P4.encode_window_features(model, col, is_dn, ctx["device"])
+                        sl = feats["seg_logits"][0, :L_tile].float().cpu().numpy().astype(np.float16)
+                        bl = feats["bnd_logits"][0, : L_tile + 1].float().cpu().numpy().astype(np.float16)
+                        del feats
+
+                    gsf, gf = SD.decode_window_dag(seq[ws:we], sl, bl, mode_cfg)
+                    st_str = classify_dag_gsf_status(gsf, L_tile, gsf_grammar)
+                    tmp_rows.append({
+                        "tile_idx": tidx,
+                        "ws": ws,
+                        "we": we,
+                        arm_key: {"status": st_str, "gsf_v2s": gsf, "gene_feats": gf},
+                    })
+                    if (tidx + 1) % 100 == 0 or tidx + 1 == len(tiles):
+                        torch.cuda.empty_cache()
+                        print(f"  [Chr4 {mode}: {tidx+1}/{len(tiles)} t={time.time()-t0:.1f}s]", flush=True)
+                CU.write_text_atomic(tiles_jsonl, "".join(json.dumps(row) + "\n" for row in tmp_rows))
                 _write_cache_meta(tiles_meta_path, expected_tile_meta)
-        else:
-            if not tile_meta_ok:
-                print(f"  [Chr4 {mode}: rebuilding {tiles_jsonl} ({tile_meta_reason})]", flush=True)
-            _ensure()
-            t0 = time.time()
-            tmp_rows: List[Dict[str, Any]] = []
-            for tidx, tinfo in enumerate(tiles):
-                ws, we, ml = int(tinfo["start0"]), int(tinfo["end0"]), int(tinfo["model_len"])
-                L_tile = we - ws
-                if not is_dn and ev_lk is not None:
-                    ev_rn = ev_lk.resolve_tile_rn(tidx, args.chrom, ws, we)
-                    use_rn = ev_rn if ev_rn is not None else -(tidx + 1)
-                else:
-                    use_rn = -(tidx + 1)
-                if args.use_rc_ensemble:
-                    sl, bl = RE.encode_fwd_rc_logits(
-                        model, ctx, seq[ws:we], use_rn, ev_lk, ts_mod,
-                        is_denovo=is_dn, model_len=ml, w_rc=args.w_rc, max_bnd_boost=args.max_bnd_boost,
-                    )
-                else:
-                    col, _ = P4.build_window_batch(
-                        seq[ws:we], use_rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"],
-                        is_denovo=is_dn, model_len=ml,
-                    )
-                    feats = P4.encode_window_features(model, col, is_dn, ctx["device"])
-                    sl = feats["seg_logits"][0, :L_tile].float().cpu().numpy().astype(np.float16)
-                    bl = feats["bnd_logits"][0, : L_tile + 1].float().cpu().numpy().astype(np.float16)
-                    del feats
+                scored_rows = tmp_rows
 
-                gsf, gf = SD.decode_window_dag(seq[ws:we], sl, bl, mode_cfg)
-                st_str = "non-empty-valid" if (gsf and gsf != rb.EMPTY) else "empty"
-                tmp_rows.append({
-                    "tile_idx": tidx,
-                    "ws": ws,
-                    "we": we,
-                    arm_key: {"status": st_str, "gsf_v2s": gsf, "gene_feats": gf},
-                })
-                if (tidx + 1) % 100 == 0 or tidx + 1 == len(tiles):
-                    torch.cuda.empty_cache()
-                    print(f"  [Chr4 {mode}: {tidx+1}/{len(tiles)} t={time.time()-t0:.1f}s]", flush=True)
-            with open(tiles_jsonl, "w") as fh:
-                for row in tmp_rows:
-                    fh.write(json.dumps(row) + "\n")
-            _write_cache_meta(tiles_meta_path, expected_tile_meta)
-            scored_rows = tmp_rows
-
-        arm_dir = out_dir / arm_key
-        summ, _ = EC.filter_and_reconcile_arm(
-            scored_rows=scored_rows,
-            tiles=tiles,
-            chrom=args.chrom,
-            clen=clen,
-            arm_key=arm_key,
-            min_p_cds_same=mode_cfg.min_p_cds_same,
-            edge_margin=args.edge_margin,
-            ref_cds=ref_cds,
-            helixer_gff=hel_p,
-            gffcompare_bin=gffcmp_bin,
-            out_dir=arm_dir,
-            source_label=f"transgenic_{arm_key}",
-        )
-        pred_cds = arm_dir / "pred.cds_only.gff3"
-        pred_test = arm_dir / "pred_test_block.cds_only.gff3"
-        subset_gff3_by_span(pred_cds, pred_test, args.chrom, CHR4_TEST_LO, CHR4_TEST_HI)
-        summ["test_block_scores"] = S4.score_whole_genome_cds(ref_test_cds, pred_test, chroms=[args.chrom])
-        summ["orf_and_fusions"] = audit_gff_orf_fusions_and_exact(seq, ref_cds, pred_cds, args.chrom)
-        results["modes"][mode] = summ
-        (out_dir / "step2_dag_chr4.json").write_text(json.dumps(results, indent=1) + "\n")
-
-    if ev_lk is not None:
-        ev_lk.close()
-    if model is not None:
-        del model
-        torch.cuda.empty_cache()
+            arm_dir = out_dir / arm_key
+            summ, _ = EC.filter_and_reconcile_arm(
+                scored_rows=scored_rows,
+                tiles=tiles,
+                chrom=args.chrom,
+                clen=clen,
+                arm_key=arm_key,
+                min_p_cds_same=mode_cfg.min_p_cds_same,
+                edge_margin=args.edge_margin,
+                ref_cds=ref_cds,
+                helixer_gff=hel_p,
+                gffcompare_bin=gffcmp_bin,
+                out_dir=arm_dir,
+                source_label=f"transgenic_{arm_key}",
+            )
+            pred_cds = arm_dir / "pred.cds_only.gff3"
+            pred_test = arm_dir / "pred_test_block.cds_only.gff3"
+            subset_gff3_by_span(pred_cds, pred_test, args.chrom, CHR4_TEST_LO, CHR4_TEST_HI)
+            summ["test_block_scores"] = S4.score_whole_genome_cds(ref_test_cds, pred_test, chroms=[args.chrom])
+            summ["orf_and_fusions"] = audit_gff_orf_fusions_and_exact(seq, ref_cds, pred_cds, args.chrom)
+            results["modes"][mode] = summ
+            (out_dir / "step2_dag_chr4.json").write_text(json.dumps(results, indent=1) + "\n")
+    finally:
+        if ev_lk is not None:
+            ev_lk.close()
+        if model is not None:
+            del model
+            torch.cuda.empty_cache()
 
     # Format concise Markdown summary
     ens_suffix = (

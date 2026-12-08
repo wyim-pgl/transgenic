@@ -669,10 +669,11 @@ class PredictionProcessor():
 		for i, cds in enumerate(self.start_cds):
 			self.features[self.feature_index_dict[cds]][4] = 'A'
 			start = int(self.features[self.feature_index_dict[cds]][0])
-			if usingSeqFeature:
+			used_seq_feat = usingSeqFeature
+			if used_seq_feat:
 				if len(startCodons) > 0:
 					# Find all segmentation start codons within the buffer window
-					new_starts = [i for i in startCodons if i in range(start-buff,start+buff)]
+					new_starts = [pos for pos in startCodons if pos in range(max(0, start-buff), start+buff)]
 					found=False
 					if len(new_starts)>0:
 						# If only one CDS (single-exon gene), don't constrain by
@@ -699,27 +700,28 @@ class PredictionProcessor():
 							self.features[self.feature_index_dict[cds]][0] = str(new_starts[0])
 							if new_starts[0] not in self.usedSeqFeatures["startCodons"]:
 								self.usedSeqFeatures["startCodons"].append(new_starts[0])
-							usingSeqFeature = False
+							used_seq_feat = False
 					else:
 						# No segmentation start codons in the buffer window
-						usingSeqFeature = False
+						used_seq_feat = False
 				else:
 					# Segmentation found no start codons anywhere
-					usingSeqFeature = False
+					used_seq_feat = False
 
 			# ---- Fallback: sequence-based ATG search ----
 			# Search the buffer window for ATG triplets and pick the one
 			# closest to the originally predicted start coordinate.
-			if not usingSeqFeature:
+			if not used_seq_feat:
 				self.feature_flag_dict[cds] += "start"
-				buffer = self.sequence[start-buff:start+buff]
-				startCodons = [m.start() for m in re.finditer("ATG", buffer)]
-				if startCodons:
-					# Select the ATG whose distance from the center of the
-					# buffer (i.e. the predicted position) is smallest
-					pick = startCodons[np.argmin([np.abs(loc-buff) for loc in startCodons])]
+				s_lo = max(0, start - buff)
+				buffer = self.sequence[s_lo:start+buff]
+				origin = start - s_lo
+				seq_starts = [m.start() for m in re.finditer("ATG", buffer)]
+				if seq_starts:
+					# Select the ATG whose distance from the predicted position is smallest
+					pick = seq_starts[np.argmin([np.abs(loc - origin) for loc in seq_starts])]
 					# Convert buffer-relative offset back to absolute coordinate
-					new_start = start + pick-buff
+					new_start = s_lo + pick
 					self.features[self.feature_index_dict[cds]][0] = str(new_start)
 
 		# ---- Update 5'-UTR end coordinates to match corrected start codons ----
@@ -758,16 +760,17 @@ class PredictionProcessor():
 		# a valid frame (total CDS length across all exons must be divisible by 3).
 		for i, cds in enumerate(self.end_cds):
 			stop = int(self.features[self.feature_index_dict[cds]][2])
-			if usingSeqFeature:
+			used_seq_feat = usingSeqFeature
+			if used_seq_feat:
 				if len(stopCodons) > 0:
 					# Find all segmentation stop codons within the buffer window
-					new_stops = [i for i in stopCodons if i in range(stop-buff, stop+buff)]
+					new_stops = [pos for pos in stopCodons if pos in range(max(0, stop-buff), stop+buff)]
 					found = False
 					if len(new_stops)>0:
 						# Determine the transcript that this terminal CDS belongs to
 						# and sum up all upstream CDS lengths to check frame compatibility
-						working_transcript_index = [i for i,t in enumerate(self.transcripts) if cds in self.transcripts[i]][0]
-						upstream_cds = [i for i in self.transcripts[working_transcript_index] if "CDS" in i]
+						working_transcript_index = [idx for idx,t in enumerate(self.transcripts) if cds in self.transcripts[idx]][0]
+						upstream_cds = [feat_name for feat_name in self.transcripts[working_transcript_index] if "CDS" in feat_name]
 						upstream = upstream_cds[:-1]
 						# Sum lengths of all CDS features upstream of the terminal CDS
 						length = 0
@@ -791,23 +794,25 @@ class PredictionProcessor():
 							self.features[self.feature_index_dict[cds]][2] = str(new_stops[0])
 							if new_stops[0] not in self.usedSeqFeatures["stopCodons"]:
 								self.usedSeqFeatures["stopCodons"].append(new_stops[0])
-							usingSeqFeature = False
+							used_seq_feat = False
 					else:
-						usingSeqFeature = False
+						used_seq_feat = False
 				else:
-					usingSeqFeature = False
+					used_seq_feat = False
 
 			# ---- Fallback: sequence-based stop codon search ----
 			# Search for TAA/TAG/TGA in the buffer window and pick the closest.
-			if not usingSeqFeature:
+			if not used_seq_feat:
 				self.feature_flag_dict[cds] += "stop"
-				buffer = self.sequence[stop-buff:stop+buff]
+				s_lo = max(0, stop - buff)
+				buffer = self.sequence[s_lo:stop+buff]
+				origin = stop - s_lo
 				# +3 on match start to get the half-open end coordinate
-				stopCodons = [m.start() + 3 for m in re.finditer("(TAA)|(TAG)|(TGA)", buffer)]
-				if stopCodons:
-					pick = stopCodons[np.argmin([np.abs(loc-buff) for loc in stopCodons])]
+				seq_stops = [m.start() + 3 for m in re.finditer("(TAA)|(TAG)|(TGA)", buffer)]
+				if seq_stops:
+					pick = seq_stops[np.argmin([np.abs(loc - origin) for loc in seq_stops])]
 					# Convert buffer-relative offset back to absolute coordinate
-					new_stop = stop + pick-buff
+					new_stop = s_lo + pick
 					self.features[self.feature_index_dict[cds]][2] = str(new_stop)
 
 		# ---- Update 3'-UTR start coordinates to match corrected stop codons ----

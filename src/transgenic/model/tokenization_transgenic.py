@@ -196,11 +196,9 @@ class GFFTokenizer(PreTrainedTokenizer):
 		features_section = parts[0] if len(parts) > 0 else ""
 		transcripts_section = parts[1] if len(parts) > 1 else ""
 
-		# Count transcripts and emit <tx:N> planning token
-		if transcripts_section:
-			tx_count = min(transcripts_section.count(";") + 1, 15)
-		else:
-			tx_count = 1
+		# Count transcripts and emit <tx:N> planning token (capped at 15 for vocab bounds)
+		tx_list = transcripts_section.split(";") if transcripts_section else []
+		tx_count = min(len(tx_list), 15) if tx_list else 1
 		tx_token = f"<tx{tx_count}>"
 
 		# Tokenize features section (using ';' as delimiter between features)
@@ -220,15 +218,15 @@ class GFFTokenizer(PreTrainedTokenizer):
 		tokens.append(">")
 
 		# Tokenize transcripts section (using '<iso>' as delimiter between transcripts)
-		if transcripts_section:
-			for j, transcript in enumerate(transcripts_section.split(";")):
+		if tx_list:
+			for j, transcript in enumerate(tx_list):
 				for column in transcript.split("|"):
 					if re.search(r'^\d+$', column):
 						tokens.extend([digit for digit in column])
 					else:
 						tokens.append(column)
-				# Use <iso> between transcripts (not after the last one)
-				if j < tx_count - 1:
+				# Use <iso> between ALL transcripts, including >= 16 (not after the last one)
+				if j < len(tx_list) - 1:
 					tokens.append("<iso>")
 
 		tokens.append("</s>")

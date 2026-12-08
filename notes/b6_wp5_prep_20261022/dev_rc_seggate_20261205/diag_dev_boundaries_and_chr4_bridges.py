@@ -56,11 +56,13 @@ for p in (HERE, S4_DIR, V2S_DIR, STEP25_DIR):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
+import _dag_cache_utils as CU  # noqa: E402
 import analyze_dev_rc_seggate as AN  # noqa: E402
 import eval_dev_rc_seggate as ED  # noqa: E402
 import refine_boundaries as rb  # noqa: E402
-import step4_core as S4  # noqa: E402
-import step4_proteome_eval as P4P  # noqa: E402
+with CU.temporary_torch_stub_if_missing():
+    import step4_core as S4  # noqa: E402
+    import step4_proteome_eval as P4P  # noqa: E402
 
 ROLES = ("start", "stop", "donor", "acceptor")
 ROLE_TO_IDX = {
@@ -150,19 +152,7 @@ def count_window_orf_and_fusions(seq: str, ref_gsf: str, pred_gsf: str) -> Dict[
     for st, cds_s in txs:
         if check_tx_internal_stop(seq, st, cds_s):
             n_int_stop += 1
-        pa, pb = cds_s[0][0], cds_s[-1][1]
-        hits = []
-        for rst, r0, r1, rivs in ref_spans:
-            if rst != st or r1 <= pa or r0 >= pb:
-                continue
-            if any(b > ra and a < rb_ for a, b in cds_s for ra, rb_ in rivs):
-                hits.append((r0, r1))
-        hits.sort()
-        chain = []
-        for h in hits:
-            if not chain or h[0] >= chain[-1][1]:
-                chain.append(h)
-        if len(chain) >= 2:
+        if len(CU.find_disjoint_hit_chain(st, cds_s, ref_spans)) >= 2:
             n_fused += 1
     return {"n_tx": len(txs), "n_int_stop": n_int_stop, "n_fused": n_fused}
 
@@ -172,28 +162,33 @@ def match_role_recall(
     pred_pts: Iterable[Tuple[int, str]],
     tol: int = 0,
 ) -> Tuple[int, int, int]:
-    """Count true positives (exact or within +-tol bp on matching strand) cleanly."""
-    r_list = sorted(set(ref_pts))
-    p_by_s: Dict[str, List[int]] = {"+": [], "-": []}
-    for pos, st in set(pred_pts):
-        p_by_s[st].append(pos)
-    for st in p_by_s:
-        p_by_s[st].sort()
+    """Count 1-to-1 true positives (exact or within +-tol bp on matching strand) cleanly."""
+    r_set = set(ref_pts)
+    p_set = set(pred_pts)
+    r_by_s: Dict[str, List[int]] = {}
+    p_by_s: Dict[str, List[int]] = {}
+    for pos, st in r_set:
+        r_by_s.setdefault(st, []).append(pos)
+    for pos, st in p_set:
+        p_by_s.setdefault(st, []).append(pos)
 
     tp = 0
-    if tol == 0:
-        p_set = {(pos, st) for st, arr in p_by_s.items() for pos in arr}
-        tp = sum(1 for pt in r_list if pt in p_set)
-    else:
-        import bisect
-        for rpos, rst in r_list:
-            arr = p_by_s[rst]
-            if not arr:
-                continue
-            idx = bisect.bisect_left(arr, rpos - tol)
-            if idx < len(arr) and arr[idx] <= rpos + tol:
+    for st in r_by_s:
+        refs = sorted(r_by_s[st])
+        preds = sorted(p_by_s.get(st, ()))
+        i = j = 0
+        while i < len(refs) and j < len(preds):
+            r = refs[i]
+            p = preds[j]
+            if p < r - tol:
+                j += 1
+            elif p > r + tol:
+                i += 1
+            else:
                 tp += 1
-    return tp, len({x for x in set(pred_pts)}), len(r_list)
+                i += 1
+                j += 1
+    return tp, len(p_set), len(r_set)
 
 
 def extract_local_maxima_1d(scores, radius: int):
@@ -221,17 +216,16 @@ def run_dev_boundary_audit(args, out_dir: Path) -> Dict[str, Any]:
 
     out_dir.mkdir(parents=True, exist_ok=True)
     cache_dir = out_dir / "dev_dense_cache"
-    rows = [json.loads(ln) for ln in open(args.dev_jsonl) if ln.strip()]
-    base_recs = {int(r["rn"]): r for r in map(json.loads, open(args.dev_base_records))}
-    b2_recs = {int(r["rn"]): r for r in map(json.loads, open(args.dev_b2_records))}
+    with open(args.dev_jsonl, encoding="utf-8") as fh:
+        rows = [json.loads(ln) for ln in fh if ln.strip()]
+    with open(args.dev_base_records, encoding="utf-8") as fh:
+        base_recs = {int(r["rn"]): r for r in map(json.loads, fh)}
+    with open(args.dev_b2_records, encoding="utf-8") as fh:
+        b2_recs = {int(r["rn"]): r for r in map(json.loads, fh)}
     total_mb = sum(len(r["sequence"]) for r in rows) / 1e6
 
-    # Encode or reuse float16 dense logits for DN and EV
-    os.environ.setdefault("HF_HUB_OFFLINE", "1")
-    os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
-    if not os.environ.get("HF_HOME") and Path("/home/wyim/lsativa_rerun/HFmodels").is_dir():
-        os.environ["HF_HOME"] = "/home/wyim/lsativa_rerun/HFmodels"
-
+    # Encode or reuse float16 dense logits for DN and EV with provenance guard
+    CU.configure_offline_hf()
     model = ctx = ev_lk = None
     log_w_bnd_np = np.log(np.asarray(W_BND_WEIGHTS, dtype=np.float32))[None, :]
 
@@ -239,36 +233,47 @@ def run_dev_boundary_audit(args, out_dir: Path) -> Dict[str, Any]:
         nonlocal model, ctx, ev_lk
         if model is None:
             model, ctx = ED.setup_model_and_ctx(args)
-            ev_lk = S4.EvidenceLookup(Path(args.dev_ev_npz)) if Path(args.dev_ev_npz).is_file() else None
+            ev_lk = S4.EvidenceLookup(Path(args.dev_ev_npz))
 
-    for mode in ("de_novo", "evidence_on"):
-        is_dn = (mode == "de_novo")
-        mdir = cache_dir / mode
-        mdir.mkdir(parents=True, exist_ok=True)
-        missing = [r for r in rows if not (mdir / f"rn_{int(r['rn'])}.npz").is_file()]
-        if missing:
-            _ensure_model()
-            t0 = time.time()
-            for idx, r in enumerate(missing):
-                rn = int(r["rn"])
-                L = len(r["sequence"])
-                col, _ = P4.build_window_batch(
-                    r["sequence"], rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"], is_denovo=is_dn
-                )
-                feats = P4.encode_window_features(model, col, is_dn, ctx["device"])
-                sl = feats["seg_logits"][0, :L].float().cpu().numpy().astype(np.float16)
-                bl = feats["bnd_logits"][0, : L + 1].float().cpu().numpy().astype(np.float16)
-                del feats
-                np.savez(mdir / f"rn_{rn}.npz", seg_logits=sl, bnd_logits=bl)
-                if (idx + 1) % 25 == 0 or idx + 1 == len(missing):
-                    torch.cuda.empty_cache()
-                    print(f"  [dev dense cache {mode}: {idx+1}/{len(missing)} t={time.time()-t0:.1f}s]", flush=True)
+    def _encode_one(r: Dict[str, Any], is_dn: bool) -> Tuple[Any, Any]:
+        _ensure_model()
+        rn = int(r["rn"])
+        L = len(r["sequence"])
+        col, _ = P4.build_window_batch(
+            r["sequence"], rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"], is_denovo=is_dn
+        )
+        feats = P4.encode_window_features(model, col, is_dn, ctx["device"])
+        sl = feats["seg_logits"][0, :L].float().cpu().numpy().astype(np.float16)
+        bl = feats["bnd_logits"][0, : L + 1].float().cpu().numpy().astype(np.float16)
+        del feats
+        return sl, bl
 
-    if ev_lk is not None:
-        ev_lk.close()
-    if model is not None:
-        del model
-        torch.cuda.empty_cache()
+    expected_meta = {
+        **CU.build_model_provenance_meta(args),
+        "bundle_jsonl_sha256": CU.file_sha256(args.dev_jsonl),
+        "ev_npz_sha256": CU.file_sha256(args.dev_ev_npz),
+        "n_rows": len(rows),
+        "is_rc": False,
+    }
+    try:
+        CU.encode_dense_window_cache(
+            cache_dir,
+            rows,
+            expected_meta,
+            _encode_one,
+            modes=("de_novo", "evidence_on"),
+            ev_npz_path=args.dev_ev_npz,
+            overwrite=bool(getattr(args, "overwrite_cache", False)),
+            tag="dev dense cache",
+            progress_every=25,
+            empty_cache_fn=torch.cuda.empty_cache,
+        )
+    finally:
+        if ev_lk is not None:
+            ev_lk.close()
+        if model is not None:
+            del model
+            torch.cuda.empty_cache()
 
     # Collect per-role dense candidate pools and stage-by-stage GSF metrics
     budgets = [int(x) for x in args.budgets_per_mb.split(",") if x.strip()]
@@ -286,8 +291,8 @@ def run_dev_boundary_audit(args, out_dir: Path) -> Dict[str, Any]:
         for nms_r in (0, 3):
             pools: Dict[str, List[Tuple[float, int, int, str]]] = {rl: [] for rl in ROLES}
             for wi, (rn, _, _, _) in enumerate(ref_by_win):
-                arr = np.load(mdir / f"rn_{rn}.npz")
-                bl = arr["bnd_logits"].astype(np.float32) - log_w_bnd_np
+                with np.load(mdir / f"rn_{rn}.npz") as arr:
+                    bl = arr["bnd_logits"].astype(np.float32) - log_w_bnd_np
                 # Exact debiased log posterior: log P(role=c | pos)
                 bl -= bl.max(axis=1, keepdims=True)
                 lse = np.log(np.exp(bl).sum(axis=1, keepdims=True))
@@ -581,20 +586,7 @@ def run_chr4_bridge_audit(args, out_dir: Path) -> Dict[str, Any]:
     ref_cds = Path(args.chr4_ref_cds)
     pred_cds = Path(args.chr4_pred_cds)
     ref_introns = set()
-    ref_by_tx: Dict[str, List[Tuple[int, int, str]]] = collections.defaultdict(list)
-    mrna2g_ref: Dict[str, str] = {}
-    with open(ref_cds) as fh:
-        for ln in fh:
-            if not ln.strip() or ln.startswith("#"):
-                continue
-            c = ln.rstrip("\n").split("\t")
-            if len(c) != 9 or c[0] != args.chrom:
-                continue
-            at = dict(p.split("=", 1) for p in c[8].split(";") if "=" in p)
-            if c[2] == "mRNA":
-                mrna2g_ref[at["ID"]] = at.get("Parent", at["ID"])
-            elif c[2] == "CDS":
-                ref_by_tx[at.get("Parent", "").split(",")[0]].append((int(c[3]) - 1, int(c[4]), c[6]))
+    ref_by_tx, mrna2g_ref = CU.parse_gff3_txs(ref_cds, args.chrom)
 
     g_to_ivs: Dict[str, Tuple[str, List[Tuple[int, int]]]] = {}
     for tid, ivs in ref_by_tx.items():
@@ -607,24 +599,11 @@ def run_chr4_bridge_audit(args, out_dir: Path) -> Dict[str, Any]:
             g_to_ivs[gid] = (st, [])
         g_to_ivs[gid][1].extend(ivs_s)
     ref_gene_spans = [
-        (gid, st, min(a for a, _ in ivs), max(b for _, b in ivs), sorted(set(ivs)))
-        for gid, (st, ivs) in g_to_ivs.items()
+        (st, min(a for a, _ in ivs), max(b for _, b in ivs), sorted(set(ivs)))
+        for st, ivs in g_to_ivs.values()
     ]
 
-    pred_by_tx: Dict[str, List[Tuple[int, int, str]]] = collections.defaultdict(list)
-    mrna2g_p: Dict[str, str] = {}
-    with open(pred_cds) as fh:
-        for ln in fh:
-            if not ln.strip() or ln.startswith("#"):
-                continue
-            c = ln.rstrip("\n").split("\t")
-            if len(c) != 9 or c[0] != args.chrom:
-                continue
-            at = dict(p.split("=", 1) for p in c[8].split(";") if "=" in p)
-            if c[2] == "mRNA":
-                mrna2g_p[at["ID"]] = at.get("Parent", at["ID"])
-            elif c[2] == "CDS":
-                pred_by_tx[at.get("Parent", "").split(",")[0]].append((int(c[3]) - 1, int(c[4]), c[6]))
+    pred_by_tx, _ = CU.parse_gff3_txs(pred_cds, args.chrom)
 
     # Classify every predicted transcript and intron, map each tx midpoint to its optimal interior tile
     intron_records = []
@@ -640,23 +619,13 @@ def run_chr4_bridge_audit(args, out_dir: Path) -> Dict[str, Any]:
         )
         tx_to_tile[tid] = best_ti
 
-        hits = []
-        for rgid, rst, r0, r1, rivs in ref_gene_spans:
-            if rst != st or r1 <= pa or r0 >= pb:
-                continue
-            if any(b > ra and a < rb_ for a, b in cds_s for ra, rb_ in rivs):
-                hits.append((rgid, r0, r1))
-        hits.sort(key=lambda x: (x[1], x[2]))
-        chain = []
-        for h in hits:
-            if not chain or h[1] >= chain[-1][2]:
-                chain.append(h)
+        chain = CU.find_disjoint_hit_chain(st, cds_s, ref_gene_spans)
 
         has_stop = check_tx_internal_stop(seq, st, cds_s)
         for ii in range(len(cds_s) - 1):
             ia, ib = cds_s[ii][1], cds_s[ii + 1][0]
             # Does this intron bridge consecutive non-overlapping ref genes in chain?
-            is_bridge = any(chain[k][2] <= ib and chain[k + 1][1] >= ia for k in range(len(chain) - 1))
+            is_bridge = any(chain[k][1] <= ib and chain[k + 1][0] >= ia for k in range(len(chain) - 1))
             if is_bridge:
                 kind = "bridge_fused"
             elif (st, ia, ib) in ref_introns:
@@ -677,10 +646,7 @@ def run_chr4_bridge_audit(args, out_dir: Path) -> Dict[str, Any]:
     for ir in intron_records:
         needed_tiles[ir["tile_idx"]].append(ir)
     # Also map fused tx whose CDS span might need local bnd_probs even if needed_tiles covers them
-    os.environ.setdefault("HF_HUB_OFFLINE", "1")
-    os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
-    if not os.environ.get("HF_HOME") and Path("/home/wyim/lsativa_rerun/HFmodels").is_dir():
-        os.environ["HF_HOME"] = "/home/wyim/lsativa_rerun/HFmodels"
+    CU.configure_offline_hf()
 
     model, ctx = ED.setup_model_and_ctx(args)
     ev_lk = S4.EvidenceLookup(Path(args.genome_ev))
@@ -878,12 +844,7 @@ def run_chr4_bridge_audit(args, out_dir: Path) -> Dict[str, Any]:
                 if check_tx_internal_stop(seq, st_c, cds_c):
                     int_stop_cnt += 1
                 pa_c, pb_c = cds_c[0][0], cds_c[-1][1]
-                hits_c = sorted((r0, r1) for _, rst, r0, r1, rivs in ref_gene_spans if rst == st_c and r1 > pa_c and r0 < pb_c and any(b > ra and a < rb_ for a, b in cds_c for ra, rb_ in rivs))
-                chain_c = []
-                for h_c in hits_c:
-                    if not chain_c or h_c[0] >= chain_c[-1][1]:
-                        chain_c.append(h_c)
-                if len(chain_c) >= 2:
+                if len(CU.find_disjoint_hit_chain(st_c, cds_c, ref_gene_spans)) >= 2:
                     fused_cnt += 1
                 if pa_c >= test_lo and pb_c <= test_hi:
                     tf.write(f"{args.chrom}\t{lbl}\tgene\t{pa_c+1}\t{pb_c}\t.\t{st_c}\t.\tID=g{idx_c}\n")
@@ -963,6 +924,7 @@ def main() -> None:
     ap.add_argument("--chrom", default="Chr4")
     ap.add_argument("--tile-len", type=int, default=61440)
     ap.add_argument("--stride", type=int, default=30720)
+    ap.add_argument("--overwrite-cache", action="store_true")
     ap.add_argument("--out-dir", required=True)
     args = ap.parse_args()
 

@@ -103,12 +103,21 @@ class isoformData(Dataset):
 		with duckdb.connect(self.db, config={"access_mode": "READ_ONLY"}) as con:
 			try:
 				# Unpack all columns from the geneList table
-				gm, region_start, region_end, strand, chr, region_seq, gff, sfpb, stpb, fpb, tpb, _ = con.sql(f"SELECT geneModel, start, fin, strand, chromosome, sequence, gff, static_fpb, static_tpb, five_prime_buf, three_prime_buf, rn FROM geneList where rn={idx}").fetchall()[0]
-			except:
-				# Fallback: if this index fails, try a random different index
-				newidx = torch.randint(self.__len__(), (1,)).item()
+				gm, region_start, region_end, strand, chr, region_seq, gff, sfpb, stpb, fpb, tpb, _ = con.sql(
+					"SELECT geneModel, start, fin, strand, chromosome, sequence, gff, static_fpb, static_tpb, five_prime_buf, three_prime_buf, rn FROM geneList where rn=?",
+					params=[idx],
+				).fetchall()[0]
+			except Exception:
+				# Fallback: if this index fails, try a random different 1-indexed rn
+				n_rows = self.__len__()
+				if n_rows <= 0:
+					raise IndexError(f"geneList in {self.db} is empty; cannot fetch rn={idx}")
+				newidx = torch.randint(1, n_rows + 1, (1,)).item()
 				print(f"Warning {idx=} produced an error... using {newidx}", file=sys.stderr)
-				gm, region_start, region_end, strand, chr, region_seq, gff, sfpb, stpb, fpb, tpb, _ = con.sql(f"SELECT geneModel, start, fin, strand, chromosome, sequence, gff, static_fpb, static_tpb, five_prime_buf, three_prime_buf, rn FROM geneList where rn={newidx}").fetchall()[0]
+				gm, region_start, region_end, strand, chr, region_seq, gff, sfpb, stpb, fpb, tpb, _ = con.sql(
+					"SELECT geneModel, start, fin, strand, chromosome, sequence, gff, static_fpb, static_tpb, five_prime_buf, three_prime_buf, rn FROM geneList where rn=?",
+					params=[newidx],
+				).fetchall()[0]
 
 		# Data augmentation: randomly shuffle the order of GFF features and transcripts
 		if self.shuffle:
@@ -127,10 +136,10 @@ class isoformData(Dataset):
 				add_special_tokens=True,
 				max_length=self.maxlength)["input_ids"]
 
-		# Truncate labels that exceed max length, preserving the </s> end token
-		if labels.shape[1] >= self.maxlength:
-			labels = torch.cat((labels[:, 0:(self.maxlength-1)], torch.tensor([[self.decoder_tokenizer.vocab["</s>"]]])), dim=1)
-			print(f"Warning {gm} label truncated to {self.maxlength} tokens", file=sys.stderr)
+			# Truncate labels that exceed max length, preserving the </s> end token
+			if labels.shape[1] >= self.maxlength:
+				labels = torch.cat((labels[:, 0:(self.maxlength-1)], torch.tensor([[self.decoder_tokenizer.vocab["</s>"]]])), dim=1)
+				print(f"Warning {gm} label truncated to {self.maxlength} tokens", file=sys.stderr)
 
 		# Segment the DNA sequence into 6144-nt chunks for NT encoder
 		# Each chunk is tokenized to 1024 tokens (6144 nt / 6-mer = 1024 tokens)
@@ -655,30 +664,143 @@ class segmentationDataset(Dataset):
 		return (seqs, encoder_attention_mask, class_tensor, window['organism'], window['chromosome'], window['start'], window['end'])
 
 
+def _decode_segment_blob(blob, seq_len: int, num_classes: int, kind: str, rn: int) -> torch.Tensor:
+	"""Decompress and validate a (seq_len, stored_classes) float32 blob, slicing to num_classes."""
+	if seq_len <= 0:
+		raise ValueError(f"rn={rn}: sequence length must be positive, got {seq_len}")
+	arr = np.frombuffer(zlib.decompress(blob), dtype=np.float32)
+	if arr.size % seq_len != 0:
+		raise ValueError(
+			f"rn={rn}: {kind} float32 element count {arr.size} is not divisible by seq_len={seq_len}"
+		)
+	stored_classes = arr.size // seq_len
+	if stored_classes < num_classes:
+		raise ValueError(
+			f"rn={rn}: {kind} has {stored_classes} stored classes < requested num_classes={num_classes}"
+		)
+	mat = arr.reshape(seq_len, stored_classes)
+	if stored_classes > num_classes:
+		mat = mat[:, :num_classes]
+	out = np.ascontiguousarray(mat)
+	if not out.flags.writeable:
+		out = out.copy()
+	return torch.from_numpy(out)
+
+
 def _load_preprocessed_segment_row(db, rn: int, num_classes: int = 14):
 	"""Fetch and decompress one preprocessed segmentation row (and optional sample weights)."""
+	if isinstance(num_classes, bool) or not isinstance(num_classes, Integral) or num_classes <= 0:
+		raise ValueError(f"num_classes must be a positive integer, got {num_classes!r}")
 	with duckdb.connect(db, config={"access_mode": "READ_ONLY"}) as con:
 		cols = [r[1] for r in con.sql("PRAGMA table_info('data')").fetchall()]
 		col_set = set(cols)
 		weight_col = "weights_blob" if "weights_blob" in col_set else ("weights" if "weights" in col_set else None)
 		if {"sequence", "label", "organism", "chromosome", "start", "fin"} <= col_set:
 			sel = "sequence, label, organism, chromosome, start, fin" + (f", {weight_col}" if weight_col else "")
-			row = con.sql(f"SELECT {sel} FROM data WHERE rn = ?", params=[rn]).fetchall()[0]
+			rows = con.sql(f"SELECT {sel} FROM data WHERE rn = ?", params=[rn]).fetchall()
+			if not rows:
+				raise LookupError(f"segmentation row rn={rn} not found in {db}")
+			row = rows[0]
 			sequence, label, organism, chromosome, start, fin = row[:6]
 			raw_weights = row[6] if weight_col else None
 		else:
-			row = con.sql("SELECT * FROM data WHERE rn = ?", params=[rn]).fetchall()[0]
+			rows = con.sql("SELECT * FROM data WHERE rn = ?", params=[rn]).fetchall()
+			if not rows:
+				raise LookupError(f"segmentation row rn={rn} not found in {db}")
+			row = rows[0]
 			sequence, label, organism, chromosome, start, fin = row[1:7]
 			raw_weights = row[8] if len(row) > 8 else None
 
+	if not isinstance(sequence, str) or not sequence:
+		raise ValueError(f"rn={rn}: missing or empty sequence in {db}")
 	seq_len = len(sequence)
-	class_arr = np.frombuffer(zlib.decompress(label), dtype=np.float32).reshape(seq_len, num_classes).copy()
-	class_tensor = torch.from_numpy(class_arr)
-	weight_tensor = None
-	if raw_weights is not None:
-		weight_arr = np.frombuffer(zlib.decompress(raw_weights), dtype=np.float32).reshape(seq_len, num_classes).copy()
-		weight_tensor = torch.from_numpy(weight_arr)
+	class_tensor = _decode_segment_blob(label, seq_len, num_classes, "label", rn)
+	weight_tensor = (
+		_decode_segment_blob(raw_weights, seq_len, num_classes, "weights", rn)
+		if raw_weights is not None
+		else None
+	)
 	return sequence, class_tensor, weight_tensor, organism, chromosome, start, fin
+
+
+def _fetch_segment_window(
+	db,
+	rn: int,
+	num_classes: int = 14,
+	eligible_rns=None,
+	filter_ambiguous: bool = True,
+	max_retries: int = 64,
+):
+	"""Fetch one preprocessed segmentation window, resampling iteratively within eligible_rns on 'N'.
+
+	Shape, schema, decompression, and missing-row errors are never caught so corrupt DBs or
+	incompatible class counts fail loudly instead of recursing across the entire database.
+	"""
+	if isinstance(max_retries, bool) or not isinstance(max_retries, Integral) or max_retries < 0:
+		raise ValueError(f"max_retries must be a non-negative integer, got {max_retries!r}")
+
+	if eligible_rns is not None:
+		pool = list(dict.fromkeys(int(x) for x in eligible_rns))
+		if not pool:
+			raise ValueError("eligible_rns is empty; no eligible segmentation rows available")
+		if int(rn) not in pool:
+			raise ValueError(f"requested rn={rn} is outside eligible_rns")
+	else:
+		pool = None
+
+	cur_rn = int(rn)
+	tried = set()
+	for attempt in range(max_retries + 1):
+		sequence, class_tensor, weight_tensor, organism, chromosome, start, fin = _load_preprocessed_segment_row(
+			db, cur_rn, num_classes=num_classes
+		)
+		if not filter_ambiguous or ("N" not in sequence and "n" not in sequence):
+			return sequence, class_tensor, weight_tensor, organism, chromosome, start, fin
+
+		tried.add(cur_rn)
+		if attempt >= max_retries:
+			break
+
+		if pool is None:
+			with duckdb.connect(db, config={"access_mode": "READ_ONLY"}) as con:
+				pool = [int(r[0]) for r in con.sql("SELECT rn FROM data ORDER BY rn").fetchall()]
+			if not pool:
+				raise ValueError(f"segmentation table data in {db} has no rows")
+
+		remaining = [cand for cand in pool if cand not in tried]
+		if not remaining:
+			break
+		cur_rn = remaining[int(torch.randint(0, len(remaining), (1,)).item())]
+
+	raise RuntimeError(
+		f"failed to fetch an unambiguous ('N'-free) segmentation window within {len(tried)} "
+		f"attempt(s) (max_retries={max_retries}) from {db}"
+	)
+
+
+def _segment_dataset_len(db, eligible_rns=None):
+	if eligible_rns is not None:
+		return len(eligible_rns)
+	with duckdb.connect(db, config={"access_mode": "READ_ONLY"}) as con:
+		return con.sql("SELECT COUNT(*) FROM data").fetchall()[0][0]
+
+
+def _segment_dataset_fetch(dataset, idx: int):
+	eligible_rns = getattr(dataset, "eligible_rns", None)
+	if eligible_rns is not None:
+		if not eligible_rns:
+			raise ValueError("eligible_rns is empty; no eligible segmentation rows available")
+		rn = eligible_rns[idx]
+	else:
+		rn = idx + 1  # 1-indexed row numbers
+	return _fetch_segment_window(
+		dataset.db,
+		rn,
+		num_classes=getattr(dataset, "num_classes", 14),
+		eligible_rns=eligible_rns,
+		filter_ambiguous=not getattr(dataset, "allow_ambiguous", False),
+		max_retries=getattr(dataset, "max_retries", 64),
+	)
 
 
 class preprocessedSegmentationDataset(Dataset):
@@ -689,30 +811,27 @@ class preprocessedSegmentationDataset(Dataset):
 	of fetching full chromosome sequences and computing windows at
 	runtime.
 	"""
-	def __init__(self, db, encoder_model="InstaDeepAI/agro-nucleotide-transformer-1b", num_classes: int = 14):
+	def __init__(
+		self,
+		db,
+		encoder_model="InstaDeepAI/agro-nucleotide-transformer-1b",
+		num_classes: int = 14,
+		eligible_rns=None,
+		allow_ambiguous: bool = False,
+		max_retries: int = 64,
+	):
 		self.db = db
 		self.num_classes = num_classes
+		self.eligible_rns = [int(r) for r in eligible_rns] if eligible_rns is not None else None
+		self.allow_ambiguous = bool(allow_ambiguous)
+		self.max_retries = max_retries
 		self.encoder_tokenizer = AutoTokenizer.from_pretrained(encoder_model, cache_dir="./HFmodels", trust_remote_code=True)
 
 	def __len__(self):
-		with duckdb.connect(self.db, config={"access_mode": "READ_ONLY"}) as con:
-			return con.sql("SELECT COUNT(*) FROM data").fetchall()[0][0]
+		return _segment_dataset_len(self.db, getattr(self, "eligible_rns", None))
 
 	def __getitem__(self, idx):
-		rn = idx + 1  # 1-indexed row numbers
-		num_classes = getattr(self, "num_classes", 14)
-		try:
-			sequence, class_tensor, weight_tensor, organism, chromosome, start, fin = _load_preprocessed_segment_row(
-				self.db, rn, num_classes=num_classes
-			)
-		except Exception:
-			newidx = torch.randint(0, self.__len__(), (1,)).item()
-			print(f"Warning labe with idx={rn} could not be parsed... using {newidx}")
-			return self.__getitem__(newidx)
-
-		# Reject ambiguous sequences
-		if "N" in sequence:
-			return self.__getitem__(torch.randint(0, self.__len__(), (1,)).item())
+		sequence, class_tensor, weight_tensor, organism, chromosome, start, fin = _segment_dataset_fetch(self, idx)
 
 		# Segment and tokenize for NT encoder (6144-nt chunks → 1024-token segments)
 		seqs = segmentSequence(sequence, piece_size=6144)
@@ -735,30 +854,27 @@ class preprocessedSegmentationDatasetHyena(Dataset):
 	(single-nucleotide vocabulary) instead of NT's 6-mer tokenizer.
 	No sequence segmentation is needed since HyenaDNA handles full-length input.
 	"""
-	def __init__(self, db, encoder_model="LongSafari/hyenadna-large-1m-seqlen-hf", num_classes: int = 14):
+	def __init__(
+		self,
+		db,
+		encoder_model="LongSafari/hyenadna-large-1m-seqlen-hf",
+		num_classes: int = 14,
+		eligible_rns=None,
+		allow_ambiguous: bool = False,
+		max_retries: int = 64,
+	):
 		self.db = db
 		self.num_classes = num_classes
+		self.eligible_rns = [int(r) for r in eligible_rns] if eligible_rns is not None else None
+		self.allow_ambiguous = bool(allow_ambiguous)
+		self.max_retries = max_retries
 		self.encoder_tokenizer = AutoTokenizer.from_pretrained(encoder_model, cache_dir="./HFmodels", trust_remote_code=True)
 
 	def __len__(self):
-		with duckdb.connect(self.db, config={"access_mode": "READ_ONLY"}) as con:
-			return con.sql("SELECT COUNT(*) FROM data").fetchall()[0][0]
+		return _segment_dataset_len(self.db, getattr(self, "eligible_rns", None))
 
 	def __getitem__(self, idx):
-		rn = idx + 1  # 1-indexed row numbers
-		num_classes = getattr(self, "num_classes", 14)
-		try:
-			sequence, class_tensor, weight_tensor, organism, chromosome, start, fin = _load_preprocessed_segment_row(
-				self.db, rn, num_classes=num_classes
-			)
-		except Exception:
-			newidx = torch.randint(0, self.__len__(), (1,)).item()
-			print(f"Warning labe with idx={rn} could not be parsed... using {newidx}")
-			return self.__getitem__(newidx)
-
-		# Reject ambiguous sequences
-		if "N" in sequence:
-			return self.__getitem__(torch.randint(0, self.__len__(), (1,)).item())
+		sequence, class_tensor, weight_tensor, organism, chromosome, start, fin = _segment_dataset_fetch(self, idx)
 
 		# Tokenize with HyenaDNA (single nucleotide per token, no segmentation)
 		seqs = self.encoder_tokenizer.batch_encode_plus([sequence], return_tensors="pt")
@@ -931,79 +1047,114 @@ def hyenaMLM_collate_fn(batch):
 	return sequences, attention_masks, labels, gm, chr, region_start, region_end
 
 
-def segment_collate_fn(batch):
-	"""Collate function for segmentationDataset (NT encoder, multi-segment).
+def _collate_segment_labels_and_weights(labels, raw_weights, *, left_pad_seq_to=None):
+	"""Pad 2D (seq_len, num_classes) label and optional sample-weight tensors uniformly.
 
-	Pads multi-segment sequences and per-position class tensors for
-	batched segmentation training.
+	When ``left_pad_seq_to`` is set (HyenaDNA), sequence positions are left-padded to
+	that length with 0.0; otherwise (NT), sequence positions are right-padded to the
+	batch max. Class channels are right-padded to the batch max. In mixed 7/8-tuple
+	batches, unweighted rows receive weight 1.0 on real bases and 0.0 on padding.
 	"""
-	sequences, attention_masks, labels, organism, chromosome, start, end = zip(*batch)
+	labels_padded = None
+	if labels and all(label is not None for label in labels):
+		pos_max = left_pad_seq_to if left_pad_seq_to is not None else max(label.shape[0] for label in labels)
+		cls_max = max(label.shape[1] for label in labels)
+		labels_padded = torch.stack([
+			F.pad(
+				label,
+				(0, cls_max - label.shape[1], pos_max - label.shape[0], 0)
+				if left_pad_seq_to is not None
+				else (0, cls_max - label.shape[1], 0, pos_max - label.shape[0]),
+			)
+			for label in labels
+		])
+
+	first_weight = next((w for w in raw_weights if w is not None), None)
+	if first_weight is None:
+		return labels_padded, None
+
+	sample_weights = []
+	for idx, (label, w) in enumerate(zip(labels, raw_weights)):
+		if w is not None:
+			sample_weights.append(w)
+		elif label is not None:
+			w_fill = (
+				torch.ones_like(label)
+				if label.dtype == first_weight.dtype and label.device == first_weight.device
+				else torch.ones(label.shape, dtype=first_weight.dtype, device=first_weight.device)
+			)
+			sample_weights.append(w_fill)
+		else:
+			raise ValueError(f"mixed batch sample {idx} has neither weights nor labels to infer shape")
+
+	w_pos_max = left_pad_seq_to if left_pad_seq_to is not None else max(w.shape[0] for w in sample_weights)
+	w_cls_max = max(w.shape[1] for w in sample_weights)
+	weights_padded = torch.stack([
+		F.pad(
+			w,
+			(0, w_cls_max - w.shape[1], w_pos_max - w.shape[0], 0)
+			if left_pad_seq_to is not None
+			else (0, w_cls_max - w.shape[1], 0, w_pos_max - w.shape[0]),
+		)
+		for w in sample_weights
+	])
+	return labels_padded, weights_padded
+
+
+def segment_collate_fn(batch):
+	"""Collate function for segmentationDataset / preprocessedSegmentationDataset (NT encoder, multi-segment).
+
+	Pads multi-segment sequences, per-position class tensors, and optional per-cell
+	sample weights (7-tuple, 8-tuple, or mixed batches) for batched segmentation training.
+	"""
+	if not batch or any(len(sample) not in (7, 8) for sample in batch):
+		raise ValueError("expected a nonempty batch with tuple arity 7 or 8")
+	sequences, attention_masks, labels, organism, chromosome, start, end = zip(*(s[:7] for s in batch))
+	raw_weights = tuple(s[7] if len(s) == 8 else None for s in batch)
 
 	# Pad sequences: flatten segments, pad to max total length, stack
-	max_segs = max([seq.shape[0] for seq in sequences])
+	max_segs = max(seq.shape[0] for seq in sequences)
 	sequences = [seq.flatten() for seq in sequences]
-	sequences = [F.pad(seq, (0, max_segs*1024 - seq.shape[0]), value=1) for seq in sequences]
+	sequences = [F.pad(seq, (0, max_segs * 1024 - seq.shape[0]), value=1) for seq in sequences]
 	sequences = torch.stack(sequences)
 
 	# Pad attention masks
 	attention_masks = [mask.flatten() for mask in attention_masks]
-	attention_masks = [F.pad(mask, (0, max_segs*1024 - mask.shape[0]), value=False) for mask in attention_masks]
+	attention_masks = [F.pad(mask, (0, max_segs * 1024 - mask.shape[0]), value=False) for mask in attention_masks]
 	attention_masks = torch.stack(attention_masks)
 
-	# Pad class label tensors (per-position multi-class labels)
-	if labels:
-		max_len = max([label.shape[1] for label in labels])
-		labels_padded = [F.pad(label, (0, max_len - label.shape[1])) for label in labels]
-		labels_padded = torch.stack(labels_padded)
-
-	if labels:
-		return sequences, attention_masks, labels_padded, organism, chromosome, start, end
-	else:
-		return sequences, attention_masks, None, organism, chromosome, start, end
+	labels_padded, weights_padded = _collate_segment_labels_and_weights(labels, raw_weights, left_pad_seq_to=None)
+	base = (sequences, attention_masks, labels_padded, organism, chromosome, start, end)
+	return base + (weights_padded,) if weights_padded is not None else base
 
 
 def hyena_segment_collate_fn(batch):
 	"""Collate function for preprocessedSegmentationDatasetHyena.
 
 	Pads HyenaDNA-tokenized sequences, per-position class tensors, and
-	optional per-cell sample weights (8-tuple batches) for batched
-	segmentation training.
+	optional per-cell sample weights (7-tuple, 8-tuple, or mixed batches)
+	for batched segmentation training.
 	"""
-	arity = len(batch[0]) if batch else 0
-	if arity not in (7, 8) or any(len(sample) != arity for sample in batch):
-		raise ValueError("expected a nonempty batch with uniform tuple arity 7 or 8")
+	if not batch or any(len(sample) not in (7, 8) for sample in batch):
+		raise ValueError("expected a nonempty batch with tuple arity 7 or 8")
 	sequences, attention_masks, labels, organism, chromosome, start, end = zip(*(s[:7] for s in batch))
-	sample_weights = tuple(s[7] for s in batch) if arity == 8 else None
+	raw_weights = tuple(s[7] if len(s) == 8 else None for s in batch)
 
 	# LEFT-pad input sequences (HyenaDNA dict format)
-	dna_max_len = max([seq["input_ids"].shape[1] for seq in sequences])
+	dna_max_len = max(seq["input_ids"].shape[1] for seq in sequences)
 	sequences = [F.pad(seq["input_ids"], (dna_max_len - seq["input_ids"].shape[1], 0)) for seq in sequences]
 	sequences = torch.cat(sequences)
 
 	# LEFT-pad attention masks
-	max_mask_len = max([mask.shape[1] for mask in attention_masks])
+	max_mask_len = max(mask.shape[1] for mask in attention_masks)
 	attention_masks = [F.pad(mask, (max_mask_len - mask.shape[1], 0)) for mask in attention_masks]
 	attention_masks = torch.cat(attention_masks)
 
-	# Pad class label tensors (left-pad sequence dim to match DNA, right-pad classes)
-	labels_padded = None
-	if labels and None not in labels:
-		max_cls = max([label.shape[1] for label in labels])
-		labels_padded = torch.stack([
-			F.pad(label, (0, max_cls - label.shape[1], dna_max_len - label.shape[0], 0))
-			for label in labels
-		])
-
-	weights_padded = None
-	if sample_weights is not None and None not in sample_weights:
-		max_w_cls = max([w.shape[1] for w in sample_weights])
-		weights_padded = torch.stack([
-			F.pad(w, (0, max_w_cls - w.shape[1], dna_max_len - w.shape[0], 0))
-			for w in sample_weights
-		])
-
+	labels_padded, weights_padded = _collate_segment_labels_and_weights(
+		labels, raw_weights, left_pad_seq_to=dna_max_len
+	)
 	base = (sequences, attention_masks, labels_padded, organism, chromosome, start, end)
-	return base + (weights_padded,) if arity == 8 else base
+	return base + (weights_padded,) if weights_padded is not None else base
 
 
 def makeDataLoader(dat, shuffle=True, batch_size=8, pin_memory=True, prefetch_factor=2, sampler=None, num_workers=0, collate_fn=target_collate_fn, persistent_workers=False, generator=None):

@@ -95,6 +95,15 @@ class LegacyCacheWrapper:
 # Utility Functions
 # ═══════════════════════════════════════════════════════════════════════════
 
+def _to_output_tuple(outputs):
+	"""Convert a ModelOutput or sequence into a plain tuple."""
+	if isinstance(outputs, (tuple, list)):
+		return tuple(outputs)
+	if hasattr(outputs, "to_tuple"):
+		return outputs.to_tuple()
+	return (outputs,)
+
+
 def shift_tokens_right(input_ids: torch.Tensor, pad_token_id: int, decoder_start_token_id: int):
 	"""Shift decoder input IDs one position to the right for teacher forcing.
 
@@ -775,12 +784,16 @@ class transgenicModel(TransgenicPreTrainedModel):
 		)
 
 		# Convert cache back to legacy tuple format for compatibility
-		if decoder_outputs.past_key_values is not None:
+		if hasattr(decoder_outputs, "past_key_values") and decoder_outputs.past_key_values is not None:
 			if hasattr(decoder_outputs.past_key_values, 'to_legacy_cache'):
 				decoder_outputs.past_key_values = decoder_outputs.past_key_values.to_legacy_cache()
 
 		if not return_dict:
-			return decoder_outputs + encoder_outputs
+			decoder_tuple = tuple(
+				item.to_legacy_cache() if hasattr(item, "to_legacy_cache") else item
+				for item in _to_output_tuple(decoder_outputs)
+			)
+			return decoder_tuple + _to_output_tuple(encoder_outputs)
 
 		return LEDSeq2SeqModelOutput(
 			last_hidden_state=decoder_outputs.last_hidden_state,
@@ -824,9 +837,11 @@ class transgenicForConditionalGeneration(TransgenicPreTrainedModel, GenerationMi
 			config: HyenaTransgenicConfig instance.
 			unlink: If True, do not tie decoder embedding and LM head weights.
 		"""
-		if not unlink:
-			_tied_weights_keys = []  # Clear tied keys to prevent weight sharing
 		super().__init__(config)
+		self._unlink = bool(unlink or getattr(config, "unlink", False))
+		if self._unlink:
+			# Clear tied keys on the instance (never mutate class attribute)
+			self._tied_weights_keys = []
 		self.encoder_dim = getattr(config, "encoder_d_model", config.d_model)
 		self.decoder_dim = getattr(config, "decoder_d_model", self.encoder_dim * 2)
 
@@ -882,6 +897,15 @@ class transgenicForConditionalGeneration(TransgenicPreTrainedModel, GenerationMi
 
 	def set_output_embeddings(self, new_embeddings):
 		self.lm_head = new_embeddings
+
+	def tie_weights(self):
+		"""Tie input and output embeddings unless ``unlink=True`` was requested."""
+		if getattr(self, "_unlink", False):
+			for module in self.modules():
+				if module is not self and hasattr(module, "_tie_weights"):
+					module._tie_weights()
+			return
+		super().tie_weights()
 
 	def initialize_weights(self):
 		"""Initialize all decoder Linear layers with Xavier uniform distribution.
@@ -971,11 +995,8 @@ class transgenicForConditionalGeneration(TransgenicPreTrainedModel, GenerationMi
 		# Project decoder hidden states to vocabulary logits and add bias
 		lm_logits = self.lm_head(outputs[0]) + self.final_logits_bias
 
-		if not return_dict:
-			output = (lm_logits,) + outputs[1:]
-			return ((masked_lm_loss,) + output) if masked_lm_loss is not None else output
-
-		# Compute cross-entropy loss when labels are provided
+		# Compute cross-entropy loss when labels are provided (before return_dict check
+		# so tuple outputs include the loss without UnboundLocalError)
 		masked_lm_loss = None
 		if labels is not None:
 			# Per-token weighted CE loss: heavily upweight structural tokens that
@@ -1012,7 +1033,18 @@ class transgenicForConditionalGeneration(TransgenicPreTrainedModel, GenerationMi
 			# number of alternative transcripts. Huber loss is more robust to
 			# outliers (genes with many isoforms) than MSE.
 			if transcript_counts is not None:
-				enc_hidden = outputs.encoder_last_hidden_state  # (batch, seq/6, d_model)
+				if hasattr(outputs, "encoder_last_hidden_state"):
+					enc_hidden = outputs.encoder_last_hidden_state  # (batch, seq/6, d_model)
+				else:
+					enc_hidden = next(
+						(
+							item for item in outputs[1:]
+							if torch.is_tensor(item) and item.ndim == 3 and item.shape[-1] == self.encoder_dim
+						),
+						None,
+					)
+					if enc_hidden is None:
+						raise ValueError("encoder_last_hidden_state not found in backbone tuple outputs")
 				# Mean-pool over the sequence dimension
 				if attention_mask is not None:
 					# Downsample attention mask to match encoder output length
@@ -1029,6 +1061,10 @@ class transgenicForConditionalGeneration(TransgenicPreTrainedModel, GenerationMi
 				# Increased weight: the regression head successfully reduced
 				# isoforms from 50K to ~1.3K; stronger signal pushes harder
 				masked_lm_loss = masked_lm_loss + 0.5 * tx_loss
+
+		if not return_dict:
+			output = (lm_logits,) + outputs[1:]
+			return ((masked_lm_loss,) + output) if masked_lm_loss is not None else output
 
 		return LEDSeq2SeqLMOutput(
 			loss=masked_lm_loss,

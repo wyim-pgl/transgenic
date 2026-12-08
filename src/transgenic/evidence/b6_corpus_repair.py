@@ -201,6 +201,10 @@ def edge_crossers(genes, ws, we):
 
 
 def is_seed(gene_meta, gene, tile_split):
+    # Keep strict SPLIT_RANK > tile_split here (do not invert on cross-block overhang):
+    # B6 repair masks edge crossers via the b6-intervals-v2 manifest, which only records
+    # heldout/test/valid/hard components (never standalone train genes), and edge crossers
+    # are already excluded from tile labels.
     gc = _gc()
     m = gene_meta[gene.gene_id]
     leak = bool(m["split"]) and gc.SPLIT_RANK.get(m["split"], 0) > gc.SPLIT_RANK[tile_split]
@@ -310,7 +314,9 @@ def repair_tile(ctx, row, rc_row, window_genes, cand):
     rn, wid, chrom, ws, we, split, comps, edge_unmasked = cand
     _, seq, gsf, qc_flags, strict = row
     L = we - ws
-    tm = LK.tile_masks(ctx.prep, seed=ctx.seed, species=ctx.species, chrom=chrom, ws=ws, we=we, split=split)
+    tm = LK.tile_masks(
+        ctx.prep, seed=ctx.seed, species=ctx.species, chrom=chrom, ws=ws, we=we, split=split, blocks=ctx.blocks[chrom]
+    )
     try:
         LK.verify_tile(tm, ctx.genome, rn=rn, chrom=chrom, ws=ws, we=we, seq=seq, qc_flags=qc_flags)
     except LK.LeakageError as exc:

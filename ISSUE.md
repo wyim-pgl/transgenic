@@ -16,10 +16,10 @@
 - **[#76](https://github.com/wyim-pgl/transgenic/issues/76) ISSUE T1 — 양방향 돌출 마스킹 코드·평가 게이트 반영(`c4e73ef`), 코퍼스 재구축·평가 규칙 적용 결정 대기.** `build_b5.py` (`is_cross_block_overhang`, `tile_leak_ids`) + `leakage.py` 양방향 마스킹 및 `report_b5_database.py` (`t1_overhang_audit`, `eval_split_gated`) 구현·검증(`76 passed`). 논문/전체 평가 적용 범위 및 차기 코퍼스 재구축 시점은 저자 결정 대기.
 - **[#77](https://github.com/wyim-pgl/transgenic/issues/77) `pronghorn` `merged/b6_v1` (`732 GiB`) 유지/이관 결정 (저자 대기).** `b6_prepare` 정리는 완료(`pronghorn 6334475`, `0 FAIL`), `DeltaAI HDD` 동일 해시 사본 존재([INVENTORY.md](notes/evidence_cleanup_20261118/INVENTORY.md)).
 - **[#78](https://github.com/wyim-pgl/transgenic/issues/78) WP5 파일럿 준비 완결 — `C5` 명세 `RESOLVED` 반영(`c4e73ef`), `A-ONT1`/`A-CCS23` 정렬·`C2 pilot` GPU 비용 승인 및 `C2/B6/C5` 고정 `300`-loci 평가 대기.** `WP5_INPUT_SCORE_MANIFEST.json`의 `c5_specification`을 승인된 `C5_PARAMS.b6_v1.json`과 동기화(`unresolved: []`, 잔여 `51`건은 실행/정렬/B6 모델 의존).
-- **부분 코드·테스트 수정 완료(실행/저자 결정 대기 유지):** `#33` (`tests/test_b6_evlabel.py`), `#34` (`preprocess.py` 1-based 수정·`train/train_HyenaSegment.py` 14-class 및 `tests/test_legacy_c2_segment.py`), `#48` (`run_genome_annotation.py` `v3=`·`validate_gsf` v3·`O(N)` prefix 캐시 `5.53x` 가속 — 전체 GPU A24 벤치마크 대기).
+- **부분 코드·테스트 수정 완료(실행/저자 결정 대기 유지):** `#33` (`tests/test_b6_evlabel.py`), `#34` (`preprocess.py` 1-based 수정·`train/train_HyenaSegment.py` 14-class/--no-freeze-encoder/--unit-weight/DDP/contig split 및 `tests/test_legacy_c2_segment.py`), `#48` (`run_genome_annotation.py` `v3=`/문법 요약·`validate_gsf` v3·`constrained_decoding` `</s>` 0스텝 수정·`O(N)` prefix 캐시 `5.53x` 가속 — 전체 GPU A24 벤치마크 대기).
 
 ## To Go (바로 할 수 있음)
-현재 0건 (`pgl-gpu` 무재학습 진단·`DagConfig v2` + `FWD+RC` 앙상블·다종 `cohort180`/`valid240`·`Chr4` 전장 검증 완료; 후속 진행은 `#72` `3727029` 완료 또는 `#74`–`#78` 결정에 의존).
+현재 0건 (`pgl-gpu` 무재학습 진단·`DagConfig v2` + `FWD+RC` 앙상블·다종 `cohort180`/`valid240`·`Chr4` 전장 검증 + 전체 코드 리뷰 신규 이슈 `#79`–`#85` 수정 및 검증 완료; 후속 진행은 `#72` `3727029` 완료 또는 `#74`–`#78` 결정에 의존).
 
 ## 알려진 한계 (조치 불필요, 해석 시 주의)
 - 같은 60개 창을 에포크 8/12/16 (그리고 20) 에서 재사용: 추세 확인이지 독립 검증이 아니다. valid 는 엄격한 보류 자료가 아니다.
@@ -29,6 +29,7 @@
 - pgl-gpu 디스크 97 % 사용(여유 ≈45 GB). 에포크 20 체크포인트 fetch 는 ≈11 GB.
 
 ## Resolved (과거 현황 포함)
+- 2026-12-08 — 스킬 기반 전체 코드 리뷰(`code-review` + `gstack-review` 6패스)로 신규 등록한 **`#79`–`#85`** 7건 전면 수정·회귀 테스트 추가·검증 완료(`#34`/`#48`/`#72`–`#74`/`#76` 코드 경화 포함; 로컬 `outrigger-env` **`580 passed, 23 skipped`** + `revision/scripts/tests` 13종 **`229 passed`** + `pgl-gpu` live **`333 passed, 0 skipped`** + `test_step4_pipeline.py` **`ALL_STEP4_UNIT_TESTS_PASSED`**).
 - 2026-12-08 — 미해결 53건 전수 감사 후 로컬 수정 가능 코드·게이트·문서·검증 테스트 전면 반영·종결(`c4e73ef`): `#3`·`#6`·`#7`·`#8`·`#22`·`#24`·`#53`·`#69`·`#70`·`#71` 신규 수정 완료 및 기완료 `#5`·`#15`·`#21`·`#49`·`#54`·`#57`·`#59`·`#61` 포함 18건 종결; `#33`·`#34`·`#48`·`#51`·`#73`·`#74`·`#76`·`#78` 코드·테스트·DAG 보정 반영(`347 passed + 103 live torch/accelerate/duckdb + 64 chain/panel + 19 Track 5`).
 - 2026-12-07 — `Step 2 DAG` + 단편 억제(`DagConfig v2`) + `FWD+RC` 앙상블(`w_rc=0.25, max_bnd_boost=0.15`)로 `dev`·`holdout`·`cohort180`·`valid_clean_240`·`Chr4` (`dag_evidence_on` `tx_f1 0.6670 > Helixer 0.6260`, `dag_de_novo 0.5163`, `*=0`) 검증 완료(`91e8620`, `18/18 OK`).
 - 2026-12-05 — Step 3 Epoch 1–2 (`3714718`, `104.37 GPU-h`) COMPLETED (`STEP3_TRAINING_DONE upd=3976 best_score=1.2401`) 및 `pgl-gpu` Stage 1–3 완료, `clean_eval_20261205/` 추출(`6337813`, `6337144`) 완료.

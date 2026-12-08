@@ -491,3 +491,77 @@ def test_run_genome_annotation_passes_v2_v3_and_num_beams():
     assert eval_kw("v1", 4) == {"num_beams": 4, "v2": False, "v3": False}
     assert eval_kw("v2", 2) == {"num_beams": 2, "v2": True, "v3": False}
     assert eval_kw("v3", 4) == {"num_beams": 4, "v2": True, "v3": True}
+
+
+@pytest.mark.parametrize("use_txnum", [False, True])
+@pytest.mark.parametrize("v3_flag", [False, True])
+def test_logits_processor_handles_leading_decoder_start_and_closing_eos(use_txnum, v3_flag):
+    torch, Proc, TxProc, GFFTokenizer, real_g, real_g_tx = _load_decoding_stack()
+    cls = TxProc if use_txnum else Proc
+    allowed_fn = real_g_tx.allowed_next if use_txnum else real_g.allowed_next
+    tok = GFFTokenizer(vocab_version="v3" if v3_flag else "v2")
+    vocab = tok.get_vocab()
+
+    # Step 0 with HF default decoder_start_token_id=2 ('</s>') must not crash and must match initial start state.
+    lp = cls(tok, [W], num_beams=2, v2=True, v3=v3_flag)
+    step0_ids = torch.tensor([[vocab["</s>"]], [vocab["</s>"]]], dtype=torch.int64)
+    zeros = torch.zeros((2, tok.vocab_size), dtype=torch.float32)
+    got0 = lp(step0_ids, zeros)
+    ref0, _ = _ref_mask_scores(
+        torch, tok, [[vocab["<s>"]], [vocab["<s>"]]], [W], 2, allowed_fn,
+        torch.zeros((2, tok.vocab_size), dtype=torch.float32), v2=True, v3=v3_flag,
+    )
+    assert torch.equal(got0, ref0)
+
+    # Leading </s> (and optional </s>,<s> or <pad>,</s>) skips only before first content token;
+    # closing </s> at EOS still advances to stage='done' where only <pad> is allowed.
+    content_trajs = [
+        ["1", "0", "0", "CDS1", "2", "0", "0", "+", "A", "<tx1>", ">", "CDS1", "</s>", "<pad>"],
+    ]
+    if use_txnum:
+        content_trajs.append(["1", "0", "0", "CDS2", "2", "0", "0", "-", "A", "<tx1>", ">", "CDS2", "</s>", "<pad>"])
+    if v3_flag:
+        content_trajs.append(["<empty>", "</s>", "<pad>"])
+
+    for lead_prefix in (["</s>"], ["</s>", "<s>"], ["<pad>", "</s>"]):
+        for content in content_trajs:
+            lp_traj = cls(tok, [W], num_beams=1, v2=True, v3=v3_flag)
+            for step in range(1, len(content) + 1):
+                dec_seq = [vocab[t] for t in (lead_prefix + content[:step])]
+                ref_seq = [vocab[t] for t in (["<s>"] + content[:step])]
+                base = [[0.25 * ((c + step) % 7) for c in range(tok.vocab_size)]]
+                got = lp_traj(torch.tensor([dec_seq], dtype=torch.int64), torch.tensor(base, dtype=torch.float32))
+                ref, _ = _ref_mask_scores(
+                    torch, tok, [ref_seq], [W], 1, allowed_fn,
+                    torch.tensor(base, dtype=torch.float32), v2=True, v3=v3_flag,
+                )
+                assert torch.equal(got, ref), f"mismatch at step {step} prefix={lead_prefix} content={content[:step]}"
+            # Verify closing </s> actually transitioned to 'done' (only <pad> permitted after closing </s>).
+            eos_idx = content.index("</s>") + 1
+            after_eos = [vocab[t] for t in (lead_prefix + content[:eos_idx])]
+            st_done = lp_traj._state_for_sequence(tuple(after_eos), 64)
+            assert st_done.stage == "done"
+            assert lp_traj._allowed_from_state(st_done, W) == {"<pad>"}
+
+
+def test_logits_processor_respects_custom_decoder_start_token_id():
+    torch, Proc, TxProc, GFFTokenizer, real_g, _ = _load_decoding_stack()
+    tok = GFFTokenizer(vocab_version="v3")
+    custom_bos_id = tok.vocab_size
+    tok.vocab["<bos>"] = custom_bos_id
+    tok.ids_to_tokens[custom_bos_id] = "<bos>"
+    tok.decoder_start_token_id = custom_bos_id
+    vocab = tok.get_vocab()
+
+    for cls in (Proc, TxProc):
+        lp = cls(tok, [W], num_beams=1, v2=True, v3=True)
+        # Step 0 with custom decoder_start_token_id skips BOS and allows digits + <empty>
+        got0 = lp(torch.tensor([[custom_bos_id]], dtype=torch.int64), torch.zeros((1, len(vocab)), dtype=torch.float32))
+        row0 = got0.tolist()[0]
+        assert row0[vocab["1"]] == 0.0 and row0[vocab["<empty>"]] == 0.0
+        assert row0[vocab["</s>"]] == float("-inf") and row0[vocab["CDS1"]] == float("-inf")
+        # Subsequent sequence with custom BOS still closes on trailing </s>
+        seq = [custom_bos_id] + [vocab[t] for t in ("1", "0", "0", "CDS1", "2", "0", "0", "+", "A", "<tx1>", ">", "CDS1", "</s>")]
+        st_done = lp._state_for_sequence(tuple(seq), 64)
+        assert st_done.stage == "done"
+        assert lp._allowed_from_state(st_done, W) == {"<pad>"}

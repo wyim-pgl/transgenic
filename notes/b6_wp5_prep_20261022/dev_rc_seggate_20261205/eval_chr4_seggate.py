@@ -12,6 +12,7 @@ import argparse
 import collections
 import hashlib
 import json
+import math
 import os
 import re
 import statistics
@@ -40,15 +41,17 @@ V2S_DIR = Path(
 )
 os.environ.setdefault("S4_DIR", str(S4_DIR))
 os.environ.setdefault("V2S_DIR", str(V2S_DIR))
-sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(S4_DIR))
-sys.path.insert(0, str(V2S_DIR))
+for _p in (HERE, S4_DIR, V2S_DIR):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
+import _dag_cache_utils as CU  # noqa: E402
 import analyze_dev_rc_seggate as AN  # noqa: E402
 import eval_chr4_ev_b2 as EVB2  # noqa: E402
 import eval_dev_rc_seggate as ED  # noqa: E402
 import refine_boundaries as rb  # noqa: E402
-import step4_core as S4  # noqa: E402
+with CU.temporary_torch_stub_if_missing():
+    import step4_core as S4  # noqa: E402
 
 
 def load_tile_arms(b2_tiles_jsonl: Optional[Path], base_tiles_jsonl: Optional[Path]) -> Dict[str, List[Dict[str, Any]]]:
@@ -140,44 +143,67 @@ def score_arms_encoder_only(
 ) -> Dict[str, List[Dict[str, Any]]]:
     """Run deduplicated encoder-only GPU passes across arm tile geometries and cache scored JSONLs."""
     import numpy as np
-    import torch
-    import step4_pipeline as P4  # noqa: E402
 
     arm_names = sorted(arms_tiles)
     done_by_arm: Dict[str, Dict[int, Dict[str, Any]]] = {name: {} for name in arm_names}
 
-    # Support legacy EV single-file cache if present alongside per-arm caches
-    legacy_p = out_dir / "scored_tiles.jsonl"
-    if not is_denovo and legacy_p.is_file():
-        with open(legacy_p) as fh:
-            for ln in fh:
-                if not ln.strip():
-                    continue
-                try:
-                    r = json.loads(ln)
-                    tid = int(r["tile_idx"])
-                    for name in arm_names:
-                        if name in r:
-                            done_by_arm[name][tid] = {
-                                "tile_idx": tid, "ws": r["ws"], "we": r["we"], "ev_rn": r.get("ev_rn"),
-                                "win_max_cds_p": r.get("win_max_cds_p"), name: r[name],
-                            }
-                except json.JSONDecodeError:
-                    break
+    if not is_denovo:
+        ev_path_val = getattr(args, "genome_ev", None)
+        if not ev_path_val or not Path(ev_path_val).is_file():
+            raise FileNotFoundError(f"Missing genome evidence NPZ for encoder scoring: {ev_path_val}")
 
-    for name in arm_names:
-        arm_cache = out_dir / f"scored_{name}.jsonl"
-        if arm_cache.is_file():
-            with open(arm_cache) as fh:
+    expected_meta = {
+        **CU.build_model_provenance_meta(args),
+        "fasta": str(getattr(args, "fasta", "") or ""),
+        "fasta_sha256": CU.file_sha256(getattr(args, "fasta", None)),
+        "chrom": str(getattr(args, "chrom", "")),
+        "is_denovo": bool(is_denovo),
+        "genome_ev_sha256": None if is_denovo else CU.file_sha256(getattr(args, "genome_ev", None)),
+        "arms_payload_sha256": CU.json_sha256({
+            "arms": {k: arms_tiles[k] for k in arm_names},
+            "tiles": {k: list(tiles_by_arm[k]) for k in arm_names},
+        }),
+    }
+    meta_path = out_dir / f"scored_{'denovo' if is_denovo else 'ev'}.meta.json"
+    meta_ok, meta_reason = CU.check_cache_meta(
+        meta_path, expected_meta, overwrite=bool(getattr(args, "overwrite_cache", False))
+    )
+
+    if meta_ok:
+        # Only reuse legacy/arm caches when provenance meta.json matches cleanly.
+        legacy_p = out_dir / "scored_tiles.jsonl"
+        if not is_denovo and legacy_p.is_file():
+            with open(legacy_p, encoding="utf-8") as fh:
                 for ln in fh:
                     if not ln.strip():
                         continue
                     try:
                         r = json.loads(ln)
-                        if name in r:
-                            done_by_arm[name][int(r["tile_idx"])] = r
+                        tid = int(r["tile_idx"])
+                        for name in arm_names:
+                            if name in r:
+                                done_by_arm[name][tid] = {
+                                    "tile_idx": tid, "ws": r["ws"], "we": r["we"], "ev_rn": r.get("ev_rn"),
+                                    "win_max_cds_p": r.get("win_max_cds_p"), name: r[name],
+                                }
                     except json.JSONDecodeError:
                         break
+
+        for name in arm_names:
+            arm_cache = out_dir / f"scored_{name}.jsonl"
+            if arm_cache.is_file():
+                with open(arm_cache, encoding="utf-8") as fh:
+                    for ln in fh:
+                        if not ln.strip():
+                            continue
+                        try:
+                            r = json.loads(ln)
+                            if name in r:
+                                done_by_arm[name][int(r["tile_idx"])] = r
+                        except json.JSONDecodeError:
+                            break
+    else:
+        print(f"Rebuilding Chr4 encoder cache ({'denovo' if is_denovo else 'ev'}): {meta_reason}", flush=True)
 
     pending_groups: Dict[Tuple[int, int, int], List[Tuple[str, int]]] = collections.defaultdict(list)
     for name in arm_names:
@@ -190,24 +216,30 @@ def score_arms_encoder_only(
                 pending_groups[key].append((name, idx_t))
 
     if not pending_groups:
-        print(f"Reusing complete cached encoder features for {arm_names}", flush=True)
+        if not meta_ok:
+            CU.write_cache_meta(meta_path, expected_meta)
+        print(f"Reusing complete verified encoder features for {arm_names}", flush=True)
         return {name: [done_by_arm[name][i] for i in range(len(tiles_by_arm[name]))] for name in arm_names}
 
-    os.environ.setdefault("HF_HUB_OFFLINE", "1")
-    os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
-    if not os.environ.get("HF_HOME") and Path("/home/wyim/lsativa_rerun/HFmodels").is_dir():
-        os.environ["HF_HOME"] = "/home/wyim/lsativa_rerun/HFmodels"
+    if not meta_ok:
+        meta_path.unlink(missing_ok=True)
+
+    import torch
+    import step4_pipeline as P4  # noqa: E402
+
+    CU.configure_offline_hf()
 
     model, ctx = ED.setup_model_and_ctx(args)
     ev_lk = None if is_denovo else S4.EvidenceLookup(Path(args.genome_ev))
     sig_cols = [c for c in range(31) if c not in (7, 15, 23)]
     out_dir.mkdir(parents=True, exist_ok=True)
     handles = {
-        name: open(out_dir / f"scored_{name}.jsonl", "a" if done_by_arm[name] else "w")
+        name: open(out_dir / f"scored_{name}.jsonl", "a" if (meta_ok and done_by_arm[name]) else "w", encoding="utf-8")
         for name in arm_names
     }
     sorted_keys = sorted(pending_groups)
     t0 = time.time()
+    completed = False
     try:
         for gi, (ws, we, ml) in enumerate(sorted_keys):
             L_tile = we - ws
@@ -250,11 +282,14 @@ def score_arms_encoder_only(
             if (gi + 1) % 50 == 0 or gi + 1 == len(sorted_keys):
                 torch.cuda.empty_cache()
                 print(f"  [encode {gi+1}/{len(sorted_keys)} unique tiles t={time.time()-t0:.1f}s]", flush=True)
+        completed = True
     finally:
         for fh in handles.values():
             fh.close()
         if ev_lk is not None:
             ev_lk.close()
+    if completed:
+        CU.write_cache_meta(meta_path, expected_meta)
 
     return {name: [done_by_arm[name][i] for i in range(len(tiles_by_arm[name]))] for name in arm_names}
 
@@ -480,12 +515,10 @@ def verify_unfiltered_parity(arm_key: str, summ_zero: Dict[str, Any], expected_s
     for mk in ("cds_bp_f1", "boundary_f1", "interval_f1", "cds_tx_exact", "intron_chain_exact"):
         gv_raw, ev_raw = summ_zero["scores"].get(mk), exp_scores.get(mk)
         if gv_raw is None or ev_raw is None:
-            if gv_raw != ev_raw:
-                raise RuntimeError(f"Parity mismatch for {arm_key} {mk}: got={gv_raw} vs expected={ev_raw}")
-            continue
+            raise RuntimeError(f"Parity mismatch for {arm_key} {mk}: non-numeric metric got={gv_raw} vs expected={ev_raw}")
         gv, ev = float(gv_raw), float(ev_raw)
-        if abs(gv - ev) > tol:
-            raise RuntimeError(f"Parity mismatch for {arm_key} {mk}: got={gv:.12f} vs expected={ev:.12f}")
+        if not (math.isfinite(gv) and math.isfinite(ev)) or abs(gv - ev) > tol:
+            raise RuntimeError(f"Parity mismatch for {arm_key} {mk}: got={gv!r} vs expected={ev!r}")
     print(
         f"PARITY_OK {arm_key}: n_genes={got_genes} cds_bp_f1={summ_zero['scores']['cds_bp_f1']:.6f} vs {expected_summary.name}",
         flush=True,
@@ -559,6 +592,7 @@ def main() -> None:
     ap.add_argument("--stride", type=int, default=30720)
     ap.add_argument("--edge-margin", type=int, default=1000)
     ap.add_argument("--frozen-thr", type=float, default=0.50)
+    ap.add_argument("--overwrite-cache", action="store_true")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--device", default="cuda:0")
     args = ap.parse_args()

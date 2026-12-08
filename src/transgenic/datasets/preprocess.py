@@ -142,8 +142,14 @@ def genome2SegmentationDataset(genome_file, gff_file, organism, db):
 	"""
 	# Load GFF3 into a pandas DataFrame and store in DuckDB
 	table = organism
-	gff3 = pd.read_csv(gff_file, sep='\t', header=None, comment='#')
-	gff3.columns = ['chromosome', 'source', 'feature', 'start', 'fin', 'score', 'strand', 'frame', 'attribute']
+	try:
+		gff3 = pd.read_csv(gff_file, sep='\t', header=None, comment='#', dtype={0: str})
+		gff3.columns = ['chromosome', 'source', 'feature', 'start', 'fin', 'score', 'strand', 'frame', 'attribute']
+		gff3['chromosome'] = gff3['chromosome'].astype(str)
+	except pd.errors.EmptyDataError:
+		gff3 = pd.DataFrame(
+			columns=['chromosome', 'source', 'feature', 'start', 'fin', 'score', 'strand', 'frame', 'attribute']
+		)
 	gff3['organism'] = organism
 	with duckdb.connect(db) as con:
 		con.sql(
@@ -234,10 +240,20 @@ def genome2PreprocessedSegmentationDt(db, genome, gff, table, window_size, step_
 	genome = loadGenome(genome)
 	gff_cols = ['chromosome', 'source', 'feature', 'start', 'fin', 'score', 'strand', 'frame', 'attributes']
 	try:
-		gff = pd.read_csv(gff, sep='\t', header=None, comment='#')
+		gff = pd.read_csv(gff, sep='\t', header=None, comment='#', dtype={0: str})
 		gff.columns = gff_cols
+		gff['chromosome'] = gff['chromosome'].astype(str)
 	except pd.errors.EmptyDataError:
 		gff = pd.DataFrame(columns=gff_cols)
+
+	if not gff.empty:
+		gff_chroms = set(gff['chromosome'])
+		fasta_chroms = set(genome.keys())
+		if not (gff_chroms & fasta_chroms):
+			raise ValueError(
+				f"Non-empty GFF chromosomes {sorted(gff_chroms)[:10]} have zero overlap with FASTA "
+				f"chromosomes {sorted(fasta_chroms)[:10]}; refusing to emit all-zero segmentation labels"
+			)
 
 	for chr in genome:
 		# Build a per-nucleotide binary class tensor for this chromosome

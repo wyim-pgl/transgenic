@@ -552,11 +552,18 @@ def test_longread_run_all_sra_empty_fasta_fails_without_publishing(tmp_path):
 @pytest.mark.parametrize('problem', ['bad_md5', 'bad_size', 'bad_sha256', 'http_error', 'seqkit_fail'])
 def test_longread_run_all_zenodo_failures_preserve_previous_and_block_done(tmp_path, problem):
     root, env, files_data, record_json, _ = _setup_run_all_harness(tmp_path)
-    # Mark SRA runs done so only Zenodo executes
+    # Mark SRA runs done with valid payloads so only Zenodo executes
     sra_dir = root / 'pacbio/Zmays_kinnex_hybrid_PRJNA1290227'
     sra_dir.mkdir(parents=True)
     for r in ('SRR34503567', 'SRR34503568', 'SRR34503569', 'SRR34503570'):
-        (sra_dir / f'{r}.DONE').touch()
+        fa_bytes = gzip.compress(f'>{r}.1\nACGTACGT\n'.encode(), mtime=0)
+        (sra_dir / f'{r}.fa.gz').write_bytes(fa_bytes)
+        (sra_dir / f'{r}.DONE').write_text(
+            f'version=2\nsource=SRA\nrun={r}\nreads=1\n'
+            f'size={len(fa_bytes)}\n'
+            f'md5={hashlib.md5(fa_bytes).hexdigest()}\n'
+            f'sha256={hashlib.sha256(fa_bytes).hexdigest()}\n'
+        )
 
     zen_dir = root / 'pacbio/Zmays_wang2020_zenodo2611319'
     zen_dir.mkdir(parents=True)
@@ -593,3 +600,167 @@ def test_longread_run_all_zenodo_failures_preserve_previous_and_block_done(tmp_p
     if problem == 'seqkit_fail':
         # Verified raw source retained on conversion failure for resume
         assert (zen_dir / 'F1maize.INTERMEDIATE.flnc.fastq.gz').is_file()
+
+
+def _mark_sra_done(root: Path) -> Path:
+    sra_dir = root / 'pacbio/Zmays_kinnex_hybrid_PRJNA1290227'
+    sra_dir.mkdir(parents=True, exist_ok=True)
+    for r in ('SRR34503567', 'SRR34503568', 'SRR34503569', 'SRR34503570'):
+        fa_bytes = gzip.compress(f'>{r}.1\nACGTACGT\n'.encode(), mtime=0)
+        (sra_dir / f'{r}.fa.gz').write_bytes(fa_bytes)
+        (sra_dir / f'{r}.DONE').write_text(
+            f'version=2\nsource=SRA\nrun={r}\nreads=1\n'
+            f'size={len(fa_bytes)}\n'
+            f'md5={hashlib.md5(fa_bytes).hexdigest()}\n'
+            f'sha256={hashlib.sha256(fa_bytes).hexdigest()}\n'
+        )
+    return sra_dir
+
+
+def test_longread_run_all_missing_roles_manifest_fails_closed(tmp_path):
+    root, env, _, _, _ = _setup_run_all_harness(tmp_path)
+    env['LONGREAD_ROLES_MANIFEST'] = str(tmp_path / 'missing_roles.tsv')
+    result = subprocess.run(['bash', str(SCRIPTS / 'longread_run_all.sh')], env=env,
+                            capture_output=True, text=True, timeout=30)
+    assert result.returncode == 5
+    assert 'roles manifest not found' in result.stderr
+    assert not (root / 'longread.log').exists()
+
+
+def test_longread_run_all_zenodo_empty_checksum_with_sha256_only(tmp_path):
+    root, env, files_data, record_json, _ = _setup_run_all_harness(tmp_path)
+    _mark_sra_done(root)
+    meta = json.loads(record_json.read_text())
+    # Empty checksum field + sha256-only must NOT collapse tabs and skip sha256 verification.
+    meta['files'][1]['checksum'] = ''
+    meta['files'][1]['sha256'] = '0' * 64
+    record_json.write_text(json.dumps(meta))
+    result = subprocess.run(['bash', str(SCRIPTS / 'longread_run_all.sh')], env=env,
+                            capture_output=True, text=True, timeout=30)
+    assert result.returncode == 5
+    zen_dir = root / 'pacbio/Zmays_wang2020_zenodo2611319'
+    assert (zen_dir / 'gff.FAILED').is_file()
+    assert not (zen_dir / 'gff.DONE').exists()
+
+    # With matching sha256 and empty checksum, verification passes.
+    meta['files'][1]['sha256'] = hashlib.sha256(files_data['F1maize.FINAL.gff']).hexdigest()
+    record_json.write_text(json.dumps(meta))
+    result_ok = subprocess.run(['bash', str(SCRIPTS / 'longread_run_all.sh')], env=env,
+                               capture_output=True, text=True, timeout=30)
+    assert result_ok.returncode == 0, result_ok.stderr
+    assert (zen_dir / 'gff.DONE').is_file()
+
+    # verify_file_against_expected must also reject size-only checks when digests are absent/none.
+    probe = tmp_path / 'probe.bin'
+    probe.write_bytes(b'abc')
+    script_lines = (SCRIPTS / 'longread_run_all.sh').read_text().splitlines()
+    fn_start = next(i for i, ln in enumerate(script_lines) if ln.startswith('verify_file_against_expected()'))
+    fn_end = next(i for i, ln in enumerate(script_lines[fn_start:], fn_start) if ln.strip() == '}')
+    fn_code = '\n'.join(script_lines[fn_start:fn_end + 1])
+    res_size_only = subprocess.run(
+        ['bash', '-c', f"{fn_code}\nverify_file_against_expected '{probe}' 3 '' '' ''"],
+        capture_output=True, text=True, timeout=10,
+    )
+    assert res_size_only.returncode != 0
+
+
+def test_longread_run_all_zenodo_corrupt_truncated_part_recovers_on_retry(tmp_path):
+    root, env, files_data, _, _ = _setup_run_all_harness(tmp_path)
+    _mark_sra_done(root)
+    zen_dir = root / 'pacbio/Zmays_wang2020_zenodo2611319'
+    zen_dir.mkdir(parents=True)
+    corrupt_part = zen_dir / 'F1maize.INTERMEDIATE.flnc.fastq.gz.part'
+    corrupt_part.write_bytes(b'BAD!')
+
+    # Replace curl stub: refuse -C - when corrupt prefix is present so only dropping -C - on try 3 recovers.
+    curl = Path(env['PREFETCH']).parent / 'curl'
+    curl.write_text(f'''#!{sys.executable}
+import os, pathlib, sys
+args = sys.argv[1:]
+with open(os.environ['CURL_CALLS'], 'a') as f:
+    f.write(repr(args) + '\\n')
+out = pathlib.Path(args[args.index('-o') + 1])
+url = args[args.index('-o') - 1]
+key = url.rstrip('/').rsplit('/', 2)[-2]
+data = (pathlib.Path(os.environ['PAYLOADS']) / key).read_bytes()
+if '-C' in args and out.exists():
+    sys.exit(33)
+out.write_bytes(data)
+''')
+    curl.chmod(0o755)
+
+    result = subprocess.run(['bash', str(SCRIPTS / 'longread_run_all.sh')], env=env,
+                            capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    assert (zen_dir / 'flnc.DONE').is_file()
+    assert list(zen_dir.glob('F1maize.INTERMEDIATE.flnc.fastq.gz.bad.*'))
+    flnc_calls = [ln for ln in Path(env['CURL_CALLS']).read_text().splitlines()
+                  if 'F1maize.INTERMEDIATE.flnc.fastq.gz' in ln]
+    assert len(flnc_calls) == 3
+    assert "'-C'" in flnc_calls[0] and "'-C'" in flnc_calls[1] and "'-C'" not in flnc_calls[2]
+
+
+def test_longread_run_all_resume_verifies_payloads_and_quarantines(tmp_path):
+    root, env, files_data, _, _ = _setup_run_all_harness(tmp_path)
+    result = subprocess.run(['bash', str(SCRIPTS / 'longread_run_all.sh')], env=env,
+                            capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+
+    # Record prefetch calls so we see which runs get skipped vs refetched.
+    pf_calls = tmp_path / 'pf_calls'
+    prefetch = Path(env['PREFETCH'])
+    orig_pf = prefetch.read_text()
+    prefetch.write_text(orig_pf.replace(
+        'r = sys.argv[-1]',
+        f'r = sys.argv[-1]\nopen({str(pf_calls)!r}, "a").write(r + "\\n")',
+    ))
+
+    # 1) Clean resume skips both SRA and Zenodo without network calls.
+    Path(env['CURL_CALLS']).write_text('')
+    result_clean = subprocess.run(['bash', str(SCRIPTS / 'longread_run_all.sh')], env=env,
+                                  capture_output=True, text=True, timeout=30)
+    assert result_clean.returncode == 0, result_clean.stderr
+    assert not pf_calls.exists()
+    assert Path(env['CURL_CALLS']).read_text() == ''
+
+    # 2) Invalidate 3 SRA runs (missing payload, corrupt payload, truncated DONE) and keep 4th valid.
+    sra_dir = root / 'pacbio/Zmays_kinnex_hybrid_PRJNA1290227'
+    (sra_dir / 'SRR34503567.fa.gz').unlink()
+    (sra_dir / 'SRR34503568.fa.gz').write_bytes(b'corrupted')
+    (sra_dir / 'SRR34503569.DONE').write_text('version=2\nsource=SRA\n')
+
+    # Also corrupt Zenodo flnc payload while leaving gff valid.
+    zen_dir = root / 'pacbio/Zmays_wang2020_zenodo2611319'
+    (zen_dir / 'F1maize.flnc.fa.gz').write_bytes(b'corrupted-flnc')
+
+    result_repair = subprocess.run(['bash', str(SCRIPTS / 'longread_run_all.sh')], env=env,
+                                   capture_output=True, text=True, timeout=30)
+    assert result_repair.returncode == 0, result_repair.stderr
+    assert pf_calls.read_text().splitlines() == ['SRR34503567', 'SRR34503568', 'SRR34503569']
+    for r in ('SRR34503567', 'SRR34503568', 'SRR34503569'):
+        assert list(sra_dir.glob(f'{r}.DONE.bad.*'))
+        assert gzip.decompress((sra_dir / f'{r}.fa.gz').read_bytes()) == f'>{r}.1\nACGTACGT\n'.encode()
+    assert list(sra_dir.glob('SRR34503568.fa.gz.bad.*'))
+    assert not list(sra_dir.glob('SRR34503570.DONE.bad.*'))
+
+    curl_lines = Path(env['CURL_CALLS']).read_text().splitlines()
+    assert len(curl_lines) == 1 and 'F1maize.INTERMEDIATE.flnc.fastq.gz' in curl_lines[0]
+    assert list(zen_dir.glob('flnc.DONE.bad.*'))
+    assert list(zen_dir.glob('F1maize.flnc.fa.gz.bad.*'))
+    assert gzip.decompress((zen_dir / 'F1maize.flnc.fa.gz').read_bytes()) == b'>flnc1\nACGTACGT\n>flnc2\nTGCATGCA\n'
+
+    # 3) Missing/corrupt GFF/demux quarantines gff.DONE and refetches only gff/demux.
+    pf_calls.unlink()
+    Path(env['CURL_CALLS']).write_text('')
+    (zen_dir / 'F1maize.FINAL.gff').unlink()
+    (zen_dir / 'F1maize.demux_FL_count.txt').write_bytes(b'bad-demux')
+    result_gff = subprocess.run(['bash', str(SCRIPTS / 'longread_run_all.sh')], env=env,
+                                capture_output=True, text=True, timeout=30)
+    assert result_gff.returncode == 0, result_gff.stderr
+    assert not pf_calls.exists()
+    gff_curls = Path(env['CURL_CALLS']).read_text().splitlines()
+    assert len(gff_curls) == 2
+    assert all('F1maize.INTERMEDIATE.flnc.fastq.gz' not in ln for ln in gff_curls)
+    assert list(zen_dir.glob('gff.DONE.bad.*'))
+    assert (zen_dir / 'F1maize.FINAL.gff').read_bytes() == files_data['F1maize.FINAL.gff']
+    assert (zen_dir / 'F1maize.demux_FL_count.txt').read_bytes() == files_data['F1maize.FINAL.demux_FL_count.txt']

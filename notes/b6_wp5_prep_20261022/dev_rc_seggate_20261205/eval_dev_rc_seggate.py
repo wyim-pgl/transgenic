@@ -18,16 +18,16 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-import torch
-import torch.nn.functional as F
 
 HERE = Path(__file__).resolve().parent
 S4_DIR = Path(os.environ.get("S4_DIR", "/home/pgl/scratch1/wyim/wp5_decode/a2/step4_unified_20261202"))
-sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(S4_DIR))
+for _p in (HERE, S4_DIR):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+import _dag_cache_utils as CU  # noqa: E402
 import eos_gate_fallback as EGF  # noqa: E402
-import step4_core as S4  # noqa: E402
-import step4_pipeline as P4  # noqa: E402
+with CU.temporary_torch_stub_if_missing():
+    import step4_core as S4  # noqa: E402
 
 
 def compute_gene_seg_features(
@@ -99,6 +99,8 @@ def compute_gene_seg_features(
 
 
 def setup_model_and_ctx(args):
+    import torch
+
     paths = S4.auto_detect_paths(args.repo_dir, args.v2s_dir, args.step25_scripts_dir)
     rb, er, v2, _, hooks = S4.load_v2s_toolkit(paths["v2s"])
     dev = torch.device(args.device)
@@ -160,6 +162,9 @@ def setup_model_and_ctx(args):
 
 def run_bundle(model, ctx, bundle_jsonl: Path, ev_npz_path: Optional[Path], out_dir: Path, decode_cfg: S4.DecodeConfig,
                max_length: int, existing_records_jsonl: Optional[Path] = None, eos_min_prob: Optional[float] = None):
+    import torch
+    import step4_pipeline as P4  # noqa: E402
+
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = [json.loads(l) for l in open(bundle_jsonl) if l.strip()]
     ev_lk = S4.EvidenceLookup(ev_npz_path) if (ev_npz_path and ev_npz_path.is_file()) else None

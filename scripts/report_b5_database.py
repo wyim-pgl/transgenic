@@ -36,7 +36,7 @@ REJECT_CLASSES = (
     ("mask_fraction_a33", r"^masked fraction"),
     ("token_cap", r"tokens \d+ >"),
     ("transcript_cap", r"^transcripts \d+ >"),
-    ("cds_cap", r"^CDS \d+ >"),
+    ("cds_cap", r"^CDS(?: features)? \d+ >"),
     ("no_cds", r"^no CDS"),
     ("canonical_order", r"canonical order"),
     ("chromosome_missing", r"missing from FASTA"),
@@ -209,16 +209,13 @@ def _tile_schema_capabilities(con):
     }
 
 
-def t1_overhang_audit(con):
-    """Audit ISSUE T1 (#76): flag cross-block overhangs and cross-split train genes in valid/test tiles."""
+def _eval_tile_context(con):
+    """Fetch shared forward valid/test tile rows, tile_blocks overhang metadata, and labelled memberships."""
     caps = _tile_schema_capabilities(con)
     tile_rows = con.sql(
         "SELECT species_id, gene_id, split FROM geneList WHERE NOT is_rc AND split IN ('valid', 'test')"
     ).fetchall()
-    tiles_by_split = collections.Counter(sp for _, _, sp in tile_rows)
-
     overhang_meta = {}
-    t1a_train_overlap = set()
     if caps["has_tile_blocks"]:
         for sp, wid, tsplit, over_train, over_other, blk_splits in con.sql(
             "SELECT g.species_id, g.gene_id, g.split, "
@@ -238,17 +235,6 @@ def t1_overhang_audit(con):
                 "overhangs_other_block": bool(over_other),
                 "block_splits": list(blk_splits),
             }
-    if caps["has_tile_coords"]:
-        t1a_train_overlap = set(con.sql(
-            "SELECT DISTINCT g.species_id, g.gene_id "
-            "FROM geneList g "
-            "JOIN geneList tr "
-            "  ON tr.species_id = g.species_id AND tr.chromosome = g.chromosome "
-            " AND NOT tr.is_rc AND tr.split = 'train' "
-            " AND tr.start < g.fin AND g.start < tr.fin "
-            "WHERE NOT g.is_rc AND g.split IN ('valid', 'test')"
-        ).fetchall())
-
     memberships = con.sql(
         "SELECT g.species_id, g.gene_id, g.split, w.gene_id, gs.split "
         "FROM geneList g "
@@ -259,6 +245,25 @@ def t1_overhang_audit(con):
         "WHERE NOT g.is_rc AND g.split IN ('valid', 'test') "
         "ORDER BY 1, 2, 4"
     ).fetchall()
+    return caps, tile_rows, overhang_meta, memberships
+
+
+def t1_overhang_audit(con):
+    """Audit ISSUE T1 (#76): flag cross-block overhangs and cross-split train genes in valid/test tiles."""
+    caps, tile_rows, overhang_meta, memberships = _eval_tile_context(con)
+    tiles_by_split = collections.Counter(sp for _, _, sp in tile_rows)
+
+    t1a_train_overlap = set()
+    if caps["has_tile_coords"]:
+        t1a_train_overlap = set(con.sql(
+            "SELECT DISTINCT g.species_id, g.gene_id "
+            "FROM geneList g "
+            "JOIN geneList tr "
+            "  ON tr.species_id = g.species_id AND tr.chromosome = g.chromosome "
+            " AND NOT tr.is_rc AND tr.split = 'train' "
+            " AND tr.start < g.fin AND g.start < tr.fin "
+            "WHERE NOT g.is_rc AND g.split IN ('valid', 'test')"
+        ).fetchall())
 
     tile_cross = collections.defaultdict(lambda: {"train": [], "other": [], "tile_split": None})
     by_split = {}
@@ -337,7 +342,6 @@ def t1_overhang_audit(con):
 
 def eval_split_gated(con):
     """Score valid/test evaluation populations both ungated and split-gated (`gene_split == tile_split`)."""
-    caps = _tile_schema_capabilities(con)
     assigned_by_sp_split = collections.Counter()
     assigned_by_split = collections.Counter()
     for sp, split, n in con.sql(
@@ -346,31 +350,10 @@ def eval_split_gated(con):
         assigned_by_sp_split[(sp, split)] = int(n)
         assigned_by_split[split] += int(n)
 
-    tile_rows = con.sql(
-        "SELECT species_id, gene_id, split FROM geneList WHERE NOT is_rc AND split IN ('valid', 'test')"
-    ).fetchall()
-    non_overhang_tiles = set()
-    if caps["has_tile_blocks"]:
-        non_overhang_tiles = set(con.sql(
-            "SELECT g.species_id, g.gene_id "
-            "FROM geneList g "
-            "JOIN tile_blocks tb "
-            "  ON tb.species_id = g.species_id AND tb.chromosome = g.chromosome "
-            " AND tb.start0 < g.fin AND tb.end0 > g.start "
-            "WHERE NOT g.is_rc AND g.split IN ('valid', 'test') "
-            "GROUP BY 1, 2, g.split "
-            "HAVING count(*) >= 1 AND count(*) FILTER (WHERE tb.split IS DISTINCT FROM g.split) = 0"
-        ).fetchall())
-
-    memberships = con.sql(
-        "SELECT g.species_id, g.gene_id, g.split, w.gene_id, gs.split "
-        "FROM geneList g "
-        "JOIN window_genes w "
-        "  ON w.species_id = g.species_id AND w.window_id = g.gene_id AND w.is_rc = g.is_rc "
-        "JOIN gene_split gs "
-        "  ON gs.species_id = w.species_id AND gs.gene_id = w.gene_id "
-        "WHERE NOT g.is_rc AND g.split IN ('valid', 'test')"
-    ).fetchall()
+    caps, tile_rows, overhang_meta, memberships = _eval_tile_context(con)
+    non_overhang_tiles = {
+        k for k, meta in overhang_meta.items() if not meta["overhangs_other_block"]
+    }
 
     tiles_with_cross = {(m[0], m[1]) for m in memberships if m[4] != m[2]}
 

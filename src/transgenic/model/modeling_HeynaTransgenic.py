@@ -62,6 +62,15 @@ from .configuration_transgenic import HyenaTransgenicConfig
 # =============================================================================
 
 
+def _to_output_tuple(outputs):
+	"""Convert a ModelOutput or sequence into a plain tuple."""
+	if isinstance(outputs, (tuple, list)):
+		return tuple(outputs)
+	if hasattr(outputs, "to_tuple"):
+		return outputs.to_tuple()
+	return (outputs,)
+
+
 def shift_tokens_right(input_ids: torch.Tensor, pad_token_id: int, decoder_start_token_id: int):
 	"""
 	Shift input ids one token to the right to create decoder input from labels.
@@ -858,7 +867,11 @@ class transgenicModel(TransgenicPreTrainedModel):
 
 		# --- Return ---
 		if not return_dict:
-			return decoder_outputs + encoder_outputs
+			decoder_tuple = tuple(
+				item.to_legacy_cache() if hasattr(item, "to_legacy_cache") else item
+				for item in _to_output_tuple(decoder_outputs)
+			)
+			return decoder_tuple + _to_output_tuple(encoder_outputs)
 
 		return LEDSeq2SeqModelOutput(
 			last_hidden_state=decoder_outputs.last_hidden_state,
@@ -879,9 +892,10 @@ class transgenicForConditionalGeneration(TransgenicPreTrainedModel, GenerationMi
 	_tied_weights_keys = ["transgenic.decoder_embed_tokens.weight", "lm_head.weight"]
 
 	def __init__(self, config, unlink=False):
-		if not unlink:
-			_tied_weights_keys = []
 		super().__init__(config)
+		self._unlink = bool(unlink or getattr(config, "unlink", False))
+		if self._unlink:
+			self._tied_weights_keys = []
 		self.transgenic = transgenicModel(config)
 		self.register_buffer("final_logits_bias", torch.zeros((1, self.transgenic.decoder_embed_tokens.num_embeddings)))
 		self.lm_head = nn.Linear(config.d_model, self.transgenic.decoder_embed_tokens.num_embeddings, bias=False)
@@ -915,6 +929,15 @@ class transgenicForConditionalGeneration(TransgenicPreTrainedModel, GenerationMi
 
 	def set_output_embeddings(self, new_embeddings):
 		self.lm_head = new_embeddings
+
+	def tie_weights(self):
+		"""Tie input and output embeddings unless ``unlink=True`` was requested."""
+		if getattr(self, "_unlink", False):
+			for module in self.modules():
+				if module is not self and hasattr(module, "_tie_weights"):
+					module._tie_weights()
+			return
+		super().tie_weights()
 	
 	def initialize_weights(self):
 		for m in self.transgenic.decoder.modules():
@@ -999,14 +1022,14 @@ class transgenicForConditionalGeneration(TransgenicPreTrainedModel, GenerationMi
 		)
 		lm_logits = self.lm_head(outputs[0]) + self.final_logits_bias
 
-		if not return_dict:
-			output = (lm_logits,) + outputs[1:]
-			return ((masked_lm_loss,) + output) if masked_lm_loss is not None else output
-
 		masked_lm_loss = None
 		if labels is not None:
 			loss_fct = nn.CrossEntropyLoss()
 			masked_lm_loss = loss_fct(lm_logits.view(-1, self.config.vocab_size), labels.view(-1))
+
+		if not return_dict:
+			output = (lm_logits,) + outputs[1:]
+			return ((masked_lm_loss,) + output) if masked_lm_loss is not None else output
 
 		return LEDSeq2SeqLMOutput(
 			loss=masked_lm_loss,

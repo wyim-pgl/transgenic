@@ -8,10 +8,10 @@ import sys
 import unittest
 
 import numpy as np
-import torch
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
 import eos_gate_fallback as EGF  # noqa: E402
 import eval_chr4_ev_b2 as EVB2  # noqa: E402
 import analyze_dev_rc_seggate as AN  # noqa: E402
@@ -23,22 +23,25 @@ class _FakeBase:
         return past_kv
 
 
-class _ToyModel:
-    """Deterministic toy decoder exercising EOS gating, dead-end p_eos=1.0, and fallback."""
+def _make_toy_model(torch_mod, steps_probs):
+    class _ToyModel:
+        """Deterministic toy decoder exercising EOS gating, dead-end p_eos=1.0, and fallback."""
 
-    vocab_size = 6  # 0=pad, 1=bos, 2=eos, 3=empty, 4=good_tok, 5=bad_tok
+        vocab_size = 6  # 0=pad, 1=bos, 2=eos, 3=empty, 4=good_tok, 5=bad_tok
 
-    def __init__(self, steps_probs):
-        self.steps_probs = steps_probs
-        self.beta_poe = torch.nn.Parameter(torch.zeros(1))
-        self.w_poe = torch.ones(1)
-        self.base = _FakeBase()
+        def __init__(self, probs_list):
+            self.steps_probs = probs_list
+            self.beta_poe = torch_mod.nn.Parameter(torch_mod.zeros(1))
+            self.w_poe = torch_mod.ones(1)
+            self.base = _FakeBase()
 
-    def forward_decode_step(self, sequences, feats_cur, past_key_values=None, use_cache=True):
-        step = sequences.shape[1] - 1
-        probs = torch.tensor(self.steps_probs[min(step, len(self.steps_probs) - 1)], dtype=torch.float32)
-        logits = torch.log(probs.clamp_min(1e-12)).unsqueeze(0).expand(sequences.shape[0], -1).clone()
-        return logits, None
+        def forward_decode_step(self, sequences, feats_cur, past_key_values=None, use_cache=True):
+            step = sequences.shape[1] - 1
+            probs = torch_mod.tensor(self.steps_probs[min(step, len(self.steps_probs) - 1)], dtype=torch_mod.float32)
+            logits = torch_mod.log(probs.clamp_min(1e-12)).unsqueeze(0).expand(sequences.shape[0], -1).clone()
+            return logits, None
+
+    return _ToyModel(steps_probs)
 
 
 def _identity_proc(sequences, scores):
@@ -56,6 +59,10 @@ def _identity_proc(sequences, scores):
 
 class TestDevRcSeggate(unittest.TestCase):
     def test_eos_gate_fallback_distinguishes_initial_and_accepted_peos(self):
+        try:
+            import torch
+        except ImportError:
+            self.skipTest("torch not installed")
         # Step 0 (len=1): prefer tok 4 (0.99)
         # Step 1 (len=2): tok 2 has p_eos=0.45 (<0.5), tok 5 has 0.55; [2,4,2] score ~ -0.27
         # Step 2 (len=3): tok 4 masked out; unrenorm tok 2=0.01 (renorm 0.167<0.5), tok 5=0.05 -> [2,4,5,5,2] score ~ -0.72 < -0.27!
@@ -66,7 +73,7 @@ class TestDevRcSeggate(unittest.TestCase):
             [1e-6, 1e-6, 0.01, 1e-6, 0.94, 0.05],
             [1e-6, 1e-6, 1.00, 1e-6, 0.00, 0.00],
         ]
-        model = _ToyModel(probs)
+        model = _make_toy_model(torch, probs)
         feats = {"x": torch.zeros(1, 4)}
 
         def fake_val(seq_ids, *a, **kw):

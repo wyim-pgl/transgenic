@@ -8,7 +8,9 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import _dag_cache_utils as CU  # noqa: E402
 import eval_chr4_seggate as ECS  # noqa: E402
 import step4_core as S4  # noqa: E402
 
@@ -18,20 +20,21 @@ class TestChr4Seggate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             p = Path(td)
             ref_cds = p / "ref.cds_only.gff3"
-            # Reference gene only at [101, 200] (+)
+            # Reference gene: 2 exons [101, 145] (45 bp) + [156, 200] (45 bp) = 90 bp (+)
             ref_cds.write_text(
                 "##gff-version 3\n"
                 "Chr4\tTAIR10\tmRNA\t101\t200\t.\t+\t.\tID=ref_m1;Parent=ref_g1\n"
-                "Chr4\tTAIR10\tCDS\t101\t200\t.\t+\t0\tParent=ref_m1\n"
+                "Chr4\tTAIR10\tCDS\t101\t145\t.\t+\t0\tParent=ref_m1\n"
+                "Chr4\tTAIR10\tCDS\t156\t200\t.\t+\t0\tParent=ref_m1\n"
             )
-            # Tile 0 covers [0, 1200) -> includes TP gene [100, 200] (p=0.92) + low-conf FP gene [400, 500] (p=0.22)
-            # Tile 1 covers [600, 1800) -> only low-conf FP gene [900, 1000] (p=0.31) -> becomes filtered_empty
+            # Tile 0 covers [0, 1200) -> includes TP 2-exon gene [100,145)+[155,200) (p=0.92, 90bp) + low-conf FP gene [400,490) (p=0.22, 90bp)
+            # Tile 1 covers [600, 1800) -> only low-conf FP gene [900, 990) (p=0.31, 90bp) -> becomes filtered_empty
             tiles = [
                 {"chrom": "Chr4", "chrom_len": 1800, "start0": 0, "end0": 1200, "model_len": 1200, "is_leftmost": True, "is_rightmost": False},
                 {"chrom": "Chr4", "chrom_len": 1800, "start0": 600, "end0": 1800, "model_len": 1200, "is_leftmost": False, "is_rightmost": True},
             ]
-            gsf0 = "100|CDS1|200|+|A>CDS1<gene>400|CDS1|500|-|A>CDS1"
-            gsf1 = "300|CDS1|400|+|A>CDS1"
+            gsf0 = "100|CDS1|145|+|A;155|CDS2|200|+|A>CDS1|CDS2<gene>400|CDS1|490|-|A>CDS1"
+            gsf1 = "300|CDS1|390|+|A>CDS1"
             scored_rows = [
                 {
                     "tile_idx": 0,
@@ -39,8 +42,8 @@ class TestChr4Seggate(unittest.TestCase):
                         "status": "non-empty-valid",
                         "gsf_v2s": gsf0,
                         "gene_feats": [
-                            {"gene_idx": 0, "p_cds_same": 0.92, "p_ig": 0.05, "cds_bp": 100},
-                            {"gene_idx": 1, "p_cds_same": 0.22, "p_ig": 0.70, "cds_bp": 100},
+                            {"gene_idx": 0, "p_cds_same": 0.92, "p_ig": 0.05, "cds_bp": 90},
+                            {"gene_idx": 1, "p_cds_same": 0.22, "p_ig": 0.70, "cds_bp": 90},
                         ],
                     },
                 },
@@ -50,7 +53,7 @@ class TestChr4Seggate(unittest.TestCase):
                         "status": "non-empty-valid",
                         "gsf_v2s": gsf1,
                         "gene_feats": [
-                            {"gene_idx": 0, "p_cds_same": 0.31, "p_ig": 0.65, "cds_bp": 100},
+                            {"gene_idx": 0, "p_cds_same": 0.31, "p_ig": 0.65, "cds_bp": 90},
                         ],
                     },
                 },
@@ -124,6 +127,142 @@ class TestChr4Seggate(unittest.TestCase):
             n_g, got_sc = ECS.extract_expected_metrics(wg_sum, "dn_base")
             self.assertEqual(n_g, 12)
             self.assertEqual(got_sc["cds_bp_f1"], 0.8)
+
+    def test_verify_unfiltered_parity_rejects_none_and_nonfinite(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            base_scores = {
+                "cds_bp_f1": 0.8,
+                "boundary_f1": 0.7,
+                "interval_f1": 0.6,
+                "cds_tx_exact": 0.5,
+                "intron_chain_exact": 0.4,
+            }
+            for bad_val in (None, float("nan"), float("inf"), float("-inf")):
+                exp_p = p / "exp.json"
+                bad_exp = dict(base_scores, intron_chain_exact=None if bad_val is None else 0.4)
+                exp_p.write_text(json.dumps({"n_pred_genes": 10, "scores": bad_exp}))
+                summ = {"n_pred_genes": 10, "scores": dict(base_scores, intron_chain_exact=bad_val)}
+                with self.assertRaises(RuntimeError, msg=f"Should reject {bad_val!r}"):
+                    ECS.verify_unfiltered_parity("ev_b2", summ, exp_p)
+
+    def test_score_arms_encoder_only_cache_provenance_and_fail_closed(self):
+        import argparse
+        import types
+        from unittest import mock
+        import numpy as np
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            ckpt = p / "ckpt.pt"
+            base_ckpt = p / "base.pt"
+            e22 = p / "e22.safetensors"
+            cfg_p = p / "cfg.json"
+            fa_p = p / "chr4.fa"
+            ev_p = p / "ev.npz"
+            for f in (ckpt, base_ckpt, e22, cfg_p, fa_p):
+                f.write_text(f.name)
+            np.savez(ev_p, rns=np.array([], dtype=np.int64))
+
+            args = argparse.Namespace(
+                ckpt=str(ckpt),
+                base_v2_ckpt=str(base_ckpt),
+                e22_safetensors=str(e22),
+                config=str(cfg_p),
+                fasta=str(fa_p),
+                genome_ev=str(ev_p),
+                chrom="Chr4",
+                overwrite_cache=False,
+            )
+            tiles = [{"chrom": "Chr4", "chrom_len": 120, "start0": 0, "end0": 120, "model_len": 120, "is_leftmost": True, "is_rightmost": True}]
+            arms_tiles = {"ev_b2": [{"tile_idx": 0, "status": "empty", "gsf_v2s": ""}]}
+            tiles_by_arm = {"ev_b2": tiles}
+            out_dir = p / "out"
+            out_dir.mkdir()
+
+            # 1) Unverified legacy cache without meta.json must NOT be reused or stamped when missing_ev fails closed.
+            (out_dir / "scored_ev_b2.jsonl").write_text(json.dumps({"tile_idx": 0, "ws": 0, "we": 120, "ev_b2": {"status": "empty", "gsf_v2s": "LEGACY"}}) + "\n")
+            args_missing_ev = argparse.Namespace(**{**vars(args), "genome_ev": str(p / "missing_ev.npz")})
+            with self.assertRaises(FileNotFoundError):
+                ECS.score_arms_encoder_only(args_missing_ev, "A" * 120, arms_tiles, tiles_by_arm, False, out_dir)
+            self.assertFalse((out_dir / "scored_ev.meta.json").is_file())
+
+            # 2) Build with mocked encoder; verify meta.json is NOT written if encoding fails mid-run, and IS written after full completion.
+            setup_calls = []
+
+            class _FakeArr:
+                def __init__(self, arr):
+                    self.arr = arr
+
+                def __getitem__(self, item):
+                    return _FakeArr(self.arr[item])
+
+                def float(self):
+                    return self
+
+                def cpu(self):
+                    return self
+
+                def numpy(self):
+                    return self.arr
+
+            class _FakeEv:
+                def has_rn(self, rn):
+                    return False
+
+                def resolve_tile_rn(self, *a):
+                    return None
+
+                def close(self):
+                    pass
+
+            class _FakeTorch:
+                @staticmethod
+                def softmax(x, dim=-1):
+                    return x
+
+                class cuda:
+                    @staticmethod
+                    def empty_cache():
+                        pass
+
+            def _fake_setup(_args):
+                setup_calls.append(1)
+                return object(), {"b6_dataset": None, "rt": None, "enc_tok": None, "device": "cpu", "rb": None}
+
+            fake_p4 = types.ModuleType("step4_pipeline")
+            fake_p4.build_window_batch = lambda *a, **k: ({}, "")
+            fake_p4.encode_window_features = lambda *a, **k: {
+                "seg_logits": _FakeArr(np.full((1, 120, 11), 0.1, dtype=np.float32)),
+                "bnd_logits": _FakeArr(np.full((1, 120, 11), 0.1, dtype=np.float32)),
+            }
+
+            with mock.patch.dict(sys.modules, {"torch": _FakeTorch(), "step4_pipeline": fake_p4}):
+                with mock.patch.object(ECS.ED, "setup_model_and_ctx", side_effect=_fake_setup), \
+                     mock.patch.object(ECS.S4, "EvidenceLookup", return_value=_FakeEv()), \
+                     mock.patch.object(ECS.ED, "compute_gene_seg_features", return_value=[]):
+                    # Legacy file without meta.json must trigger full rebuild (setup_calls == 1)!
+                    res1 = ECS.score_arms_encoder_only(args, "A" * 120, arms_tiles, tiles_by_arm, False, out_dir)
+                    self.assertEqual(len(setup_calls), 1)
+                    self.assertEqual(res1["ev_b2"][0]["ev_b2"]["gsf_v2s"], "")
+                    self.assertTrue((out_dir / "scored_ev.meta.json").is_file())
+
+                    # Re-running with matching provenance reuses cache without invoking model setup!
+                    res2 = ECS.score_arms_encoder_only(args, "A" * 120, arms_tiles, tiles_by_arm, False, out_dir)
+                    self.assertEqual(len(setup_calls), 1)
+                    self.assertEqual(res2["ev_b2"][0]["ev_b2"]["gsf_v2s"], "")
+
+                    # Mutating e22_safetensors invalidates meta.json and rebuilds!
+                    e22.write_text("e22-v2")
+                    ECS.score_arms_encoder_only(args, "A" * 120, arms_tiles, tiles_by_arm, False, out_dir)
+                    self.assertEqual(len(setup_calls), 2)
+
+                    # Mid-build crash must remove stale meta.json and NOT write new meta.json!
+                    fa_p.write_text("changed-fasta")
+                    with mock.patch.object(fake_p4, "encode_window_features", side_effect=RuntimeError("boom")):
+                        with self.assertRaises(RuntimeError):
+                            ECS.score_arms_encoder_only(args, "A" * 120, arms_tiles, tiles_by_arm, False, out_dir)
+                    self.assertFalse((out_dir / "scored_ev.meta.json").is_file())
 
 
 if __name__ == "__main__":

@@ -16,15 +16,65 @@ $S pacbio Athaliana_zhang2023_PRJNA911826 PRJNA911826 'SRR227190(02|03|04|05|06|
 SCRIPT=$(readlink -f "${BASH_SOURCE[0]}")
 SCRIPT_DIR=$(dirname "$SCRIPT")
 SCRIPT_SHA256=$(sha256sum "$SCRIPT" | cut -d' ' -f1)
-ROLES_MANIFEST=${LONGREAD_ROLES_MANIFEST:-$SCRIPT_DIR/../../../data/manifests/DATASET_ROLES.longread_v1.tsv}
-if [[ -f "$ROLES_MANIFEST" ]]; then
-  MANIFEST_SHA256=$(sha256sum "$ROLES_MANIFEST" | cut -d' ' -f1)
-else
-  MANIFEST_SHA256="unavailable"
+ROLES_MANIFEST=${LONGREAD_ROLES_MANIFEST-$SCRIPT_DIR/../../../data/manifests/DATASET_ROLES.longread_v1.tsv}
+if [[ ! -f "$ROLES_MANIFEST" ]]; then
+  echo "longread_run_all: roles manifest not found: $ROLES_MANIFEST" >&2
+  exit 5
 fi
+MANIFEST_SHA256=$(sha256sum "$ROLES_MANIFEST" | cut -d' ' -f1)
 ROOT=$(pwd)
 PYTHON_BIN=${PYTHON_BIN:-$(command -v python3 || command -v python || true)}
 [[ -n "$PYTHON_BIN" && -x "$PYTHON_BIN" ]] || { echo "longread_run_all: python3/python not found" >&2; exit 5; }
+
+verify_file_against_expected() {
+  local path=$1 exp_size=$2 exp_alg=${3:-} exp_digest=${4:-} exp_sha256=${5:-}
+  [[ "$exp_alg" == "none" ]] && exp_alg=""
+  [[ "$exp_digest" == "none" ]] && exp_digest=""
+  [[ "$exp_sha256" == "none" ]] && exp_sha256=""
+  exp_alg=${exp_alg,,}
+  exp_digest=${exp_digest,,}
+  exp_sha256=${exp_sha256,,}
+  [[ -f "$path" ]] || return 1
+  [[ "$exp_size" =~ ^[0-9]+$ ]] && (( exp_size > 0 )) || return 1
+  local got_size
+  got_size=$(wc -c < "$path" | tr -d '[:space:]')
+  [[ "$got_size" == "$exp_size" ]] || return 1
+  local verified_digest=0
+  if [[ -n "$exp_alg" || -n "$exp_digest" ]]; then
+    [[ -n "$exp_alg" && -n "$exp_digest" ]] || return 1
+    local got_digest
+    case "$exp_alg" in
+      md5) got_digest=$(md5sum "$path" | cut -d' ' -f1) ;;
+      sha256) got_digest=$(sha256sum "$path" | cut -d' ' -f1) ;;
+      *) return 1 ;;
+    esac
+    [[ "$got_digest" == "$exp_digest" ]] || return 1
+    verified_digest=1
+  fi
+  if [[ -n "$exp_sha256" ]]; then
+    local got_sha256
+    got_sha256=$(sha256sum "$path" | cut -d' ' -f1)
+    [[ "$got_sha256" == "$exp_sha256" ]] || return 1
+    verified_digest=1
+  fi
+  (( verified_digest )) || return 1
+  return 0
+}
+
+verify_done_payload() {
+  local done_file=$1 payload=$2 prefix=${3:-}
+  [[ -f "$done_file" && -f "$payload" ]] || return 1
+  local exp_size="" exp_md5="" exp_sha256="" k v
+  while IFS='=' read -r k v || [[ -n "$k" ]]; do
+    case "$k" in
+      "${prefix}size") exp_size=$v ;;
+      "${prefix}md5") exp_md5=$v ;;
+      "${prefix}sha256") exp_sha256=$v ;;
+    esac
+  done < "$done_file"
+  [[ -n "$exp_size" && -n "$exp_md5" && -n "$exp_sha256" ]] || return 1
+  verify_file_against_expected "$payload" "$exp_size" "md5" "$exp_md5" "$exp_sha256"
+}
 
 SEQKIT=${SEQKIT:-}
 if [[ -z "$SEQKIT" ]]; then
@@ -51,7 +101,16 @@ SRA_DIR="$ROOT/pacbio/Zmays_kinnex_hybrid_PRJNA1290227"
 mkdir -p "$SRA_DIR"
 cd "$SRA_DIR"
 for r in SRR34503567 SRR34503568 SRR34503569 SRR34503570; do
-  [[ -f "$r.DONE" ]] && continue
+  if [[ -f "$r.DONE" ]]; then
+    if verify_done_payload "$r.DONE" "$r.fa.gz"; then
+      continue
+    fi
+    echo "longread_run_all: $r.DONE failed payload verification; quarantining and refetching" >&2
+    ts=$(date +%s%N)
+    mv -f "$r.DONE" "$r.DONE.bad.${ts}"
+    [[ -f "$r.fa.gz" ]] && mv -f "$r.fa.gz" "$r.fa.gz.bad.${ts}"
+    [[ -f "$r.md5" ]] && mv -f "$r.md5" "$r.md5.bad.${ts}"
+  fi
   [[ -n "$PREFETCH" && -x "$PREFETCH" && -n "$FASTERQ_DUMP" && -x "$FASTERQ_DUMP" ]] || {
     printf 'SRA tools (prefetch/fasterq-dump) not found\n' > "$r.FAILED"
     exit 5
@@ -107,52 +166,35 @@ meta_path, target_key = sys.argv[1], sys.argv[2]
 data = json.load(open(meta_path))
 for entry in data.get("files", []):
     if entry.get("key") == target_key:
-        size = int(entry.get("size", 0))
-        checksum = str(entry.get("checksum", "")).strip()
-        sha256 = str(entry.get("sha256", "")).strip().lower()
+        size = int(entry.get("size") or 0)
+        checksum = str(entry.get("checksum") or "").strip()
+        sha256 = str(entry.get("sha256") or "").strip().lower()
         alg, digest = "", ""
         if ":" in checksum:
             alg, digest = checksum.split(":", 1)
             alg = alg.strip().lower()
             digest = digest.strip().lower()
+            if not digest:
+                alg = ""
+        elif checksum:
+            sys.exit(2)
         if alg == "sha256" and not sha256:
             sha256 = digest
         if size <= 0 or (not digest and not sha256):
             sys.exit(2)
-        print(f"{size}\t{alg}\t{digest}\t{sha256}")
+        if any("|" in x or "\n" in x or "\r" in x for x in (alg, digest, sha256)):
+            sys.exit(2)
+        print(f"{size}|{alg or 'none'}|{digest or 'none'}|{sha256 or 'none'}")
         sys.exit(0)
 sys.exit(3)
 PYEOF
-}
-
-verify_file_against_expected() {
-  local path=$1 exp_size=$2 exp_alg=$3 exp_digest=$4 exp_sha256=$5
-  [[ -f "$path" ]] || return 1
-  local got_size
-  got_size=$(wc -c < "$path" | tr -d '[:space:]')
-  [[ "$got_size" == "$exp_size" ]] || return 1
-  if [[ -n "$exp_alg" && -n "$exp_digest" ]]; then
-    local got_digest
-    case "$exp_alg" in
-      md5) got_digest=$(md5sum "$path" | cut -d' ' -f1) ;;
-      sha256) got_digest=$(sha256sum "$path" | cut -d' ' -f1) ;;
-      *) return 1 ;;
-    esac
-    [[ "$got_digest" == "$exp_digest" ]] || return 1
-  fi
-  if [[ -n "$exp_sha256" ]]; then
-    local got_sha256
-    got_sha256=$(sha256sum "$path" | cut -d' ' -f1)
-    [[ "$got_sha256" == "$exp_sha256" ]] || return 1
-  fi
-  return 0
 }
 
 zenodo_fetch_and_verify() {
   local key=$1 dest=$2 meta_json=$3
   local exp_line exp_size exp_alg exp_digest exp_sha256
   exp_line=$(zenodo_expected "$meta_json" "$key") || return 1
-  IFS=$'\t' read -r exp_size exp_alg exp_digest exp_sha256 <<< "$exp_line"
+  IFS='|' read -r exp_size exp_alg exp_digest exp_sha256 <<< "$exp_line"
   if verify_file_against_expected "$dest" "$exp_size" "$exp_alg" "$exp_digest" "$exp_sha256"; then
     return 0
   fi
@@ -161,7 +203,14 @@ zenodo_fetch_and_verify() {
   local part="${dest}.part"
   local try
   for try in 1 2 3; do
-    curl --fail -sSL -C - --retry 5 --retry-all-errors --retry-delay "${LONGREAD_RETRY_DELAY:-5}" "$url" -o "$part" 2>> log || true
+    local -a curl_opts=(--fail -sSL --retry 5 --retry-all-errors --retry-delay "${LONGREAD_RETRY_DELAY:-5}")
+    if (( try < 3 )); then
+      curl_opts+=(-C -)
+    elif [[ -f "$part" ]]; then
+      # Reset any corrupt/truncated prefix before final full-file attempt without -C -.
+      mv -f "$part" "${dest}.bad.$(date +%s%N)"
+    fi
+    curl "${curl_opts[@]}" "$url" -o "$part" 2>> log || true
     if verify_file_against_expected "$part" "$exp_size" "$exp_alg" "$exp_digest" "$exp_sha256"; then
       mv -f "$part" "$dest"
       return 0
@@ -180,7 +229,33 @@ zenodo_fetch_and_verify() {
   return 1
 }
 
-if [[ ! -f flnc.DONE || ! -f gff.DONE ]]; then
+flnc_done_ok=0
+if [[ -f flnc.DONE ]]; then
+  if verify_done_payload "flnc.DONE" "F1maize.flnc.fa.gz" "output_"; then
+    flnc_done_ok=1
+  else
+    echo "longread_run_all: flnc.DONE failed payload verification; quarantining and refetching" >&2
+    ts=$(date +%s%N)
+    mv -f flnc.DONE "flnc.DONE.bad.${ts}"
+    [[ -f F1maize.flnc.fa.gz ]] && mv -f F1maize.flnc.fa.gz "F1maize.flnc.fa.gz.bad.${ts}"
+    [[ -f F1maize.flnc.md5 ]] && mv -f F1maize.flnc.md5 "F1maize.flnc.md5.bad.${ts}"
+  fi
+fi
+gff_done_ok=0
+if [[ -f gff.DONE ]]; then
+  if verify_done_payload "gff.DONE" "F1maize.FINAL.gff" "gff_" \
+     && verify_done_payload "gff.DONE" "F1maize.demux_FL_count.txt" "demux_"; then
+    gff_done_ok=1
+  else
+    echo "longread_run_all: gff.DONE failed payload verification; quarantining and refetching" >&2
+    ts=$(date +%s%N)
+    mv -f gff.DONE "gff.DONE.bad.${ts}"
+    [[ -f F1maize.FINAL.gff ]] && mv -f F1maize.FINAL.gff "F1maize.FINAL.gff.bad.${ts}"
+    [[ -f F1maize.demux_FL_count.txt ]] && mv -f F1maize.demux_FL_count.txt "F1maize.demux_FL_count.txt.bad.${ts}"
+  fi
+fi
+
+if (( ! flnc_done_ok || ! gff_done_ok )); then
   meta_json=".zenodo_2611319.json"
   rm -f "${meta_json}.part"
   if [[ -n "${ZENODO_RECORD_JSON:-}" ]]; then
@@ -189,21 +264,21 @@ if [[ ! -f flnc.DONE || ! -f gff.DONE ]]; then
     record_url=${ZENODO_RECORD_URL:-https://zenodo.org/api/records/2611319}
     if ! curl --fail -sSL --retry 5 --retry-all-errors --retry-delay "${LONGREAD_RETRY_DELAY:-5}" "$record_url" -o "${meta_json}.part" 2>> log; then
       rm -f "${meta_json}.part"
-      [[ -f flnc.DONE ]] || printf 'Zenodo record metadata download failed\n' > flnc.FAILED
-      [[ -f gff.DONE ]] || printf 'Zenodo record metadata download failed\n' > gff.FAILED
+      (( flnc_done_ok )) || printf 'Zenodo record metadata download failed\n' > flnc.FAILED
+      (( gff_done_ok )) || printf 'Zenodo record metadata download failed\n' > gff.FAILED
       exit 5
     fi
   fi
   if ! "$PYTHON_BIN" -c 'import json,sys; d=json.load(open(sys.argv[1])); assert isinstance(d.get("files"), list) and len(d["files"]) > 0' "${meta_json}.part" 2>/dev/null; then
     rm -f "${meta_json}.part"
-    [[ -f flnc.DONE ]] || printf 'Zenodo record metadata invalid JSON\n' > flnc.FAILED
-    [[ -f gff.DONE ]] || printf 'Zenodo record metadata invalid JSON\n' > gff.FAILED
+    (( flnc_done_ok )) || printf 'Zenodo record metadata invalid JSON\n' > flnc.FAILED
+    (( gff_done_ok )) || printf 'Zenodo record metadata invalid JSON\n' > gff.FAILED
     exit 5
   fi
   mv -f "${meta_json}.part" "$meta_json"
   ZENODO_META_SHA256=$(sha256sum "$meta_json" | cut -d' ' -f1)
 
-  if [[ ! -f flnc.DONE ]]; then
+  if (( ! flnc_done_ok )); then
     if [[ -z "$SEQKIT" || ! -x "$SEQKIT" ]]; then
       printf 'seqkit not found\n' > flnc.FAILED
       exit 5
@@ -268,7 +343,7 @@ PYEOF
     rm -f "$raw_fq" flnc.FAILED
   fi
 
-  if [[ ! -f gff.DONE ]]; then
+  if (( ! gff_done_ok )); then
     rm -f F1maize.FINAL.gff.staged F1maize.FINAL.gff.staged.part \
           F1maize.demux_FL_count.txt.staged F1maize.demux_FL_count.txt.staged.part \
           gff.DONE.part

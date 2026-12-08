@@ -23,6 +23,7 @@ import shutil
 import warnings
 import math
 import json
+import tempfile
 
 # =============================================================================
 # PyTorch imports.
@@ -65,6 +66,7 @@ except ImportError:
 from transgenic.datasets.preprocess import genome2GSFDataset
 from transgenic.datasets.datasets import isoformDataHyena, hyena_collate_fn
 from transgenic.utils.gsf import gffString2GFF3, get_cds_fingerprint, get_utr_span, dedup_gff3_file
+from transgenic.utils.gsf_grammar import summarize_gsf_violations
 
 
 def ensure_parent_dir(path):
@@ -77,6 +79,105 @@ def ensure_parent_dir(path):
     # successive calls try to create the same directory.
     if dirpath and not os.path.exists(dirpath):
         os.makedirs(dirpath, exist_ok=True)
+
+
+def _normalize_identity_value(key, value):
+    """Normalize run-identity values so equivalent local paths compare equal."""
+    if value is None:
+        return ""
+    val = str(value)
+    if key in ("fasta", "gff", "output"):
+        return os.path.abspath(val) if val else ""
+    if key == "model":
+        return os.path.abspath(val) if val and os.path.exists(val) else val
+    return val
+
+
+def build_checkpoint_identity(fasta_file, gff_file, model, output):
+    """Build the canonical run-identity dictionary stored inside checkpoints."""
+    return {
+        "fasta": _normalize_identity_value("fasta", fasta_file),
+        "gff": _normalize_identity_value("gff", gff_file),
+        "model": _normalize_identity_value("model", model),
+        "output": _normalize_identity_value("output", output),
+    }
+
+
+def _has_annotation_records(gff_path):
+    """Return True if an existing GFF3 file contains non-comment annotation rows."""
+    if not gff_path or not os.path.exists(gff_path) or os.path.getsize(gff_path) == 0:
+        return False
+    with open(gff_path) as f:
+        for line in f:
+            s = line.strip()
+            if s and not s.startswith("#"):
+                return True
+    return False
+
+
+def load_checkpoint(path, expected_identity=None):
+    """Read and validate a checkpoint JSON file, failing closed on corruption or mismatch."""
+    if not path or not os.path.exists(path):
+        return 0
+    try:
+        with open(path, "r") as cp:
+            data = json.load(cp)
+    except Exception as e:
+        raise ValueError(f"Corrupt or unreadable checkpoint '{path}': {e}") from e
+
+    if not isinstance(data, dict):
+        raise ValueError(f"Invalid checkpoint '{path}': expected JSON object, got {type(data).__name__}")
+    if "completed" not in data:
+        raise ValueError(f"Invalid checkpoint '{path}': missing 'completed' count")
+    completed = data["completed"]
+    if isinstance(completed, bool) or not isinstance(completed, int) or completed < 0:
+        raise ValueError(f"Invalid 'completed' count in checkpoint '{path}': {completed!r}")
+
+    if expected_identity is not None:
+        for key in ("fasta", "gff", "model", "output"):
+            if key not in data:
+                raise ValueError(
+                    f"Checkpoint '{path}' is missing run identity field '{key}'; refusing unsafe --resume."
+                )
+            found = _normalize_identity_value(key, data[key])
+            expected = _normalize_identity_value(key, expected_identity.get(key, ""))
+            if found != expected:
+                raise ValueError(
+                    f"Checkpoint '{path}' identity mismatch for '{key}': "
+                    f"expected {expected!r}, found {found!r}; refusing unsafe --resume."
+                )
+
+    return completed
+
+
+def save_checkpoint(path, completed, identity=None):
+    """Atomically persist progress and run identity to disk via temp file + os.replace."""
+    if not path:
+        return
+    ensure_parent_dir(path)
+    payload = {"completed": int(completed)}
+    if identity:
+        for key in ("fasta", "gff", "model", "output"):
+            if key in identity:
+                payload[key] = _normalize_identity_value(key, identity[key])
+    dirpath = os.path.dirname(os.path.abspath(path)) or "."
+    tmp_path = None
+    try:
+        fd, tmp_path = tempfile.mkstemp(prefix=f".{os.path.basename(path)}.", suffix=".tmp", dir=dirpath)
+        with os.fdopen(fd, "w") as cp:
+            json.dump(payload, cp, indent=2)
+            cp.flush()
+            os.fsync(cp.fileno())
+        os.replace(tmp_path, path)
+        tmp_path = None
+    except Exception as e:
+        print(f"Warning: Could not write checkpoint {path}: {e}", file=sys.stderr)
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
 
 
 def check_agat_installed():
@@ -162,6 +263,22 @@ def main():
     if not os.path.exists(args.gff_file):
         print(f"Error: GFF file '{args.gff_file}' not found.")
         sys.exit(1)
+
+    checkpoint_path = args.checkpoint_path or f"{args.output}.ckpt.json"
+    ensure_parent_dir(checkpoint_path)
+    run_identity = build_checkpoint_identity(args.fasta_file, args.gff_file, args.model, args.output)
+    start_index = 0
+    if args.resume:
+        try:
+            if not os.path.exists(checkpoint_path) and _has_annotation_records(args.output):
+                raise ValueError(
+                    f"Cannot --resume: checkpoint '{checkpoint_path}' does not exist, "
+                    f"but output '{args.output}' already contains annotation records."
+                )
+            start_index = load_checkpoint(checkpoint_path, expected_identity=run_identity)
+        except Exception as e:
+            print(f"Error validating checkpoint for --resume: {e}", file=sys.stderr)
+            sys.exit(1)
 
     # The DuckDB database file is placed in the current working directory and
     # named after the FASTA basename.  This convention avoids collisions when
@@ -259,49 +376,12 @@ def main():
             mode="inference"
         )
 
-        # -- Checkpoint / resume logic --
-        # The checkpoint is a tiny JSON file that records how many samples have
-        # been fully processed.  On resume, SkipSampler uses this count as its
-        # starting index so that already-processed samples are skipped.
-        start_index = 0
-        checkpoint_path = args.checkpoint_path or f"{args.output}.ckpt.json"
-
-        ensure_parent_dir(checkpoint_path)
-
-        def load_checkpoint(path):
-            """Read the checkpoint file and return the number of completed samples."""
-            if path and os.path.exists(path):
-                try:
-                    with open(path, "r") as cp:
-                        data = json.load(cp)
-                        return int(data.get("completed", 0))
-                except Exception as e:
-                    # A corrupt checkpoint is non-fatal; we simply restart
-                    # from the beginning rather than crashing.
-                    print(f"Warning: Could not read checkpoint {path}: {e}")
-            return 0
-
-        def save_checkpoint(path, completed):
-            """Persist the current progress (number of completed samples) to disk."""
-            try:
-                with open(path, "w") as cp:
-                    json.dump({"completed": int(completed)}, cp)
-            except Exception as e:
-                # Checkpoint write failures are non-fatal; the run continues
-                # and the user simply loses the ability to resume from this point.
-                print(f"Warning: Could not write checkpoint {path}: {e}")
-
-        if args.resume:
-            start_index = load_checkpoint(checkpoint_path)
-            # Defensive: ensure start_index is never negative (could happen if
-            # the checkpoint file was manually edited with an invalid value).
-            if start_index < 0:
-                start_index = 0
-            # If the checkpoint says everything is done, exit immediately
-            # rather than spinning up the model for nothing.
-            if start_index >= len(ds):
-                print("Checkpoint indicates all samples processed; exiting.")
-                sys.exit(0)
+        # -- Checkpoint / resume check --
+        if args.resume and start_index >= len(ds):
+            print("Checkpoint indicates all samples processed; exiting.")
+            if temp_sorted_gff and os.path.exists(temp_sorted_gff):
+                os.remove(temp_sorted_gff)
+            sys.exit(0)
 
         # -- SkipSampler --
         # A custom sequential sampler that begins iteration at `start_idx`
@@ -354,6 +434,8 @@ def main():
         dl = DataLoader(**dl_kwargs)
     except Exception as e:
         print(f"Error initializing DataLoader: {e}")
+        if temp_sorted_gff and os.path.exists(temp_sorted_gff):
+            os.remove(temp_sorted_gff)
         sys.exit(1)
 
     # Sanity check: an empty dataset usually means the GFF3 contained no 'gene'
@@ -361,6 +443,8 @@ def main():
     # sequence headers (a common user error).
     if len(ds) == 0:
         print("Warning: Dataset is empty. Check if GFF3 contains 'gene' features matching the FASTA headers.")
+        if temp_sorted_gff and os.path.exists(temp_sorted_gff):
+            os.remove(temp_sorted_gff)
         sys.exit(0)
 
     # =========================================================================
@@ -495,6 +579,9 @@ def main():
                         seen_fingerprints[fp] = utr
         print(f"Resume: loaded {len(seen_fingerprints)} fingerprints from existing output")
 
+    gsf_records = []
+    inference_exc = None
+    progress = None
     try:
         if args.resume:
             # When resuming, credit the already-completed samples to the
@@ -514,6 +601,7 @@ def main():
             # pinned memory (pin_memory=True in the DataLoader).
             input_ids = batch[0].to(device, non_blocking=True)
             attention_mask = batch[1].to(device, non_blocking=True)
+            window_lens = [int(e) - int(s) for s, e in zip(batch[5], batch[6])]
 
             # Metadata fields from the batch tuple (set by hyena_collate_fn):
             # batch[3]: geneModel IDs (tuple/list) -- unique identifier for each gene model
@@ -529,7 +617,6 @@ def main():
             if getattr(args, "constrained", False):
                 from transformers import LogitsProcessorList
                 from transgenic.model.constrained_decoding import GSFGrammarLogitsProcessor
-                window_lens = [int(e) - int(s) for s, e in zip(batch[5], batch[6])]
                 gen_kwargs["logits_processor"] = LogitsProcessorList([GSFGrammarLogitsProcessor(
                     gffTokenizer,
                     window_lens,
@@ -559,6 +646,7 @@ def main():
                 # behind (e.g. sentence boundary markers).  The "|</s>" pattern
                 # is specific to the GSF tokenizer's end-of-sequence format.
                 pred_clean = pred_raw.replace("|</s>", "").replace("</s>", "").replace("<s>", "")
+                gsf_records.append((pred_clean, window_lens[i]))
 
                 # Extract per-sample metadata from the batch.
                 # When batch_size > 1, each metadata field is a tuple/list and
@@ -611,39 +699,63 @@ def main():
                         print(f"Warning: failed to log rejected sample: {log_err}")
                     continue  # Skip to the next sample in this batch.
 
-                # gffString2GFF3 returns [""] for unparseable predictions that
-                # don't raise an exception (e.g. missing CDS1, empty transcripts).
-                if gff_lines == [""] or gff_lines == []:
+                # Valid v3 <empty> windows return [] and produce no gene rows (not a rejection).
+                # Unparseable predictions return [""] (or [] when input wasn't <empty>).
+                if not gff_lines:
+                    if pred_clean.strip() == "<empty>":
+                        continue
                     rejected += 1
                     continue
+                if gff_lines == [""]:
+                    rejected += 1
+                    continue
+
+                # Split into per-gene blocks so single- and multi-gene (<gene>)
+                # predictions are fingerprinted and deduplicated per gene.
+                gene_blocks = []
+                cur_block = []
+                for line in gff_lines:
+                    cols = line.split("\t")
+                    if len(cols) >= 9 and cols[2] == "gene":
+                        if cur_block:
+                            gene_blocks.append(cur_block)
+                        cur_block = [line]
+                    elif line:
+                        cur_block.append(line)
+                if cur_block:
+                    gene_blocks.append(cur_block)
 
                 # Deduplicate predictions by CDS coordinate fingerprint.
                 # Two predictions with identical (chrom, strand, CDS coords)
                 # represent the same gene predicted independently.  When a
                 # duplicate is found, the version with longer total UTR span
                 # is preferred (it captures more regulatory context).
-                fp = get_cds_fingerprint(gff_lines)
-                if fp is not None:
-                    utr = get_utr_span(gff_lines)
-                    if fp in seen_fingerprints:
-                        if utr <= seen_fingerprints[fp]:
-                            # New prediction has equal or shorter UTR; skip it.
+                lines_to_write = []
+                for block in gene_blocks:
+                    fp = get_cds_fingerprint(block)
+                    if fp is not None:
+                        utr = get_utr_span(block)
+                        if fp in seen_fingerprints:
+                            if utr <= seen_fingerprints[fp]:
+                                # New prediction has equal or shorter UTR; skip it.
+                                duplicates += 1
+                                continue
+                            # New prediction has longer UTR; write it now and the
+                            # superseded entry will be removed by dedup_gff3_file
+                            # at the end of the run.
                             duplicates += 1
-                            continue
-                        # New prediction has longer UTR; write it now and the
-                        # superseded entry will be removed by dedup_gff3_file
-                        # at the end of the run.
-                        duplicates += 1
-                    seen_fingerprints[fp] = utr
+                        seen_fingerprints[fp] = utr
+                    lines_to_write.extend(block)
 
-                # Append the successfully converted GFF3 lines to the output.
-                # Opening the file in append mode for each sample (rather than
-                # keeping a persistent file handle) ensures that data is flushed
-                # to disk promptly, which is important for resumability -- if
-                # the process is killed, all lines written so far are safe.
-                with open(args.output, "a") as f:
-                    for line in gff_lines:
-                        f.write(line + "\n")
+                if lines_to_write:
+                    # Append the successfully converted GFF3 lines to the output.
+                    # Opening the file in append mode for each sample (rather than
+                    # keeping a persistent file handle) ensures that data is flushed
+                    # to disk promptly, which is important for resumability -- if
+                    # the process is killed, all lines written so far are safe.
+                    with open(args.output, "a") as f:
+                        for line in lines_to_write:
+                            f.write(line + "\n")
 
             # Update the cumulative processed count by the actual number of
             # samples in this batch (which may be less than batch_size for the
@@ -654,15 +766,13 @@ def main():
             # resumability: if the process is interrupted, the checkpoint
             # records exactly how many samples were completed, and SkipSampler
             # will skip them on the next run.
-            save_checkpoint(checkpoint_path, processed)
+            save_checkpoint(checkpoint_path, processed, identity=run_identity)
             progress.set_postfix({"processed": processed})
 
     except Exception as e:
-        # Catch-all for unexpected errors during the inference loop (e.g. OOM,
-        # CUDA errors, corrupted data).  The traceback is printed for debugging,
-        # and execution falls through to the finally block for cleanup.
-        print(f"Error during inference loop: {e}")
-        # traceback could be useful
+        # Track the failure so finally: cleanup executes before re-raising.
+        inference_exc = e
+        print(f"Error during inference loop: {e}", file=sys.stderr)
         import traceback
         traceback.print_exc()
 
@@ -671,6 +781,8 @@ def main():
         # Cleanup: always runs, whether inference completed normally, was
         # interrupted by an exception, or exited early.
         # =====================================================================
+        if progress is not None:
+            progress.close()
 
         # Remove the temporary sorted GFF3 file created in Step 1.  The
         # original input GFF is never modified, so this is safe to delete.
@@ -689,6 +801,9 @@ def main():
                 except OSError as e:
                     print(f"Warning: Failed to cleanup database file: {e}")
 
+    if inference_exc is not None:
+        raise inference_exc
+
     # Final dedup cleanup: remove superseded gene blocks from the output
     # file.  During streaming writes, a prediction with longer UTR may have
     # replaced an earlier one in seen_fingerprints, leaving both versions in
@@ -697,6 +812,19 @@ def main():
         superseded = dedup_gff3_file(args.output)
         if superseded:
             print(f"Cleanup: removed {superseded} superseded gene blocks from output")
+
+    vocab_ver = getattr(gffTokenizer, "vocab_version", None)
+    v3_mode = True if vocab_ver == "v3" else (False if vocab_ver in ("v1", "v2") else None)
+    if gsf_records:
+        gsf_summary = summarize_gsf_violations(gsf_records, v3=v3_mode)
+        counts = gsf_summary["counts"]
+        print(
+            f"GSF grammar summary: {gsf_summary['grammar_valid_records']}/{gsf_summary['total_records']} grammar-valid "
+            f"({gsf_summary['valid_records']}/{gsf_summary['total_records']} fully valid); "
+            f"violations(malformed={counts['malformed']}, empty={counts['empty']}, "
+            f"txnum={counts['txnum']}, boundary={counts['boundary']}, frame={counts['frame']}, "
+            f"grammar_total={counts['grammar_violations']})"
+        )
 
     # Print a summary of rejected predictions (if any) so the user knows to
     # review the rejects file.

@@ -36,9 +36,19 @@ ONCE_TABLES = ("gene_split",)
 FROZEN_FIELDS = ("split_file_sha256", "rc_mode", "build_version", "ordering_version", "window_policy", "duckdb_version")
 
 
+def _quote_ident(name):
+    """Quote a SQL identifier by escaping embedded double quotes."""
+    return '"' + str(name).replace('"', '""') + '"'
+
+
+def _quote_literal(value):
+    """Quote a SQL string literal by escaping embedded single quotes."""
+    return "'" + str(value).replace("'", "''") + "'"
+
+
 def table_columns(con, table, schema="main"):
     """information_schema does not see an ATTACHed catalog, so ask DESCRIBE (works for both)."""
-    return [r[0] for r in con.sql(f'DESCRIBE {schema}."{table}"').fetchall()]
+    return [r[0] for r in con.sql(f"DESCRIBE {_quote_ident(schema)}.{_quote_ident(table)}").fetchall()]
 
 
 def stream_hash(con, table, columns):
@@ -49,10 +59,11 @@ def stream_hash(con, table, columns):
     digests rather than the rows is what keeps this affordable: `ORDER BY <cols> LIMIT/OFFSET` would re-sort
     the whole table, sequence column included, once per chunk.
     """
-    parts = ", ".join(f"coalesce(\"{c}\"::VARCHAR, '\\N')" for c in columns)
-    n = con.sql(f'SELECT count(*) FROM "{table}"').fetchone()[0]
+    q_table = _quote_ident(table)
+    parts = ", ".join(f"coalesce({_quote_ident(c)}::VARCHAR, '\\N')" for c in columns)
+    n = con.sql(f"SELECT count(*) FROM {q_table}").fetchone()[0]
     h = hashlib.sha256()
-    cur = con.execute(f'SELECT md5(concat_ws(chr(1), {parts})) AS d FROM "{table}" ORDER BY d')
+    cur = con.execute(f"SELECT md5(concat_ws(chr(1), {parts})) AS d FROM {q_table} ORDER BY d")
     while True:
         batch = cur.fetchmany(50000)
         if not batch:
@@ -77,23 +88,26 @@ def preflight(sources, excluded):
         if sp in excluded:
             raise SystemExit(f"{path}: {sp} is an excluded species and must never enter the B5 database")
     frozen, commits, split_hashes = {}, {}, {}
+    frozen_cols = ", ".join(_quote_ident(f) for f in FROZEN_FIELDS)
     for path in sources:
         sp = os.path.basename(path)[:-3]
         con = duckdb.connect(path, read_only=True)
-        rows = con.sql(f"SELECT species_id, {', '.join(FROZEN_FIELDS)}, git_commit FROM build_manifest").fetchall()
-        if len(rows) != 1:
-            raise SystemExit(f"{sp}: build_manifest has {len(rows)} rows, expected 1")
-        if rows[0][0] != sp:
-            raise SystemExit(f"{sp}: build_manifest species_id is {rows[0][0]}")
-        frozen.setdefault(tuple(rows[0][1:-1]), []).append(sp)
-        commits.setdefault(rows[0][-1], []).append(sp)
-        for bad in sorted(excluded):
-            n = con.sql("SELECT count(*) FROM geneList WHERE species_id = ?", params=[bad]).fetchone()[0]
-            if n:
-                raise SystemExit(f"{sp}: {n} rows of excluded species {bad} inside the database")
-        gs_cols = table_columns(con, "gene_split")
-        split_hashes[sp] = stream_hash(con, "gene_split", gs_cols)
-        con.close()
+        try:
+            rows = con.sql(f"SELECT species_id, {frozen_cols}, git_commit FROM build_manifest").fetchall()
+            if len(rows) != 1:
+                raise SystemExit(f"{sp}: build_manifest has {len(rows)} rows, expected 1")
+            if rows[0][0] != sp:
+                raise SystemExit(f"{sp}: build_manifest species_id is {rows[0][0]}")
+            frozen.setdefault(tuple(rows[0][1:-1]), []).append(sp)
+            commits.setdefault(rows[0][-1], []).append(sp)
+            for bad in sorted(excluded):
+                n = con.sql("SELECT count(*) FROM geneList WHERE species_id = ?", params=[bad]).fetchone()[0]
+                if n:
+                    raise SystemExit(f"{sp}: {n} rows of excluded species {bad} inside the database")
+            gs_cols = table_columns(con, "gene_split")
+            split_hashes[sp] = stream_hash(con, "gene_split", gs_cols)
+        finally:
+            con.close()
     if len(frozen) != 1:
         raise SystemExit("the nine builds disagree on a frozen input:\n" +
                          "\n".join(f"  {dict(zip(FROZEN_FIELDS, k))} -> {v}" for k, v in frozen.items()))
@@ -103,76 +117,235 @@ def preflight(sources, excluded):
     return dict(zip(FROZEN_FIELDS, next(iter(frozen)))), commits, next(iter(split_hashes.values()))
 
 
-def merge(out, sources, frozen, commits, split_hash, split_table, qc_flags, species_manifest=None):
-    if os.path.exists(out):
+def _validate_readable_file(path, label):
+    """Ensure an input path exists, is a regular file, and can be opened for reading."""
+    if not os.path.exists(path):
+        raise SystemExit(f"{label}: file does not exist: {path}")
+    if os.path.isdir(path):
+        raise SystemExit(f"{label}: expected a file, got directory: {path}")
+    try:
+        with open(path, "rb") as fh:
+            fh.read(1)
+    except OSError as exc:
+        raise SystemExit(f"{label}: cannot read {path}: {exc}") from exc
+
+
+def _paths_collide(path_a, path_b):
+    """Return True if two paths resolve to the same realpath or share an existing inode."""
+    if os.path.realpath(path_a) == os.path.realpath(path_b):
+        return True
+    if os.path.exists(path_a) and os.path.exists(path_b):
+        try:
+            return os.path.samefile(path_a, path_b)
+        except OSError:
+            return False
+    return False
+
+
+def _collect_input_entries(sources, split_table=None, species_manifest=None, qc_flags=(),
+                           build_status=None, excluded_manifest=None):
+    """Build (label, path) pairs for every input file and existing sidecar."""
+    entries = []
+    for p in sources:
+        entries.append((f"source database ({p})", p))
+        rej = p + ".rejected.json"
+        if os.path.exists(rej):
+            entries.append((f"source rejection json ({rej})", rej))
+        done = p[:-3] + ".DONE"
+        if os.path.exists(done):
+            entries.append((f"DONE marker ({done})", done))
+    if split_table is not None:
+        entries.append(("--split-table", split_table))
+    if species_manifest is not None:
+        entries.append(("--species-manifest", species_manifest))
+    for p in qc_flags:
+        entries.append((f"--qc-flags ({p})", p))
+    if build_status is not None:
+        entries.append(("--build-status", build_status))
+    if excluded_manifest is not None:
+        entries.append(("--excluded-manifest", excluded_manifest))
+    return entries
+
+
+def _validate_output_collisions(out, manifest_path, input_entries):
+    """Reject collisions between output targets (--out, --manifest, temp siblings) and inputs."""
+    if os.path.isdir(out):
+        raise SystemExit(f"path collision: --out ({out}) is a directory")
+    if manifest_path is not None and os.path.isdir(manifest_path):
+        raise SystemExit(f"path collision: --manifest ({manifest_path}) is a directory")
+    tmp_out = f"{out}.tmp.{os.getpid()}"
+    if manifest_path is not None:
+        tmp_manifest = f"{manifest_path}.tmp.{os.getpid()}"
+        if _paths_collide(manifest_path, out):
+            raise SystemExit(f"path collision: --manifest ({manifest_path}) resolves to the same path/file as --out ({out})")
+        if _paths_collide(manifest_path, tmp_out):
+            raise SystemExit(f"path collision: --manifest ({manifest_path}) collides with temporary output ({tmp_out})")
+        if _paths_collide(out, tmp_manifest):
+            raise SystemExit(f"path collision: --out ({out}) collides with temporary manifest ({tmp_manifest})")
+        for label, inp in input_entries:
+            if _paths_collide(manifest_path, inp):
+                raise SystemExit(f"path collision: --manifest ({manifest_path}) collides with {label}")
+            if _paths_collide(tmp_manifest, inp):
+                raise SystemExit(f"path collision: temporary manifest ({tmp_manifest}) collides with {label}")
+    for label, inp in input_entries:
+        if _paths_collide(out, inp):
+            raise SystemExit(f"path collision: --out ({out}) collides with {label}")
+        if _paths_collide(tmp_out, inp):
+            raise SystemExit(f"path collision: temporary output ({tmp_out}) collides with {label}")
+
+
+def _verify_split_table(split_table, frozen):
+    """Compute and verify --split-table sha256 against frozen['split_file_sha256']."""
+    if split_table is None:
+        return None
+    split_sha = _safe_sha256(split_table, "--split-table")
+    if "split_file_sha256" in frozen and split_sha != frozen["split_file_sha256"]:
+        raise SystemExit(
+            f"--split-table ({split_table}) sha256 {split_sha} "
+            f"does not match frozen split_file_sha256 {frozen['split_file_sha256']}"
+        )
+    return split_sha
+
+
+def _remove_db_artifacts(db_path):
+    """Best-effort cleanup of a temporary DuckDB file and any WAL/tmp sidecar."""
+    for candidate in (db_path, f"{db_path}.wal", f"{db_path}.tmp"):
+        if os.path.lexists(candidate) and not os.path.isdir(candidate):
+            try:
+                os.unlink(candidate)
+            except OSError:
+                pass
+
+
+def _atomic_write_json(path, payload):
+    """Atomically write JSON via a sibling temp file, fsync, and os.replace."""
+    tmp_path = f"{path}.tmp.{os.getpid()}"
+    try:
+        with open(tmp_path, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, indent=1, sort_keys=True)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp_path, path)
+    except BaseException as exc:
+        if os.path.lexists(tmp_path):
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+        if isinstance(exc, OSError):
+            raise SystemExit(f"failed to write manifest {path}: {exc}") from exc
+        raise
+
+
+def merge(out, sources, frozen, commits, split_hash, split_table, qc_flags, species_manifest=None,
+          *, manifest_path=None, completion_evidence=None):
+    input_entries = _collect_input_entries(sources, split_table, species_manifest, qc_flags)
+    _validate_output_collisions(out, manifest_path, input_entries)
+    if split_table is not None:
+        _validate_readable_file(split_table, "--split-table")
+    if species_manifest is not None:
+        _validate_readable_file(species_manifest, "--species-manifest")
+    for p in qc_flags:
+        _validate_readable_file(p, "--qc-flags")
+    split_sha = _verify_split_table(split_table, frozen)
+    if os.path.exists(out) or os.path.lexists(out):
         raise SystemExit(f"{out} exists; refusing to overwrite a frozen artifact")
-    con = duckdb.connect(out)
-    ensure_schema(con)
-    per_species, rn_ranges = {}, {}
-    for i, path in enumerate(sources):
-        sp = os.path.basename(path)[:-3]
-        con.sql(f"ATTACH '{path}' AS src (READ_ONLY)")
-        gl_cols = [c for c in table_columns(con, "geneList", "src") if c != "rn"]
-        quoted = ", ".join(f'"{c}"' for c in gl_cols)
-        before = con.sql("SELECT count(*) FROM geneList").fetchone()[0]
-        # NOT nextval(): a sequence in the SELECT list is evaluated during the (parallel) scan, before the
-        # sort, so `INSERT ... SELECT nextval(...) ... ORDER BY rn` assigns row numbers in thread arrival
-        # order. Measured on this box with duckdb 1.5.5 at 16 threads: 300,000 of 300,000 rows landed in the
-        # wrong position even with the source physically stored in rn order. row_number() OVER (ORDER BY rn)
-        # is defined to follow its own ORDER BY, and measured 0 of 300,000 wrong.
-        con.sql(f"INSERT INTO geneList (rn, {quoted}) "
-                f"SELECT row_number() OVER (ORDER BY rn) + {before}, {quoted} FROM src.\"geneList\"")
-        after = con.sql("SELECT count(*) FROM geneList").fetchone()[0]
-        src_n = con.sql("SELECT count(*) FROM src.\"geneList\"").fetchone()[0]
-        if after - before != src_n:
-            raise SystemExit(f"{sp}: inserted {after - before} geneList rows, source has {src_n}")
-        per_species[sp] = src_n
-        rn_ranges[sp] = con.sql("SELECT min(rn), max(rn) FROM geneList WHERE species_id = ?", params=[sp]).fetchone()
-        for t in VERBATIM_TABLES:
-            # window_genes / tile_blocks / rejected_records are created by the tile builder, not ensure_schema:
-            # inherit their exact schema from the first source instead of restating the DDL here.
-            con.sql(f'CREATE TABLE IF NOT EXISTS "{t}" AS SELECT * FROM src."{t}" LIMIT 0')
-            q = ", ".join(f'"{c}"' for c in table_columns(con, t, "src"))
-            con.sql(f'INSERT INTO "{t}" ({q}) SELECT {q} FROM src."{t}"')
-        if i == 0:
-            for t in ONCE_TABLES:
-                cols = ", ".join(f'"{c}"' for c in table_columns(con, t, "src"))
-                con.sql(f'INSERT INTO "{t}" ({cols}) SELECT {cols} FROM src."{t}"')
-        con.sql("DETACH src")
-        print(f"[{sp}] {src_n} rows, rn {rn_ranges[sp][0]}..{rn_ranges[sp][1]}", flush=True)
-    # the frozen artifact keeps a usable sequence: leaving row_id at 1 would collide on any later append
-    n_rows_total = con.sql("SELECT max(rn) FROM geneList").fetchone()[0] or 0
-    con.sql("DROP SEQUENCE IF EXISTS row_id")
-    con.sql(f"CREATE SEQUENCE row_id START {n_rows_total + 1}")
-    con.sql("CHECKPOINT")
-    gl_cols = table_columns(con, "geneList")
-    content_hash, n_rows = stream_hash(con, "geneList", [c for c in gl_cols if c != "rn"])
-    table_hashes = {t: stream_hash(con, t, table_columns(con, t))
-                    for t in ("gene_key_map", "gene_split", "window_genes", "tile_blocks", "rejected_records", "build_manifest")}
-    con.close()
-    manifest = {
-        "database": os.path.abspath(out),
-        "merged_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-        "sources": [os.path.abspath(p) for p in sources],
-        "source_md5": {os.path.basename(p)[:-3]: md5(p) for p in sources},
-        "frozen_inputs": frozen,
-        "git_commits": commits,
-        "split_table": {"path": split_table, "sha256": sha256(split_table)} if split_table else None,
-        "qc_flag_files": {os.path.basename(p): md5(p) for p in qc_flags},
-        "species_manifest": ({"path": species_manifest, "sha256": sha256(species_manifest)} if species_manifest else None),
-        # the only place the per-tile rejection reasons survive with their mask-fraction values; not merged in
-        "source_rejected_json_md5": {os.path.basename(p)[:-3]: md5(p + ".rejected.json")
-                                     for p in sources if os.path.exists(p + ".rejected.json")},
-        "rows_by_species": per_species,
-        "rn_ranges": {k: list(v) for k, v in rn_ranges.items()},
-        "geneList_rows": n_rows,
-        "geneList_content_sha256": content_hash,
-        "table_content_sha256": {k: {"sha256": v[0], "rows": v[1]} for k, v in table_hashes.items()},
-        "gene_split_content_sha256": split_hash[0],
-        "file_md5": md5(out),
-        "file_bytes": os.path.getsize(out),
-    }
-    return manifest
+
+    tmp_out = f"{out}.tmp.{os.getpid()}"
+    if os.path.isdir(tmp_out):
+        raise SystemExit(f"temporary database path is a directory: {tmp_out}")
+    _remove_db_artifacts(tmp_out)
+    con = None
+    try:
+        con = duckdb.connect(tmp_out)
+        ensure_schema(con)
+        per_species, rn_ranges = {}, {}
+        q_genelist = _quote_ident("geneList")
+        src_genelist = f"src.{q_genelist}"
+        for i, path in enumerate(sources):
+            sp = os.path.basename(path)[:-3]
+            con.sql(f"ATTACH {_quote_literal(path)} AS src (READ_ONLY)")
+            gl_cols = [c for c in table_columns(con, "geneList", "src") if c != "rn"]
+            quoted = ", ".join(_quote_ident(c) for c in gl_cols)
+            before = con.sql(f"SELECT count(*) FROM {q_genelist}").fetchone()[0]
+            # NOT nextval(): a sequence in the SELECT list is evaluated during the (parallel) scan, before the
+            # sort, so `INSERT ... SELECT nextval(...) ... ORDER BY rn` assigns row numbers in thread arrival
+            # order. Measured on this box with duckdb 1.5.5 at 16 threads: 300,000 of 300,000 rows landed in the
+            # wrong position even with the source physically stored in rn order. row_number() OVER (ORDER BY rn)
+            # is defined to follow its own ORDER BY, and measured 0 of 300,000 wrong.
+            con.sql(f"INSERT INTO {q_genelist} (rn, {quoted}) "
+                    f"SELECT row_number() OVER (ORDER BY rn) + {int(before)}, {quoted} FROM {src_genelist}")
+            after = con.sql(f"SELECT count(*) FROM {q_genelist}").fetchone()[0]
+            src_n = con.sql(f"SELECT count(*) FROM {src_genelist}").fetchone()[0]
+            if after - before != src_n:
+                raise SystemExit(f"{sp}: inserted {after - before} geneList rows, source has {src_n}")
+            per_species[sp] = src_n
+            rn_ranges[sp] = con.sql("SELECT min(rn), max(rn) FROM geneList WHERE species_id = ?", params=[sp]).fetchone()
+            for t in VERBATIM_TABLES:
+                # window_genes / tile_blocks / rejected_records are created by the tile builder, not ensure_schema:
+                # inherit their exact schema from the first source instead of restating the DDL here.
+                qt = _quote_ident(t)
+                con.sql(f"CREATE TABLE IF NOT EXISTS {qt} AS SELECT * FROM src.{qt} LIMIT 0")
+                q = ", ".join(_quote_ident(c) for c in table_columns(con, t, "src"))
+                con.sql(f"INSERT INTO {qt} ({q}) SELECT {q} FROM src.{qt}")
+            if i == 0:
+                for t in ONCE_TABLES:
+                    qt = _quote_ident(t)
+                    cols = ", ".join(_quote_ident(c) for c in table_columns(con, t, "src"))
+                    con.sql(f"INSERT INTO {qt} ({cols}) SELECT {cols} FROM src.{qt}")
+            con.sql("DETACH src")
+            print(f"[{sp}] {src_n} rows, rn {rn_ranges[sp][0]}..{rn_ranges[sp][1]}", flush=True)
+        # the frozen artifact keeps a usable sequence: leaving row_id at 1 would collide on any later append
+        n_rows_total = con.sql(f"SELECT max(rn) FROM {q_genelist}").fetchone()[0] or 0
+        con.sql("DROP SEQUENCE IF EXISTS row_id")
+        con.sql(f"CREATE SEQUENCE row_id START {int(n_rows_total) + 1}")
+        con.sql("CHECKPOINT")
+        gl_cols = table_columns(con, "geneList")
+        content_hash, n_rows = stream_hash(con, "geneList", [c for c in gl_cols if c != "rn"])
+        table_hashes = {t: stream_hash(con, t, table_columns(con, t))
+                        for t in ("gene_key_map", "gene_split", "window_genes", "tile_blocks", "rejected_records", "build_manifest")}
+        con.close()
+        con = None
+
+        manifest = {
+            "database": os.path.abspath(out),
+            "merged_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "sources": [os.path.abspath(p) for p in sources],
+            "source_md5": {os.path.basename(p)[:-3]: md5(p) for p in sources},
+            "frozen_inputs": frozen,
+            "git_commits": commits,
+            "split_table": {"path": split_table, "sha256": split_sha} if split_table is not None else None,
+            "qc_flag_files": {os.path.basename(p): md5(p) for p in qc_flags},
+            "species_manifest": ({"path": species_manifest, "sha256": _safe_sha256(species_manifest, "--species-manifest")}
+                                 if species_manifest is not None else None),
+            # the only place the per-tile rejection reasons survive with their mask-fraction values; not merged in
+            "source_rejected_json_md5": {os.path.basename(p)[:-3]: md5(p + ".rejected.json")
+                                         for p in sources if os.path.exists(p + ".rejected.json")},
+            "rows_by_species": per_species,
+            "rn_ranges": {k: list(v) for k, v in rn_ranges.items()},
+            "geneList_rows": n_rows,
+            "geneList_content_sha256": content_hash,
+            "table_content_sha256": {k: {"sha256": v[0], "rows": v[1]} for k, v in table_hashes.items()},
+            "gene_split_content_sha256": split_hash[0],
+            "file_md5": md5(tmp_out),
+            "file_bytes": os.path.getsize(tmp_out),
+        }
+        if completion_evidence is not None:
+            manifest["completion_evidence"] = completion_evidence
+        if os.path.exists(out) or os.path.lexists(out):
+            raise SystemExit(f"{out} exists; refusing to overwrite a frozen artifact")
+        if manifest_path is not None:
+            _atomic_write_json(manifest_path, manifest)
+        os.replace(tmp_out, out)
+        return manifest
+    except BaseException:
+        if con is not None:
+            try:
+                con.close()
+            except Exception:
+                pass
+        _remove_db_artifacts(tmp_out)
+        raise
 
 
 def md5(path):
@@ -339,28 +512,46 @@ def main():
     sources = sorted(glob.glob(os.path.join(a.src_dir, "*.db")))
     if len(sources) != a.expect_species:
         raise SystemExit(f"found {len(sources)} databases in {a.src_dir}, expected {a.expect_species}")
-    completion = completion_from_status(sources, a.build_status) if a.build_status else None
-    if completion is None:
+    _validate_readable_file(a.excluded_manifest, "--excluded-manifest")
+    if a.build_status is not None:
+        _validate_readable_file(a.build_status, "--build-status")
+    if a.split_table is not None:
+        _validate_readable_file(a.split_table, "--split-table")
+    if a.species_manifest is not None:
+        _validate_readable_file(a.species_manifest, "--species-manifest")
+    for p in a.qc_flags:
+        _validate_readable_file(p, "--qc-flags")
+    for p in sources:
+        _validate_readable_file(p, f"source database ({p})")
+    input_entries = _collect_input_entries(
+        sources, a.split_table, a.species_manifest, a.qc_flags, a.build_status, a.excluded_manifest
+    )
+    _validate_output_collisions(a.out, a.manifest, input_entries)
+    if not a.build_status:
         for p in sources:
             done = p[:-3] + ".DONE"
             if not os.path.exists(done):
                 raise SystemExit(f"{p} has no .DONE marker")
+    if os.path.exists(a.out) or os.path.lexists(a.out):
+        raise SystemExit(f"{a.out} exists; refusing to overwrite a frozen artifact")
+    completion = completion_from_status(sources, a.build_status) if a.build_status else None
     frozen, commits, split_hash = preflight(sources, read_excluded(a.excluded_manifest))
     print(json.dumps({"frozen_inputs": frozen, "git_commits": commits}, indent=1), flush=True)
+    _verify_split_table(a.split_table, frozen)
     if completion:
         for p in sources:
             sp = os.path.basename(p)[:-3]
             if _safe_sha256(p, f"{sp}: database") != completion["species"][sp]["database_sha256"]:
                 raise SystemExit(f"{p}: database changed after completion validation")
-    manifest = merge(a.out, sources, frozen, commits, split_hash, a.split_table, a.qc_flags, a.species_manifest)
-    manifest["completion_evidence"] = (
+    completion_evidence = (
         completion
         if completion is not None
         else {"mode": "legacy_done_markers", "allow_done_markers": True, "verified": False}
     )
-    if a.manifest:
-        with open(a.manifest, "w") as fh:
-            json.dump(manifest, fh, indent=1, sort_keys=True)
+    manifest = merge(
+        a.out, sources, frozen, commits, split_hash, a.split_table, a.qc_flags, a.species_manifest,
+        manifest_path=a.manifest, completion_evidence=completion_evidence,
+    )
     print(json.dumps({k: v for k, v in manifest.items() if k not in ("sources", "source_md5")}, indent=1))
 
 

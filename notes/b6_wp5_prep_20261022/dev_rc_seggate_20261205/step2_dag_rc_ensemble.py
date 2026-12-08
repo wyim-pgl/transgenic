@@ -52,13 +52,15 @@ for _p in (HERE, S4_DIR, V2S_DIR, STEP25_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+import _dag_cache_utils as CU  # noqa: E402
 import analyze_dev_rc_seggate as AN  # noqa: E402
 import diag_dev_boundaries_and_chr4_bridges as DG  # noqa: E402
 import eval_dev_rc_seggate as ED  # noqa: E402
 import eval_step2_dag_oof as EO  # noqa: E402
 import step2_dag_decoder as SD  # noqa: E402
-import step4_core as S4  # noqa: E402
-import step4_proteome_eval as P4P  # noqa: E402
+with CU.temporary_torch_stub_if_missing():
+    import step4_core as S4  # noqa: E402
+    import step4_proteome_eval as P4P  # noqa: E402
 
 # Class permutations mapping RC predictions back to Forward frame:
 # seg_logits [0..10]: 0=IG, 1=+UTR, 2=-UTR, 3=+Intron, 4=-Intron, 5..7=+CDS0..2, 8..10=-CDS0..2
@@ -208,49 +210,65 @@ def encode_fwd_rc_logits(
 
 def encode_dev_rc_cache(args) -> None:
     """Encode float16 dense seg_logits and bnd_logits on dev_multitier_t1clean_rc_ev (DN + EV)."""
+    ev_p = getattr(args, "dev_rc_ev_npz", None)
+    if not ev_p or not Path(ev_p).is_file():
+        raise FileNotFoundError(f"Missing dev RC evidence NPZ required for evidence_on: {ev_p}")
+
     import torch
     import step4_pipeline as P4  # noqa: E402
 
     cache_dir = Path(args.rc_cache_dir)
-    rc_rows = [json.loads(ln) for ln in open(args.dev_rc_jsonl) if ln.strip()]
+    with open(args.dev_rc_jsonl, encoding="utf-8") as fh:
+        rc_rows = [json.loads(ln) for ln in fh if ln.strip()]
 
-    EO._configure_offline_hf()
+    CU.configure_offline_hf()
     model = ctx = ev_lk = None
 
     def _ensure():
         nonlocal model, ctx, ev_lk
         if model is None:
             model, ctx = ED.setup_model_and_ctx(args)
-            ev_lk = S4.EvidenceLookup(Path(args.dev_rc_ev_npz)) if Path(args.dev_rc_ev_npz).is_file() else None
+            ev_lk = S4.EvidenceLookup(Path(args.dev_rc_ev_npz))
 
-    for mode in ("de_novo", "evidence_on"):
-        is_dn = (mode == "de_novo")
-        mdir = cache_dir / mode
-        mdir.mkdir(parents=True, exist_ok=True)
-        missing = [r for r in rc_rows if not (mdir / f"rn_{int(r['rn'])}.npz").is_file()]
-        if missing:
-            _ensure()
-            t0 = time.time()
-            for idx, r in enumerate(missing):
-                rn = int(r["rn"])
-                L = len(r["sequence"])
-                col, _ = P4.build_window_batch(
-                    r["sequence"], rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"], is_denovo=is_dn
-                )
-                feats = P4.encode_window_features(model, col, is_dn, ctx["device"])
-                sl = feats["seg_logits"][0, :L].float().cpu().numpy().astype(np.float16)
-                bl = feats["bnd_logits"][0, : L + 1].float().cpu().numpy().astype(np.float16)
-                del feats
-                np.savez(mdir / f"rn_{rn}.npz", seg_logits=sl, bnd_logits=bl)
-                if (idx + 1) % 25 == 0 or idx + 1 == len(missing):
-                    torch.cuda.empty_cache()
-                    print(f"  [dev_rc cache {mode}: {idx+1}/{len(missing)} t={time.time()-t0:.1f}s]", flush=True)
+    def _encode_one(r: Dict[str, Any], is_dn: bool) -> Tuple[Any, Any]:
+        _ensure()
+        rn = int(r["rn"])
+        L = len(r["sequence"])
+        col, _ = P4.build_window_batch(
+            r["sequence"], rn, ev_lk, ctx["b6_dataset"], ctx["rt"], ctx["enc_tok"], is_denovo=is_dn
+        )
+        feats = P4.encode_window_features(model, col, is_dn, ctx["device"])
+        sl = feats["seg_logits"][0, :L].float().cpu().numpy().astype(np.float16)
+        bl = feats["bnd_logits"][0, : L + 1].float().cpu().numpy().astype(np.float16)
+        del feats
+        return sl, bl
 
-    if ev_lk is not None:
-        ev_lk.close()
-    if model is not None:
-        del model
-        torch.cuda.empty_cache()
+    expected_meta = {
+        **CU.build_model_provenance_meta(args),
+        "bundle_jsonl_sha256": CU.file_sha256(args.dev_rc_jsonl),
+        "ev_npz_sha256": CU.file_sha256(args.dev_rc_ev_npz),
+        "n_rows": len(rc_rows),
+        "is_rc_bundle": True,
+    }
+    try:
+        CU.encode_dense_window_cache(
+            cache_dir,
+            rc_rows,
+            expected_meta,
+            _encode_one,
+            modes=("de_novo", "evidence_on"),
+            ev_npz_path=args.dev_rc_ev_npz,
+            overwrite=bool(getattr(args, "overwrite_cache", False)),
+            tag="dev_rc cache",
+            progress_every=25,
+            empty_cache_fn=torch.cuda.empty_cache,
+        )
+    finally:
+        if ev_lk is not None:
+            ev_lk.close()
+        if model is not None:
+            del model
+            torch.cuda.empty_cache()
 
 
 def score_bnd_recall_by_strand(
@@ -305,7 +323,8 @@ def score_bnd_recall_by_strand(
 
 
 def eval_variants(args) -> Dict[str, Any]:
-    rows = [json.loads(ln) for ln in open(args.dev_jsonl) if ln.strip()]
+    with open(args.dev_jsonl, encoding="utf-8") as fh:
+        rows = [json.loads(ln) for ln in fh if ln.strip()]
     fwd_dir = Path(args.fwd_cache_dir)
     rc_dir = Path(args.rc_cache_dir)
     cfg_map = SD.resolve_mode_configs(SD.DagConfig() if getattr(args, "shared_cfg", False) else None)
@@ -321,9 +340,8 @@ def eval_variants(args) -> Dict[str, Any]:
         pairs = []
         for r in rows:
             rn = int(r["rn"])
-            fn = np.load(fwd_dir / mode / f"rn_{rn}.npz")
-            rcn = np.load(rc_dir / mode / f"rn_{rn}.npz")
-            pairs.append((r, fn["seg_logits"], fn["bnd_logits"], rcn["seg_logits"], rcn["bnd_logits"]))
+            with np.load(fwd_dir / mode / f"rn_{rn}.npz") as fn, np.load(rc_dir / mode / f"rn_{rn}.npz") as rcn:
+                pairs.append((r, fn["seg_logits"].copy(), fn["bnd_logits"].copy(), rcn["seg_logits"].copy(), rcn["bnd_logits"].copy()))
 
         variants = {}
         for vname, fn_pair in (
@@ -392,6 +410,7 @@ def main() -> None:
     ap.add_argument("--dev-rc-ev-npz", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step4_eval_bundles/clean_eval_20261205/dev_multitier_t1clean_rc_ev.npz")
     ap.add_argument("--fwd-cache-dir", default="/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/diag_20261207/dev_audit/dev_dense_cache")
     ap.add_argument("--rc-cache-dir", default="/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/diag_20261207/dev_audit/dev_rc_dense_cache")
+    ap.add_argument("--overwrite-cache", action="store_true")
     ap.add_argument("--out-json", default="/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/diag_20261207/step2_dag_dev_rc_ensemble.json")
     args = ap.parse_args()
 

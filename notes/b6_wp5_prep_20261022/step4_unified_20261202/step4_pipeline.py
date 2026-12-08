@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import argparse
 import collections
+import hashlib
+import importlib.util
 import json
 import os
 import shutil
@@ -26,6 +28,83 @@ import step4_core as S4  # noqa: E402
 import step4_proteome_eval as P4P  # noqa: E402
 
 
+def _load_dag_cache_utils():
+    p = THIS_DIR.parent / "dev_rc_seggate_20261205" / "_dag_cache_utils.py"
+    if not p.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location("_step4_dag_cache_utils", str(p))
+    if spec is None or spec.loader is None:
+        return None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_CACHE_UTILS = _load_dag_cache_utils()
+
+
+def _file_sha256(path: Optional[Any]) -> Optional[str]:
+    if _CACHE_UTILS is not None:
+        return _CACHE_UTILS.file_sha256(path)
+    if not path:
+        return None
+    p = Path(path)
+    if not p.is_file():
+        return None
+    h = hashlib.sha256()
+    with open(p, "rb") as fh:
+        while chunk := fh.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _rows_sha256(rows: Sequence[Dict[str, Any]]) -> str:
+    h = hashlib.sha256()
+    for r in rows:
+        seq_sha = hashlib.sha256(str(r.get("sequence", "")).encode("ascii", errors="ignore")).hexdigest()
+        h.update(f"{int(r['rn'])}|{r.get('locus_id', '')}|{seq_sha}\n".encode("utf-8"))
+    return h.hexdigest()
+
+
+def _resolve_model_provenance(
+    ckpt_path: Path,
+    repo_dir: Path,
+    config_path: Optional[Path],
+    e22_safetensors: Optional[Path],
+    base_v2_ckpt: Optional[Path],
+) -> Dict[str, Any]:
+    cfg_p = config_path
+    if cfg_p is None:
+        for cand in (
+            repo_dir / "configs" / "b6_400m_win_v3.json",
+            repo_dir / "configs" / "b6_400m_win_v3_wp5_pilot.json",
+        ):
+            if cand.is_file():
+                cfg_p = cand
+                break
+    e22_p = e22_safetensors
+    if e22_p is None:
+        for cand in (
+            Path("/home/pgl/scratch1/wyim/wp5_decode/a2/ckpt_e22/B6/epoch_22/model.safetensors"),
+            Path("/work/runs/b6_a2_bridge/B6/epoch_22/model.safetensors"),
+            Path("/opt/dlami/nvme/transgenic/runs/b6_a2_bridge/B6/epoch_22/model.safetensors"),
+            Path.home() / "transgenic_work/runs/b6_a2_bridge/B6/epoch_22/model.safetensors",
+        ):
+            if cand.is_file():
+                e22_p = cand
+                break
+    return {
+        "ckpt": str(ckpt_path),
+        "ckpt_sha256": _file_sha256(ckpt_path),
+        "base_v2_ckpt": str(base_v2_ckpt) if base_v2_ckpt else None,
+        "base_v2_sha256": _file_sha256(base_v2_ckpt),
+        "e22_safetensors": str(e22_p) if e22_p else None,
+        "e22_safetensors_sha256": _file_sha256(e22_p),
+        "config": str(cfg_p) if cfg_p else None,
+        "config_sha256": _file_sha256(cfg_p),
+    }
+
+
 def stratum_of(row: Dict[str, Any]) -> str:
     if row.get("n_chains", 0) > 0:
         return "with_chains"
@@ -35,6 +114,9 @@ def stratum_of(row: Dict[str, Any]) -> str:
 
 
 def _write_json_atomic(path: Path, obj: Any) -> None:
+    if _CACHE_UTILS is not None:
+        _CACHE_UTILS.write_json_atomic(path, obj, indent=1, sort_keys=False)
+        return
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(obj, indent=1) + "\n")
     tmp.replace(path)
@@ -465,7 +547,14 @@ def eval_multitier_dataset(
     statuses = {"de_novo": collections.Counter(), "evidence_on": collections.Counter()}
     rec_path = out_dir / f"{tag}_records.jsonl"
     meta_path = out_dir / f"{tag}_meta.json"
-    mt_meta = {"decode_config": decode_cfg.__dict__}
+    mt_meta = {
+        "decode_config": decode_cfg.__dict__,
+        "max_length": int(max_length),
+        "n_rows": len(rows),
+        "bundle_rows_sha256": _rows_sha256(rows),
+        "ev_npz_sha256": _file_sha256(getattr(ev_npz, "path", None)) if ev_npz is not None else None,
+        "model_provenance": runtime_ctx.get("provenance", {}),
+    }
     cached_mt = _load_jsonl_resume(meta_path, rec_path, mt_meta, "rn")
     for rn_p, r_prev in cached_mt.items():
         if "de_novo" in r_prev:
@@ -479,7 +568,7 @@ def eval_multitier_dataset(
 
     done_rns = set(preds_dn.keys())
     if not done_rns:
-        _write_json_atomic(meta_path, mt_meta)
+        meta_path.unlink(missing_ok=True)
         rec_mode = "w"
     else:
         print(f"  [{tag} resuming from {len(done_rns)}/{len(rows)} cached windows]", flush=True)
@@ -487,6 +576,9 @@ def eval_multitier_dataset(
     t0 = time.time()
 
     with open(rec_path, rec_mode) as rf:
+        if not done_rns:
+            rf.flush()
+            _write_json_atomic(meta_path, mt_meta)
         for idx, row in enumerate(rows):
             rn = int(row["rn"])
             if rn in done_rns:
@@ -683,7 +775,9 @@ def eval_whole_genome(
 
     chrom_lengths = {c: len(s) for c, s in seqs.items()}
     tiles = S4.plan_tiles(chrom_lengths, tile_len=tile_len, stride=stride)
-    wg_ev = S4.EvidenceLookup(genome_ev_path) if (genome_ev_path is not None and genome_ev_path.is_file()) else None
+    if genome_ev_path is not None and not genome_ev_path.is_file():
+        raise FileNotFoundError(f"Missing genome evidence NPZ: {genome_ev_path}")
+    wg_ev = S4.EvidenceLookup(genome_ev_path) if genome_ev_path is not None else None
     print(
         f"[Stage3 WholeGenome] chroms={list(chrom_lengths.items())} tiles={len(tiles)} tile_len={tile_len} "
         f"stride={stride} genome_ev={str(genome_ev_path) if wg_ev is not None else 'none'}",
@@ -697,13 +791,23 @@ def eval_whole_genome(
     all_cands_ev: List[S4.GeneCandidate] = []
     tile_prog_path = out_dir / "tiles_progress.jsonl"
     tile_meta_path = out_dir / "tiles_meta.json"
-    wg_meta: Dict[str, Any] = {"decode_config": decode_cfg.__dict__, "chrom_lengths": chrom_lengths, "tile_len": tile_len, "stride": stride}
+    wg_meta: Dict[str, Any] = {
+        "decode_config": decode_cfg.__dict__,
+        "max_length": int(max_length),
+        "chrom_lengths": chrom_lengths,
+        "fasta_sha256": _file_sha256(fasta_path),
+        "max_bp": max_bp,
+        "tile_len": int(tile_len),
+        "stride": int(stride),
+        "genome_ev_sha256": _file_sha256(genome_ev_path) if wg_ev is not None else None,
+        "model_provenance": runtime_ctx.get("provenance", {}),
+    }
     if wg_ev is not None:
         wg_meta["has_genome_ev"] = True
     done_tiles = _load_jsonl_resume(tile_meta_path, tile_prog_path, wg_meta, "tile_idx")
 
     if not done_tiles:
-        _write_json_atomic(tile_meta_path, wg_meta)
+        tile_meta_path.unlink(missing_ok=True)
         tp_mode = "w"
     else:
         print(f"[Stage3 WholeGenome] Resuming from {len(done_tiles)}/{len(tiles)} completed tiles", flush=True)
@@ -712,6 +816,9 @@ def eval_whole_genome(
     t0 = time.time()
     try:
         with open(tile_prog_path, tp_mode) as tpf:
+            if not done_tiles:
+                tpf.flush()
+                _write_json_atomic(tile_meta_path, wg_meta)
             for idx_t, tinfo in enumerate(tiles):
                 ch = tinfo["chrom"]
                 ws, we, ml = tinfo["start0"], tinfo["end0"], tinfo["model_len"]
@@ -1059,6 +1166,13 @@ def main():
         "hooks": hooks,
         "canonicalize_fn": M1.canonicalize_gsf_v1,
         "gffcompare_bin": S4.find_gffcompare(),
+        "provenance": _resolve_model_provenance(
+            Path(args.ckpt),
+            paths["repo"],
+            Path(args.config) if args.config else None,
+            Path(args.e22_safetensors) if args.e22_safetensors else None,
+            Path(args.base_v2_ckpt) if args.base_v2_ckpt else None,
+        ),
     }
 
     selected_cfg = S4.DecodeConfig(

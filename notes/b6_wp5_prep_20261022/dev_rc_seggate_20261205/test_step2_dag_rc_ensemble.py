@@ -30,8 +30,10 @@ for _p in (HERE, S4_DIR, STEP25_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+import _dag_cache_utils as CU  # noqa: E402
 import diag_dev_boundaries_and_chr4_bridges as DG  # noqa: E402
-import step25_biptr_model as SM  # noqa: E402
+with CU.temporary_torch_stub_if_missing():
+    import step25_biptr_model as SM  # noqa: E402
 import step2_dag_decoder as SD  # noqa: E402
 import step2_dag_rc_ensemble as RE  # noqa: E402
 import test_step2_dag_decoder as TSD  # noqa: E402
@@ -72,7 +74,7 @@ class TestStep2DagRcEnsemble(unittest.TestCase):
         self.assertTrue(np.array_equal(bl_mapped.argmax(axis=1), bnd_fwd_tgt))
 
     def test_ensemble_rescues_weak_minus_donor(self):
-        # Window where FWD under-scores a - donor while RC catches it; 50/50 ensemble recovers exact structure!
+        # Window where FWD misses a '-' donor so FWD-only fails, while RC rescues exact 2-exon '-' gene!
         dna = ["C"] * 400
         g_5to3 = "ATG" + "GCC" * 19 + "GCT" * 19 + "TAA"  # 120 bp
         import step4_proteome_eval as P4P
@@ -84,16 +86,51 @@ class TestStep2DagRcEnsemble(unittest.TestCase):
         dna[180:182] = list("CT")
         dna_s = "".join(dna)
 
-        sl_f, bl_f = TSD._paint_synthetic_signals(400, [("-", [(120, 180), (240, 300)])])
-        sl_r = sl_f[::-1][:, RE.REV_SEG_PERM].copy()
-        bl_r = bl_f[::-1][:, RE.REV_BND_PERM].copy()
-        # Destroy FWD -donor logit at pos 240 so FWD misses it (fallback/truncate), while RC keeps strong -donor at 400-240=160!
+        sl_strong, bl_strong = TSD._paint_synthetic_signals(400, [("-", [(120, 180), (240, 300)])])
+        sl_r = sl_strong[::-1][:, RE.REV_SEG_PERM].copy()
+        bl_r = bl_strong[::-1][:, RE.REV_BND_PERM].copy()
+
+        # Construct weaker FWD logits where -donor at pos 240 is missed (bg=4.0, -donor=-8.0)
+        sl_f = np.full((400, 11), -6.0, dtype=np.float32)
+        sl_f[:, 0] = 0.0
+        for p in range(120, 180):
+            sl_f[p, 8 + ((180 - 1 - p + 60) % 3)] = 2.0
+        for p in range(240, 300):
+            sl_f[p, 8 + ((300 - 1 - p) % 3)] = 2.0
+        sl_f[180:240, 4] = 2.0
+        bl_f = np.full((401, 11), -6.0, dtype=np.float32)
+        bl_f[:, 0] = 0.0
+        bl_f[300, 5] = 4.0  # - start
+        bl_f[180, 8] = 4.0  # - acceptor
+        bl_f[120, 6] = 4.0  # - stop
+        bl_f[240, 0] = 4.0  # strong bg suppresses -donor
         bl_f[240, 7] = -8.0
+
+        cfg = SD.DagConfig(gene_open_pen=23.0, min_cds_bp=40, min_multi_exon_cds_bp=0)
+        gsf_fwd, _ = SD.decode_window_dag(dna_s, sl_f, bl_f, cfg)
+        self.assertNotEqual(DG.extract_tx_cds_list(gsf_fwd), [("-", [(120, 180), (240, 300)])])
+        self.assertEqual(gsf_fwd, "<empty>")
+
         sl_ens, bl_ens = RE.ensemble_fwd_rc_logits(sl_f, bl_f, sl_r, bl_r, w_rc=0.25, max_bnd_boost=0.15)
-        cfg = SD.DagConfig(gene_open_pen=2.0, min_cds_bp=40, min_multi_exon_cds_bp=0)
         gsf, _ = SD.decode_window_dag(dna_s, sl_ens, bl_ens, cfg)
         txs = DG.extract_tx_cds_list(gsf)
         self.assertEqual(txs, [("-", [(120, 180), (240, 300)])])
+
+    def test_encode_dev_rc_cache_fails_closed_when_ev_npz_missing(self):
+        import argparse
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            rc_j = p / "dev_rc.jsonl"
+            rc_j.write_text('{"rn": 1, "sequence": "ATGC"}\n')
+            args = argparse.Namespace(
+                rc_cache_dir=str(p / "rc_cache"),
+                dev_rc_jsonl=str(rc_j),
+                dev_rc_ev_npz=str(p / "missing_ev.npz"),
+            )
+            with self.assertRaises(FileNotFoundError):
+                RE.encode_dev_rc_cache(args)
 
     def test_load_b6_track_spec_rc_contracts(self):
         ts = RE.load_b6_track_spec()

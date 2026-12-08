@@ -1,5 +1,6 @@
 """Unit tests for the per-species B5 merge (issue #50): rn uniqueness, every table, one gene_split, refusals."""
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -597,3 +598,354 @@ def test_status_completion_single_read_sidecars_detect_post_read_mutation(two_sp
         merge_mod.completion_from_status(sources, str(status))
     assert "changed during validation" in str(raised.value)
     assert read_counts[target] == 1
+
+
+@pytest.fixture(scope="module")
+def _matching_split_template(tmp_path_factory, b5):
+    root = tmp_path_factory.mktemp("matching_split_template")
+    src = root / "src"
+    src.mkdir()
+    split_file = root / "split.tsv"
+    split_file.write_text("species_id\tgene_id\torthogroup_id\tsplit\tstrict_holdout\nAthaliana\tAthaliana_g0\tOG0\ttrain\tfalse\n")
+    split_sha = b5.sha256(str(split_file))
+    _species_db(src / "Athaliana.db", b5, "Athaliana", 2, split_sha=split_sha)
+    _species_db(src / "Gmax.db", b5, "Gmax", 3, split_sha=split_sha)
+    for s in ("Athaliana", "Gmax"):
+        (src / f"{s}.DONE").write_text("2026-09-03T00:00:00")
+    sp_manifest = root / "species.tsv"
+    sp_manifest.write_text("species_id\tfasta\tgff\n")
+    qc_flag = root / "qc_flags.tsv"
+    qc_flag.write_text("species_id\tgene_id\tflag\n")
+    return root, split_sha
+
+
+@pytest.fixture
+def matching_split_env(tmp_path, _matching_split_template):
+    tpl_root, split_sha = _matching_split_template
+    work = tmp_path / "work"
+    shutil.copytree(tpl_root, work)
+    return work / "src", work / "split.tsv", split_sha, work / "species.tsv", work / "qc_flags.tsv"
+
+
+@pytest.mark.parametrize(
+    ("target_role", "collision_kind", "link_mode"),
+    [
+        ("manifest", "out", "same_path"),
+        ("manifest", "out", "symlink"),
+        ("manifest", "out", "hardlink"),
+        ("manifest", "source_db", "same_path"),
+        ("manifest", "source_db", "symlink"),
+        ("manifest", "source_db", "hardlink"),
+        ("manifest", "split_table", "same_path"),
+        ("manifest", "split_table", "symlink"),
+        ("manifest", "split_table", "hardlink"),
+        ("manifest", "species_manifest", "same_path"),
+        ("manifest", "species_manifest", "hardlink"),
+        ("manifest", "qc_flags", "same_path"),
+        ("manifest", "qc_flags", "symlink"),
+        ("manifest", "qc_flags", "hardlink"),
+        ("out", "source_db", "same_path"),
+        ("out", "source_db", "symlink"),
+        ("out", "source_db", "hardlink"),
+        ("out", "split_table", "same_path"),
+        ("out", "split_table", "symlink"),
+        ("out", "split_table", "hardlink"),
+        ("out", "species_manifest", "same_path"),
+        ("out", "species_manifest", "hardlink"),
+        ("out", "qc_flags", "same_path"),
+        ("out", "qc_flags", "symlink"),
+        ("out", "qc_flags", "hardlink"),
+    ],
+)
+def test_merge_rejects_output_path_collisions_without_clobbering_inputs(
+    tmp_path, matching_split_env, merge_mod, monkeypatch, target_role, collision_kind, link_mode
+):
+    src, split_file, _, sp_manifest, qc_flag = matching_split_env
+
+    input_bytes = {
+        "source_db": (src / "Athaliana.db").read_bytes(),
+        "split_table": split_file.read_bytes(),
+        "species_manifest": sp_manifest.read_bytes(),
+        "qc_flags": qc_flag.read_bytes(),
+    }
+    paths = {
+        "source_db": src / "Athaliana.db",
+        "split_table": split_file,
+        "species_manifest": sp_manifest,
+        "qc_flags": qc_flag,
+    }
+
+    out = tmp_path / "b5.db"
+    man = tmp_path / "freeze.json"
+    if collision_kind == "out":
+        if link_mode == "same_path":
+            man = out
+        elif link_mode == "symlink":
+            man.symlink_to(out)
+        elif link_mode == "hardlink":
+            out.write_bytes(b"preexisting-out")
+            man.hardlink_to(out)
+    else:
+        target = paths[collision_kind]
+        alias = tmp_path / f"alias_{target_role}_{link_mode}"
+        if link_mode == "same_path":
+            alias = target
+        elif link_mode == "symlink":
+            alias.symlink_to(target)
+        elif link_mode == "hardlink":
+            alias.hardlink_to(target)
+        if target_role == "manifest":
+            man = alias
+        else:
+            out = alias
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            str(SCRIPT),
+            "--src-dir", str(src),
+            "--out", str(out),
+            "--manifest", str(man),
+            "--expect-species", "2",
+            "--allow-done-markers",
+            "--allow-legacy-manifest",
+            "--split-table", str(split_file),
+            "--species-manifest", str(sp_manifest),
+            "--qc-flags", str(qc_flag),
+        ],
+    )
+    with pytest.raises(SystemExit) as raised:
+        merge_mod.main()
+    assert "path collision" in str(raised.value)
+    assert (src / "Athaliana.db").read_bytes() == input_bytes["source_db"]
+    assert split_file.read_bytes() == input_bytes["split_table"]
+    assert sp_manifest.read_bytes() == input_bytes["species_manifest"]
+    assert qc_flag.read_bytes() == input_bytes["qc_flags"]
+    if collision_kind != "out":
+        assert not (tmp_path / "b5.db").exists()
+
+
+def test_merge_cli_rejects_manifest_source_collision(tmp_path, matching_split_env):
+    src, split_file, _, _, _ = matching_split_env
+    orig = (src / "Athaliana.db").read_bytes()
+    out = tmp_path / "b5.db"
+    r = _run(
+        src,
+        out,
+        src / "Athaliana.db",
+        extra_args=("--allow-done-markers", "--allow-legacy-manifest", "--split-table", str(split_file)),
+    )
+    assert r.returncode != 0
+    assert "path collision" in r.stdout + r.stderr
+    assert (src / "Athaliana.db").read_bytes() == orig
+    assert not out.exists()
+
+
+def test_merge_verifies_split_table_sha256_before_creating_out(tmp_path, matching_split_env):
+    src, split_file, split_sha, _, _ = matching_split_env
+    out = tmp_path / "b5.db"
+    man = tmp_path / "freeze.json"
+
+    bad_split = tmp_path / "tampered_split.tsv"
+    bad_split.write_text("species_id\tgene_id\torthogroup_id\tsplit\tstrict_holdout\nAthaliana\tg\tOG\tvalid\tfalse\n")
+    r_bad = _run(
+        src,
+        out,
+        man,
+        extra_args=("--allow-done-markers", "--allow-legacy-manifest", "--split-table", str(bad_split)),
+    )
+    assert r_bad.returncode != 0
+    assert "does not match frozen split_file_sha256" in r_bad.stdout + r_bad.stderr
+    assert not out.exists() and not man.exists()
+    assert list(tmp_path.glob("*.tmp.*")) == []
+
+    r_ok = _run(
+        src,
+        out,
+        man,
+        extra_args=("--allow-done-markers", "--allow-legacy-manifest", "--split-table", str(split_file)),
+    )
+    assert r_ok.returncode == 0, r_ok.stderr
+    saved = json.loads(man.read_text())
+    assert saved["split_table"] == {"path": str(split_file), "sha256": split_sha}
+
+
+@pytest.mark.parametrize("flag", ["--split-table", "--species-manifest", "--qc-flags"])
+def test_merge_rejects_missing_or_directory_input_files(tmp_path, matching_split_env, merge_mod, monkeypatch, flag):
+    src, _, _, _, _ = matching_split_env
+    missing = tmp_path / "does_not_exist.tsv"
+    directory = tmp_path / "a_dir"
+    directory.mkdir()
+    for bad_path in (missing, directory):
+        out = tmp_path / "b5.db"
+        man = tmp_path / "freeze.json"
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            [
+                str(SCRIPT),
+                "--src-dir", str(src),
+                "--out", str(out),
+                "--manifest", str(man),
+                "--expect-species", "2",
+                "--allow-done-markers",
+                "--allow-legacy-manifest",
+                flag, str(bad_path),
+            ],
+        )
+        with pytest.raises(SystemExit):
+            merge_mod.main()
+        assert not out.exists() and not man.exists()
+
+
+def test_merge_rejects_unreadable_input_file(tmp_path, matching_split_env, merge_mod, monkeypatch):
+    if os.geteuid() == 0:
+        pytest.skip("root bypasses chmod 000 read checks")
+    src, split_file, _, _, _ = matching_split_env
+    qc_flag = tmp_path / "unreadable.tsv"
+    qc_flag.write_text("x\n")
+    qc_flag.chmod(0o000)
+    try:
+        out = tmp_path / "b5.db"
+        man = tmp_path / "freeze.json"
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            [
+                str(SCRIPT),
+                "--src-dir", str(src),
+                "--out", str(out),
+                "--manifest", str(man),
+                "--expect-species", "2",
+                "--allow-done-markers",
+                "--allow-legacy-manifest",
+                "--split-table", str(split_file),
+                "--qc-flags", str(qc_flag),
+            ],
+        )
+        with pytest.raises(SystemExit) as raised:
+            merge_mod.main()
+        assert "cannot read" in str(raised.value)
+        assert not out.exists() and not man.exists()
+    finally:
+        qc_flag.chmod(0o644)
+
+
+def test_merge_cleans_up_temp_db_on_partial_failure_and_allows_retry(tmp_path, matching_split_env, merge_mod, monkeypatch):
+    src, split_file, _, _, _ = matching_split_env
+    out = tmp_path / "b5.db"
+    man = tmp_path / "freeze.json"
+    sources = [str(p) for p in sorted(src.glob("*.db"))]
+    frozen, commits, split_hash = merge_mod.preflight(sources, set())
+
+    # 1) Failure inside manifest atomic write after DB staging
+    def boom_write(path, payload):
+        raise SystemExit("simulated manifest failure")
+
+    monkeypatch.setattr(merge_mod, "_atomic_write_json", boom_write)
+    with pytest.raises(SystemExit, match="simulated manifest failure"):
+        merge_mod.merge(
+            str(out), sources, frozen, commits, split_hash, str(split_file), [], None,
+            manifest_path=str(man), completion_evidence={"mode": "legacy_done_markers"},
+        )
+    assert not out.exists()
+    assert not man.exists()
+    assert list(tmp_path.glob("b5.db.tmp.*")) == []
+
+    # 2) Failure mid-merge (stream_hash failure)
+    monkeypatch.undo()
+    orig_stream_hash = merge_mod.stream_hash
+    calls = {"n": 0}
+
+    def fail_late(con, table, columns):
+        calls["n"] += 1
+        if calls["n"] >= 1:
+            raise RuntimeError("simulated mid-merge failure")
+        return orig_stream_hash(con, table, columns)
+
+    monkeypatch.setattr(merge_mod, "stream_hash", fail_late)
+    with pytest.raises(RuntimeError, match="simulated mid-merge failure"):
+        merge_mod.merge(
+            str(out), sources, frozen, commits, split_hash, str(split_file), [], None,
+            manifest_path=str(man), completion_evidence={"mode": "legacy_done_markers"},
+        )
+    assert not out.exists()
+    assert not man.exists()
+    assert list(tmp_path.glob("b5.db.tmp.*")) == []
+
+    # 3) Clean retry at the exact same output path succeeds without being blocked by leftover temp/out
+    monkeypatch.undo()
+    r = _run(
+        src,
+        out,
+        man,
+        extra_args=("--allow-done-markers", "--allow-legacy-manifest", "--split-table", str(split_file)),
+    )
+    assert r.returncode == 0, r.stderr
+    assert out.exists() and man.exists()
+    assert list(tmp_path.glob("*.tmp.*")) == []
+    saved = json.loads(man.read_text())
+    assert saved["database"] == os.path.abspath(str(out))
+    assert saved["file_md5"] == merge_mod.md5(str(out))
+    assert saved["file_bytes"] == out.stat().st_size
+
+
+def test_merge_handles_apostrophes_and_quotes_in_source_paths(tmp_path, matching_split_env, merge_mod):
+    src_orig, _, _, _, _ = matching_split_env
+    tricky_dir = tmp_path / "O'Brien's \"data\" dir"
+    tricky_dir.mkdir()
+    src = tricky_dir / "species'db"
+    shutil.copytree(src_orig, src)
+
+    out = tricky_dir / "O'Brien_b5.db"
+    man = tricky_dir / "O'Brien_freeze.json"
+    r = _run(src, out, man)
+    assert r.returncode == 0, r.stderr
+    con = duckdb.connect(str(out), read_only=True)
+    try:
+        assert con.sql("SELECT count(*) FROM geneList").fetchone()[0] == 5
+        assert con.sql("SELECT count(*) FROM build_manifest").fetchone()[0] == 2
+        con2 = duckdb.connect(":memory:")
+        try:
+            con2.sql('CREATE TABLE "col""tbl" ("a""b" INT)')
+            con2.sql('INSERT INTO "col""tbl" VALUES (10), (20)')
+            assert merge_mod.table_columns(con2, 'col"tbl') == ['a"b']
+            digest, nrows = merge_mod.stream_hash(con2, 'col"tbl', ['a"b'])
+            assert nrows == 2 and len(digest) == 64
+        finally:
+            con2.close()
+    finally:
+        con.close()
+
+
+def test_merge_with_build_status_and_verified_split_table(tmp_path, b5, matching_split_env, merge_mod, monkeypatch):
+    src, split_file, split_sha, sp_manifest, qc_flag = matching_split_env
+    status = _status_fixture(src, merge_mod)
+    monkeypatch.setattr(
+        merge_mod._b5,
+        "validate_b5_database",
+        lambda p: {"ok": True, "violations": [], "rows_by_species": {Path(p).stem: 1}},
+    )
+    out, man = tmp_path / "b5.db", tmp_path / "freeze.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            str(SCRIPT),
+            "--src-dir", str(src),
+            "--build-status", str(status),
+            "--out", str(out),
+            "--manifest", str(man),
+            "--split-table", str(split_file),
+            "--species-manifest", str(sp_manifest),
+            "--qc-flags", str(qc_flag),
+            "--expect-species", "2",
+        ],
+    )
+    merge_mod.main()
+    saved = json.loads(man.read_text())
+    assert saved["split_table"]["sha256"] == split_sha
+    assert saved["species_manifest"]["sha256"] == b5.sha256(str(sp_manifest))
+    assert saved["qc_flag_files"] == {"qc_flags.tsv": merge_mod.md5(str(qc_flag))}
+    assert saved["completion_evidence"]["sha256"] == merge_mod.sha256(str(status))

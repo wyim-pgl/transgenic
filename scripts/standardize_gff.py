@@ -226,14 +226,22 @@ def _check_intron_lengths(exons_sorted):
     return max_intron
 
 
+def _split_parent_ids(raw_parent):
+    """Split a comma-separated GFF3 Parent attribute value into unique, ordered parent IDs."""
+    if not raw_parent:
+        return []
+    return list(dict.fromkeys(pid.strip() for pid in str(raw_parent).split(',') if pid.strip()))
+
+
 def _fix_inverted_cds(cds_features):
     """Detect and fix inverted/overlapping CDS features within a transcript.
 
     The model can hallucinate a CDS whose coordinates overlap with an adjacent
     CDS (an "inversion" — the exon boundaries are effectively reversed).
     Fix by trimming the overlapping CDS so it starts just after the previous
-    one ends.  If trimming leaves a CDS shorter than 3 bp it is marked for
-    removal.
+    one ends, updating its 5' GFF3 phase on '+' strand (leaving '-' strand
+    5' end and phase untouched).  If trimming leaves a CDS shorter than 3 bp it
+    is marked for removal.
 
     Operates in-place on the list.  Returns the number of features fixed."""
     if len(cds_features) < 2:
@@ -249,11 +257,21 @@ def _fix_inverted_cds(cds_features):
         cur = cds_features[i]
         if cur['start'] <= prev_end:
             # Trim current CDS to start right after previous surviving CDS
-            cur['start'] = prev_end + 1
+            old_start = cur['start']
+            new_start = prev_end + 1
+            trim_bp = new_start - old_start
+            cur['start'] = new_start
             fixed += 1
             if cur['start'] > cur['end'] or (cur['end'] - cur['start'] + 1) < 3:
                 to_remove.append(cur)
                 continue  # don't advance prev_idx
+            # On '+' strand, start is the 5' coordinate, so trimming trim_bp shifts
+            # the 5' reading-frame offset by (-trim_bp) mod 3; '-' strand's 5'
+            # coordinate is end (untouched), so its phase stays unchanged.
+            if cur.get('strand') == '+':
+                phase = cur.get('phase')
+                if str(phase) in ('0', '1', '2'):
+                    cur['phase'] = str((int(phase) - trim_bp) % 3)
         prev_idx = i
 
     for cds in to_remove:
@@ -387,10 +405,19 @@ def standardize_gff(input_file, output_file, species_prefix, tool_name, genome_d
 
     # 2. Build Hierarchy
     # Link mRNAs to genes
+    extra_mrna_links = []
     for mrna_id, mrna in mrnas.items():
-        parent_id = mrna['attributes'].get('Parent')
-        if parent_id and parent_id in genes:
-            genes[parent_id]['children'].append(mrna)
+        parent_ids = _split_parent_ids(mrna['attributes'].get('Parent'))
+        matched_genes = [pid for pid in parent_ids if pid in genes]
+        if matched_genes:
+            if len(parent_ids) > 1:
+                fixes.add("Split multi-parent feature references")
+            if len(matched_genes) < len(parent_ids):
+                fixes.add("Dropped missing parent link(s) for multi-parent feature")
+            mrna['attributes']['Parent'] = matched_genes[0]
+            genes[matched_genes[0]]['children'].append(mrna)
+            if len(matched_genes) > 1:
+                extra_mrna_links.append((mrna, matched_genes[1:]))
         else:
             # Create parent gene for orphan mRNA
             new_gene_id = f"gene_for_{mrna_id}"
@@ -421,19 +448,37 @@ def standardize_gff(input_file, output_file, species_prefix, tool_name, genome_d
             mrna['attributes']['Parent'] = new_gene_id
             fixes.add("Created parent genes for orphan mRNAs")
 
-    # Link exons/CDS to mRNAs
+    # Link exons/CDS to mRNAs (splitting comma-separated multi-parent attributes)
     gene_direct_children = defaultdict(list)  # gene_id -> [features]
     for o in other_features:
-        parent_id = o['attributes'].get('Parent')
-        if not parent_id or parent_id not in feature_map:
+        parent_ids = _split_parent_ids(o['attributes'].get('Parent'))
+        matched_parents = [pid for pid in parent_ids if pid in feature_map]
+        if not matched_parents:
             fixes.add("Dropped orphan features")
             continue
+        if len(parent_ids) > 1:
+            fixes.add("Split multi-parent feature references")
+        if len(matched_parents) < len(parent_ids):
+            fixes.add("Dropped missing parent link(s) for multi-parent feature")
 
-        parent = feature_map[parent_id]
-        if parent['type'] == 'mRNA':
-            parent['children'].append(o)
-        elif parent['type'] == 'gene':
-            gene_direct_children[parent_id].append(o)
+        for idx, parent_id in enumerate(matched_parents):
+            # Clone per parent so downstream trimming/renaming on one transcript never mutates another.
+            child = o if idx == 0 else {**o, 'attributes': dict(o['attributes']), 'children': []}
+            child['attributes']['Parent'] = parent_id
+            parent = feature_map[parent_id]
+            if parent['type'] == 'mRNA':
+                parent['children'].append(child)
+            elif parent['type'] == 'gene':
+                gene_direct_children[parent_id].append(child)
+
+    for mrna, extra_gene_ids in extra_mrna_links:
+        for gid in extra_gene_ids:
+            mrna_copy = {
+                **mrna,
+                'attributes': {**mrna['attributes'], 'Parent': gid},
+                'children': [{**c, 'attributes': dict(c['attributes']), 'children': []} for c in mrna['children']],
+            }
+            genes[gid]['children'].append(mrna_copy)
 
     # Create one synthetic mRNA per gene for all its direct children
     for gene_id, direct_children in gene_direct_children.items():
@@ -623,9 +668,16 @@ def standardize_gff(input_file, output_file, species_prefix, tool_name, genome_d
 
             # Fix overlapping/inverted CDS by trimming overlaps and
             # removing CDS that become too short after trimming.
+            before_phases = {id(c): c['phase'] for c in cds_features}
             n_fixed = _fix_inverted_cds(cds_features)
             if n_fixed:
                 fixes.add("Fixed inverted/overlapping CDS feature(s) (trimmed coordinates)")
+                if any(c['phase'] != before_phases[id(c)] for c in cds_features):
+                    fixes.add("Adjusted CDS phase after trimming overlapping/inverted CDS")
+                for c in cds_features:
+                    if c['phase'] not in ('0', '1', '2'):
+                        c['phase'] = '0'
+                        fixes.add("Normalized missing/invalid CDS phase to 0")
                 # Remove CDS features that _fix_inverted_cds pruned from the list
                 mrna['children'] = [
                     c for c in mrna['children']

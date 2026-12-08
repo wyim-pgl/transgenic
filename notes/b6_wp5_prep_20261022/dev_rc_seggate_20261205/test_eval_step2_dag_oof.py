@@ -7,7 +7,9 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import _dag_cache_utils as CU  # noqa: E402
 import eval_chr4_seggate as EC  # noqa: E402
 import eval_step2_dag_oof as EO  # noqa: E402
 import step2_dag_decoder as SD  # noqa: E402
@@ -103,19 +105,128 @@ class TestEvalStep2DagOof(unittest.TestCase):
             )
             self.assertAlmostEqual(sub_map["groups"]["sp:Osativa"]["evidence_on"]["tx_f1"], 1.0, places=6)
 
-            # Verify stale-cache provenance meta check detects checkpoint/config changes and overwrite flag.
+            # Verify stale-cache provenance meta check fails closed on missing meta, detects stale hashes, and honors overwrite.
             meta_p = tmp / "cache" / "meta.json"
-            expected = {"ckpt_sha256": "aaa", "config": {"cand_per_mb": 1500}}
+            ok_missing, reason_missing = EO._check_cache_meta(meta_p, {"ckpt_sha256": "aaa"})
+            self.assertFalse(ok_missing)
+            self.assertEqual(reason_missing, "missing_meta")
+            expected = {
+                "ckpt_sha256": "aaa",
+                "base_v2_sha256": "bbb",
+                "e22_safetensors_sha256": "ccc",
+                "config_sha256": "ddd",
+                "fasta_sha256": "eee",
+                "config": {"cand_per_mb": 1500},
+            }
             EO._write_cache_meta(meta_p, expected)
             ok, reason = EO._check_cache_meta(meta_p, expected)
             self.assertTrue(ok)
             self.assertEqual(reason, "ok")
-            ok_stale, reason_stale = EO._check_cache_meta(meta_p, {"ckpt_sha256": "bbb", "config": {"cand_per_mb": 1500}})
-            self.assertFalse(ok_stale)
-            self.assertEqual(reason_stale, "stale:ckpt_sha256")
+            for k in ("ckpt_sha256", "e22_safetensors_sha256", "config_sha256", "fasta_sha256"):
+                bad_exp = dict(expected)
+                bad_exp[k] = "zzz"
+                ok_stale, reason_stale = EO._check_cache_meta(meta_p, bad_exp)
+                self.assertFalse(ok_stale)
+                self.assertEqual(reason_stale, f"stale:{k}")
             ok_ow, reason_ow = EO._check_cache_meta(meta_p, expected, overwrite=True)
             self.assertFalse(ok_ow)
             self.assertEqual(reason_ow, "overwrite_requested")
+
+    def test_missing_evidence_fails_closed_and_gsf_validation_gate(self):
+        import argparse
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            h_jsonl = p / "holdout.jsonl"
+            h_jsonl.write_text('{"rn": 1, "locus_id": "l1", "sequence": "ATGC", "gff": "<empty>"}\n')
+            args_hold = argparse.Namespace(
+                holdout_ev_npz=str(p / "missing_holdout_ev.npz"),
+                holdout_jsonl=str(h_jsonl),
+                holdout_cache_dir=str(p / "cache"),
+            )
+            with self.assertRaises(FileNotFoundError):
+                EO.run_holdout_oof(args_hold, None, p / "out_h")
+
+            fa_p = p / "chr4.fa"
+            fa_p.write_text(">Chr4\n" + "C" * 300 + "\n")
+            ref_p = p / "ref.gff3"
+            ref_p.write_text("##gff-version 3\n")
+            args_c4 = argparse.Namespace(
+                chr4_modes="de_novo,evidence_on",
+                genome_ev=str(p / "missing_chr4_ev.npz"),
+                fasta=str(fa_p),
+                ref_gff3=str(ref_p),
+                chrom="Chr4",
+                tile_len=300,
+                stride=300,
+            )
+            with self.assertRaises(FileNotFoundError):
+                EO.run_chr4_oof(args_c4, None, p / "out_c4")
+
+        gsf_grammar = CU.load_gsf_grammar()
+        self.assertEqual(EO.classify_dag_gsf_status("<empty>", 500, gsf_grammar), "empty")
+        self.assertEqual(EO.classify_dag_gsf_status("320|CDS2|370|-|C;450|CDS1|520|-|A>CDS1|CDS2", 600, gsf_grammar), "non-empty-valid")
+        # Unsorted '-' feature list or non-multiple-of-3 CDS length must be flagged invalid, never non-empty-valid!
+        self.assertEqual(EO.classify_dag_gsf_status("450|CDS1|520|-|A;320|CDS2|370|-|C>CDS1|CDS2", 600, gsf_grammar), "invalid")
+        self.assertEqual(EO.classify_dag_gsf_status("10|CDS1|41|+|A>CDS1", 600, gsf_grammar), "invalid")
+
+    def test_audit_gff_fusions_handles_wide_enclosing_ref_gene(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            seq = ["C"] * 300
+            seq[10:22] = list("ATGGCCGCCTAA")
+            seq[30:42] = list("ATGGCCGCCTAA")
+            dna = "".join(seq)
+            ref_gff = p / "ref.gff3"
+            ref_gff.write_text(
+                "##gff-version 3\n"
+                "Chr4\tRef\tgene\t1\t100\t.\t+\t.\tID=wide_g\n"
+                "Chr4\tRef\tmRNA\t1\t100\t.\t+\t.\tID=wide_m;Parent=wide_g\n"
+                "Chr4\tRef\tCDS\t1\t100\t.\t+\t0\tParent=wide_m\n"
+                "Chr4\tRef\tgene\t11\t22\t.\t+\t.\tID=g_a\n"
+                "Chr4\tRef\tmRNA\t11\t22\t.\t+\t.\tID=m_a;Parent=g_a\n"
+                "Chr4\tRef\tCDS\t11\t22\t.\t+\t0\tParent=m_a\n"
+                "Chr4\tRef\tgene\t31\t42\t.\t+\t.\tID=g_b\n"
+                "Chr4\tRef\tmRNA\t31\t42\t.\t+\t.\tID=m_b;Parent=g_b\n"
+                "Chr4\tRef\tCDS\t31\t42\t.\t+\t0\tParent=m_b\n"
+            )
+            pred_gff = p / "pred.gff3"
+            pred_gff.write_text(
+                "##gff-version 3\n"
+                "Chr4\tPred\tgene\t11\t42\t.\t+\t.\tID=pg1\n"
+                "Chr4\tPred\tmRNA\t11\t42\t.\t+\t.\tID=pm1;Parent=pg1\n"
+                "Chr4\tPred\tCDS\t11\t22\t.\t+\t0\tParent=pm1\n"
+                "Chr4\tPred\tCDS\t31\t42\t.\t+\t0\tParent=pm1\n"
+            )
+            au = EO.audit_gff_orf_fusions_and_exact(dna, ref_gff, pred_gff, "Chr4")
+            self.assertEqual(au["n_fused_tx"], 1)
+            self.assertEqual(au["n_fused_ref_genes"], 2)
+
+    def test_step4_pipeline_meta_binds_model_and_bundle_hashes(self):
+        with CU.temporary_torch_stub_if_missing():
+            import step4_pipeline as P4
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            ckpt = p / "best.pt"
+            e22 = p / "model.safetensors"
+            cfg_p = p / "b6.json"
+            ckpt.write_bytes(b"ckpt-v1")
+            e22.write_bytes(b"e22-v1")
+            cfg_p.write_text('{"encoder_model": "x"}')
+            prov = P4._resolve_model_provenance(ckpt, p, cfg_p, e22, None)
+            self.assertEqual(prov["ckpt_sha256"], CU.file_sha256(ckpt))
+            self.assertEqual(prov["e22_safetensors_sha256"], CU.file_sha256(e22))
+            self.assertEqual(prov["config_sha256"], CU.file_sha256(cfg_p))
+
+            rows = [{"rn": 1, "locus_id": "l1", "sequence": "ATGC"}]
+            h1 = P4._rows_sha256(rows)
+            h2 = P4._rows_sha256([{"rn": 1, "locus_id": "l1", "sequence": "ATGG"}])
+            self.assertNotEqual(h1, h2)
+            # Missing meta fails closed in _load_jsonl_resume
+            rec_p = p / "recs.jsonl"
+            rec_p.write_text('{"rn": 1}\n')
+            self.assertEqual(P4._load_jsonl_resume(p / "missing_meta.json", rec_p, {"a": 1}, "rn"), {})
 
 
 if __name__ == "__main__":

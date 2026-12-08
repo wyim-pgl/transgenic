@@ -1189,6 +1189,9 @@ def _validate_completeness_record(rec):
     }
 
 
+_AMBIGUOUS_COMPLETENESS = object()
+
+
 def _index_completeness_records(records, cluster_counts=None):
     by_key = {}
     for raw in records:
@@ -1196,14 +1199,21 @@ def _index_completeness_records(records, cluster_counts=None):
         ds, run = rec.get("dataset"), rec.get("run")
         sp, src = rec.get("species"), rec.get("source")
         src_aliases = [src] + (["fl-cdna"] if src == "est" else [])
-        for ident in (rec.get("alignment_id"), rec.get("read_name")):
-            if not ident:
-                continue
+        idents = list(dict.fromkeys(x for x in (rec.get("alignment_id"), rec.get("read_name")) if x))
+        for ident in idents:
             if ds and run:
-                by_key[("run", ds, run, ident)] = rec
-            if sp and src:
+                key = ("run", ds, run, ident)
+                if key in by_key and by_key[key] != rec:
+                    raise EvidenceError(f"conflicting duplicate C0 completeness record for {key}")
+                by_key[key] = rec
+            elif sp and src:
                 for sa in src_aliases:
-                    by_key[("sp", sp, sa, ident)] = rec
+                    key = ("sp", sp, sa, ident)
+                    if key in by_key:
+                        if by_key[key] != rec:
+                            by_key[key] = _AMBIGUOUS_COMPLETENESS
+                    else:
+                        by_key[key] = rec
     return {"by_key": by_key, "cluster_counts": cluster_counts or {}}
 
 
@@ -1291,10 +1301,10 @@ def load_completeness_codes(path, population="score"):
 
 def attach_completeness_codes(observations, completeness_data=None, *, require_all=False):
     """Attach and validate C0 completeness codes (5C/5I, 3C/3I, IC/IP/IM/IX) on observations."""
-    by_key = completeness_data["by_key"] if completeness_data else {}
+    by_key = completeness_data.get("by_key", {}) if completeness_data is not None else {}
     for o in observations:
         rec = None
-        if by_key:
+        if completeness_data is not None:
             aid = o.metadata.get("alignment_id")
             src = o.source.lower()
             candidates = []
@@ -1306,7 +1316,11 @@ def attach_completeness_codes(observations, completeness_data=None, *, require_a
             candidates.append(("sp", o.species, src, o.alignment.read))
             for k in candidates:
                 if k in by_key:
-                    rec = by_key[k]
+                    found = by_key[k]
+                    if found is _AMBIGUOUS_COMPLETENESS:
+                        raise EvidenceError(
+                            f"{o.dataset}/{o.run}/{o.alignment.read}: ambiguous C0 completeness key {k}")
+                    rec = found
                     break
         elif any(k in o.metadata for k in ("complete_5p_code", "complete_3p_code", "read_internal_code")):
             rec = _validate_completeness_record({
@@ -1357,6 +1371,11 @@ def s12d_completeness_table(observations, qc=None, cluster_counts=None):
         tss_ids = {o.completeness_meta.get("tss_cluster_id") for o in group if o.completeness_meta.get("tss_cluster_id")}
         tes_ids = {o.completeness_meta.get("tes_cluster_id") for o in group if o.completeness_meta.get("tes_cluster_id")}
         aligned_fracs = [o.metadata["aligned_fraction"] for o in group if "aligned_fraction" in o.metadata]
+        a_ccs23_excluded = any(
+            o.metadata.get("set_label") == "A-CCS23"
+            or o.completeness_meta.get("three_basis") == "a_ccs23_never_3prime"
+            for o in group
+        )
         rows.append({
             "species": species,
             "source": source,
@@ -1376,10 +1395,10 @@ def s12d_completeness_table(observations, qc=None, cluster_counts=None):
             "count_IX": sum(o.read_internal_code == "IX" for o in group),
             "tail_positive_fraction": tail_pos / n if n else None,
             "internal_priming_suspect_fraction": ip_susp / n if n else None,
-            "tss_cluster_count": len(tss_ids) if tss_ids else (cluster_counts or {}).get(species, {}).get("tss", 0),
-            "tes_cluster_count": len(tes_ids) if tes_ids else (cluster_counts or {}).get(species, {}).get("tes", 0),
+            "tss_cluster_count": len(tss_ids),
+            "tes_cluster_count": 0 if a_ccs23_excluded else len(tes_ids),
             "median_aligned_fraction": median(aligned_fracs) if aligned_fracs else None,
-            "a_ccs23_tes_excluded": any(o.metadata.get("set_label") == "A-CCS23" for o in group),
+            "a_ccs23_tes_excluded": a_ccs23_excluded,
         })
     return rows
 
@@ -1684,6 +1703,9 @@ def execute(config_path, output, samtools="samtools"):
 
     completeness_data = None
     completeness_pop = config.get("completeness_population", "score" if purpose == "b1" else "train_track")
+    if purpose == "b1":
+        require(completeness_pop == "score",
+                f"B1 scoring requires completeness_population='score', got {completeness_pop!r}")
     if purpose == "c2_training":
         require_training_eligible("c2_training_eligible", population=completeness_pop)
     if config.get("completeness") is not None:

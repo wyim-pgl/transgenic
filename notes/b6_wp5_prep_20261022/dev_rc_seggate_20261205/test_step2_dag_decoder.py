@@ -8,7 +8,9 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import _dag_cache_utils as CU  # noqa: E402
 import diag_dev_boundaries_and_chr4_bridges as DG  # noqa: E402
 import step2_dag_decoder as SD  # noqa: E402
 import step4_proteome_eval as P4P  # noqa: E402
@@ -127,6 +129,7 @@ class TestStep2DagDecoder(unittest.TestCase):
         dna[30:90] = list("ATG" + "GCC" * 19)
         dna[90:92] = list("GT")
         dna[96:98] = list("GT")  # 6bp decoy donor
+        dna[102:105] = list("TAA")  # in-frame intron stop prevents readthrough single-exon [30..210)
         dna[148:150] = list("AG")
         dna[150:210] = list("GCT" * 19 + "TAA")
         dna_s = "".join(dna)
@@ -137,13 +140,13 @@ class TestStep2DagDecoder(unittest.TestCase):
         sl[90:96, 5:8] = 4.0
         bl[96, 3] = -8.0
         bl[90, 3] = 6.0
-        cfg = SD.DagConfig(gene_open_pen=2.0, min_cds_bp=40, min_multi_exon_cds_bp=0, w_bnd=2.0, w_seg=0.15)
+        cfg = SD.DagConfig(gene_open_pen=2.0, min_cds_bp=120, min_multi_exon_cds_bp=0, w_bnd=2.0, w_seg=0.15)
         gsf, _ = SD.decode_window_dag(dna_s, sl, bl, cfg)
         txs = DG.extract_tx_cds_list(gsf)
         self.assertEqual(txs, [("+", [(30, 90), (150, 210)])])
 
         # With default min_multi_exon_cds_bp=180, a 120-bp 2-exon chain must be suppressed!
-        cfg_m = SD.DagConfig(gene_open_pen=2.0, min_cds_bp=40, min_multi_exon_cds_bp=180, w_bnd=2.0, w_seg=0.15)
+        cfg_m = SD.DagConfig(gene_open_pen=2.0, min_cds_bp=120, min_multi_exon_cds_bp=180, w_bnd=2.0, w_seg=0.15)
         gsf_m, _ = SD.decode_window_dag(dna_s, sl, bl, cfg_m)
         self.assertEqual(gsf_m, "<empty>")
 
@@ -176,6 +179,96 @@ class TestStep2DagDecoder(unittest.TestCase):
         gsf_filt, gf_filt = SD.decode_window_dag(dna_s, sl, bl, cfg_filt)
         self.assertEqual(gsf_filt, "<empty>")
         self.assertEqual(gf_filt, [])
+
+    def test_gain_sc_unpacked_per_gene_and_canonical_minus_strand_gsf(self):
+        # Regression for #85: gene_feats['gain_sc'] per gene and ascending features for '-' multi-exon genes.
+        dna = ["C"] * 650
+        # Gene 1 (+): [30..90) + [150..210) (120 bp)
+        dna[30:90] = list("ATG" + "GCC" * 19)
+        dna[90:92] = list("GT")
+        dna[148:150] = list("AG")
+        dna[150:210] = list("GCT" * 19 + "TAA")
+        # Gene 2 (-): split codon across intron: Exon1 (5')=[450..520) (len=70), Exon2 (3')=[320..370) (len=50) -> 120 bp
+        g2_5to3 = "ATG" + "GCC" * 22 + "A" + "AA" + "GCT" * 15 + "TGA"
+        g2_rc = P4P._revcomp(g2_5to3)
+        dna[320:370] = list(g2_rc[:50])
+        dna[450:520] = list(g2_rc[50:])
+        dna[448:450] = list("AC")
+        dna[370:372] = list("CT")
+        dna_s = "".join(dna)
+
+        sl, bl = _paint_synthetic_signals(650, [("+", [(30, 90), (150, 210)]), ("-", [(320, 370), (450, 520)])])
+        # Make Gene 1 (+) score substantially higher than Gene 2 (-) by boosting + boundary logits.
+        bl[30, 1] = 12.0
+        bl[210, 2] = 12.0
+        cfg = SD.DagConfig(gene_open_pen=2.0, min_cds_bp=40, min_multi_exon_cds_bp=0)
+        gsf, gf = SD.decode_window_dag(dna_s, sl, bl, cfg)
+        self.assertEqual(len(gf), 2)
+        self.assertEqual(gf[0]["strand"], "+")
+        self.assertEqual(gf[1]["strand"], "-")
+        self.assertGreater(gf[0]["gain_sc"], gf[1]["gain_sc"] + 10.0)
+
+        # Verify direct solve_strand_dag gains match gf[*]['gain_sc'] cleanly.
+        _, cds_p, in_p, bnd_p, _ = SD.build_strand_view(dna_s, sl, bl, "+", cfg)
+        _, cds_m, in_m, bnd_m, _ = SD.build_strand_view(dna_s, sl, bl, "-", cfg)
+        p_gain = SD.solve_strand_dag(dna_s, cds_p, in_p, bnd_p, cfg)[0][0]
+        m_gain = SD.solve_strand_dag(P4P._revcomp(dna_s), cds_m, in_m, bnd_m, cfg)[0][0]
+        self.assertAlmostEqual(gf[0]["gain_sc"], round(float(p_gain), 4), places=4)
+        self.assertAlmostEqual(gf[1]["gain_sc"], round(float(m_gain), 4), places=4)
+
+        # Verify canonical coordinate-sorted GSF passes gsf_grammar.validate_gsf(..., v3=True) == []
+        gsf_grammar = CU.load_gsf_grammar()
+        self.assertEqual(gsf_grammar.validate_gsf(gsf, len(dna_s), v3=True), [])
+        blocks = gsf.split("<gene>")
+        self.assertEqual(blocks[1], "320|CDS2|370|-|C;450|CDS1|520|-|A>CDS1|CDS2")
+
+    def test_solve_strand_dag_nondominated_length_frontier_probe(self):
+        # Regression for #85 (Codex's failing probe):
+        # Starts at 0 and 60, donor 120, acceptor 180, stop 240, min_cds_bp=150 -> must pick 180bp spliced path [(0,120),(180,240)].
+        dna = ["C"] * 300
+        dna[0:3] = list("ATG")
+        for p in range(3, 120, 3):
+            dna[p : p + 3] = list("GCC")
+        dna[60:63] = list("ATG")  # competing inner start at 60 (frame 0)
+        dna[120:122] = list("GT")
+        dna[141:144] = list("TAA")  # in-frame stop inside intron [120..180) blocks unspliced 0->240!
+        dna[178:180] = list("AG")
+        for p in range(180, 237, 3):
+            dna[p : p + 3] = list("GCT")
+        dna[237:240] = list("TAA")
+        dna_s = "".join(dna)
+
+        sl, bl = _paint_synthetic_signals(300, [("+", [(0, 120), (180, 240)])])
+        # Penalize [0..60) slightly and boost start@60 so 60->120 beats 0->120 at donor 120!
+        sl[0:60, :] = -6.0
+        sl[0:60, 0] = 0.2
+        for p in range(0, 60):
+            sl[p, 5 + (p % 3)] = 0.0
+        bl[0, 1] = 1.0
+        bl[60, :] = -6.0
+        bl[60, 1] = 8.0
+
+        for min_multi in (0, 180):
+            cfg = SD.DagConfig(
+                gene_open_pen=2.0,
+                min_cds_bp=150,
+                min_multi_exon_cds_bp=min_multi,
+                min_p_cds_same=0.40,
+            )
+            _, cds_adv, in_adv, bnd_r, _ = SD.build_strand_view(dna_s, sl, bl, "+", cfg)
+            genes = SD.solve_strand_dag(dna_s, cds_adv, in_adv, bnd_r, cfg)
+            self.assertEqual(len(genes), 1, msg=f"min_multi={min_multi}")
+            self.assertEqual(genes[0][1], [(0, 120), (180, 240)], msg=f"min_multi={min_multi}")
+            gsf, gf = SD.decode_window_dag(dna_s, sl, bl, cfg)
+            self.assertEqual(DG.extract_tx_cds_list(gsf), [("+", [(0, 120), (180, 240)])])
+            self.assertEqual(gf[0]["cds_bp"], 180)
+
+        # Also check that when min_cds_bp=120 and min_multi_exon_cds_bp=180, the invalid 120bp 2-exon path
+        # (60->120->180->240) does NOT suppress the valid 180bp 2-exon path (0->120->180->240)!
+        cfg2 = SD.DagConfig(gene_open_pen=2.0, min_cds_bp=120, min_multi_exon_cds_bp=180, min_p_cds_same=0.40)
+        gsf2, gf2 = SD.decode_window_dag(dna_s, sl, bl, cfg2)
+        self.assertEqual(DG.extract_tx_cds_list(gsf2), [("+", [(0, 120), (180, 240)])])
+        self.assertEqual(gf2[0]["cds_bp"], 180)
 
 
 if __name__ == "__main__":

@@ -43,6 +43,20 @@ class GSFGrammarLogitsProcessor(LogitsProcessor):
         default_cap = max(256, 8 * max(1, len(self.window_lens)) * max(1, self.num_beams))
         self._max_cache_entries = max_cache_entries if max_cache_entries is not None else default_cap
         self._prefix_cache: OrderedDict[Tuple[int, ...], gsf_grammar.State] = OrderedDict()
+        self._base_leading_special_ids = frozenset(
+            self.tok2id[t] for t in ("</s>", "<s>", "<pad>") if t in self.tok2id
+        )
+
+    def _leading_special_ids(self) -> Set[int]:
+        """Return token IDs treated as leading decoder-start/BOS/pad markers before content."""
+        ids = set(self._base_leading_special_ids)
+        dec_start = getattr(self.tok, "decoder_start_token_id", None)
+        if dec_start is not None and not isinstance(dec_start, bool):
+            try:
+                ids.add(int(dec_start))
+            except (TypeError, ValueError):
+                pass
+        return ids
 
     def _row_window(self, row: int) -> int:
         # rows are ordered batch-major: beam b of sample i is row i*num_beams + b
@@ -82,10 +96,19 @@ class GSFGrammarLogitsProcessor(LogitsProcessor):
         else:
             self.cache_stats["hits"] += 1
 
-        new_tokens = [self.id2tok.get(i, "<unk>") for i in seq[matched:]]
-        if new_tokens:
-            self.cache_stats["tokens_stepped"] += len(new_tokens)
-            gsf_grammar.advance_tokens(base_state, new_tokens)
+        # Skip leading decoder-start/BOS/pad tokens (e.g. HF decoder_start_token_id=2 '</s>')
+        # ONLY before the first non-special token so closing '</s>' still advances to 'done'.
+        leading_ids = self._leading_special_ids()
+        lead_len = 0
+        while lead_len < n and seq[lead_len] in leading_ids:
+            lead_len += 1
+
+        if matched < n:
+            self.cache_stats["tokens_stepped"] += n - matched
+            step_start = max(matched, lead_len)
+            if step_start < n:
+                new_tokens = [self.id2tok.get(i, "<unk>") for i in seq[step_start:]]
+                gsf_grammar.advance_tokens(base_state, new_tokens)
 
         self._prefix_cache[seq] = base_state
         while len(self._prefix_cache) > cache_limit:

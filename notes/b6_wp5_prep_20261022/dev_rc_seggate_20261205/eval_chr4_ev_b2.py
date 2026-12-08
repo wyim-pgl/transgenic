@@ -17,15 +17,16 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-import torch
 
 HERE = Path(__file__).resolve().parent
 S4_DIR = Path(os.environ.get("S4_DIR", "/home/pgl/scratch1/wyim/wp5_decode/a2/step4_unified_20261202"))
-sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(S4_DIR))
+for _p in (HERE, S4_DIR):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+import _dag_cache_utils as CU  # noqa: E402
 import eos_gate_fallback as EGF  # noqa: E402
-import step4_core as S4  # noqa: E402
-import step4_pipeline as P4  # noqa: E402
+with CU.temporary_torch_stub_if_missing():
+    import step4_core as S4  # noqa: E402
 
 ANY_FEAT_RE = re.compile(r"(\d+)\|\w+?\|(\d+)\|[+-]")
 
@@ -110,6 +111,8 @@ def verify_ungated_ev_parity(
 ) -> None:
     if parity_n <= 0:
         return
+    import step4_pipeline as P4  # noqa: E402
+
     orig_bd = S4.beam_decode_from_feats
     orig_val = S4.validate_and_refine_ids
     ungated_bd, passthrough_val, _ = EGF.make_gated_decode_hooks(orig_val, S4._inv_softplus, eos_min_prob=None)
@@ -144,6 +147,9 @@ def verify_ungated_ev_parity(
 
 
 def main() -> None:
+    import torch
+    import step4_pipeline as P4  # noqa: E402
+
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step3_biptr_v2_20261202/best_valid.pt")
     ap.add_argument("--base-v2-ckpt", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step25_gate_20261202/runs_v2/step25v2_best_dev.pt")

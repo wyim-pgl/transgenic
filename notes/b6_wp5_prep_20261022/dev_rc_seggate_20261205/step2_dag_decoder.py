@@ -45,11 +45,13 @@ for p in (HERE, S4_DIR, V2S_DIR):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
+import _dag_cache_utils as CU  # noqa: E402
 import analyze_dev_rc_seggate as AN  # noqa: E402
 import diag_dev_boundaries_and_chr4_bridges as DG  # noqa: E402
 import eval_dev_rc_seggate as ED  # noqa: E402
 import refine_boundaries as rb  # noqa: E402
-import step4_proteome_eval as P4P  # noqa: E402
+with CU.temporary_torch_stub_if_missing():
+    import step4_proteome_eval as P4P  # noqa: E402
 
 W_SEG_WEIGHTS = (0.25, 1.0, 1.0, 0.75, 0.75, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5)
 W_BND_WEIGHTS = (0.05, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 1.0, 1.0)
@@ -154,6 +156,29 @@ def build_strand_view(
     return dna, cds_adv, intron_adv, bnd_roles, seg_p_same_cds
 
 
+def _insert_frontier(frontier: List[Tuple[Any, ...]], cand: Tuple[Any, ...]) -> None:
+    """Insert DP state `(score, eff_bp, ...)` keeping a nondominated frontier sorted descending by score."""
+    c_sc, c_eb = cand[0], cand[1]
+    for e_sc, e_eb, *_ in frontier:
+        if e_sc < c_sc:
+            break
+        if e_eb >= c_eb:
+            return
+    new_f: List[Tuple[Any, ...]] = []
+    inserted = False
+    for entry in frontier:
+        e_sc, e_eb = entry[0], entry[1]
+        if c_sc >= e_sc and c_eb >= e_eb:
+            continue
+        if not inserted and c_sc > e_sc:
+            new_f.append(cand)
+            inserted = True
+        new_f.append(entry)
+    if not inserted:
+        new_f.append(cand)
+    frontier[:] = new_f
+
+
 def solve_strand_dag(
     dna: str,
     cds_adv: np.ndarray,       # [3, L]
@@ -165,6 +190,7 @@ def solve_strand_dag(
     L = len(dna)
     if L < cfg.min_cds_bp:
         return []
+    min_len_req = max(cfg.min_cds_bp, cfg.min_multi_exon_cds_bp)
 
     # 1. Motif-filtered candidate boundary positions
     # Vectorized ASCII triplet/dimer checks via byte view
@@ -256,36 +282,33 @@ def solve_strand_dag(
     # Sort so at identical pos: stop finishes before new start opens (kind 3 before 0? Wait: no zero-gap gene overlap, ok)
     events.sort(key=lambda x: (x[0], -x[1]))
 
-    dp_donor = [[None, None, None] for _ in range(len(donors_l))]
-    dp_acc = [[None, None, None] for _ in range(len(acceptors_l))]
+    dp_donor: List[List[List[Tuple[Any, ...]]]] = [[[], [], []] for _ in range(len(donors_l))]
+    dp_acc: List[List[List[Tuple[Any, ...]]]] = [[[], [], []] for _ in range(len(acceptors_l))]
     best_ig_score = 0.0
     best_ig_gene_idx = -1  # index into completed_genes
     completed_genes: List[Tuple[float, int, int, List[Tuple[int, int]]]] = []  # (total_score, prev_gene_idx, u0, exons)
-    dp_stop: List[Optional[Tuple[float, int, int, Tuple[int, int], bool, int, int]]] = [None] * len(stops_l)
-    # Entry in dp_donor[d_idx][g]: (score, is_start, acc_idx_or_m1, g_acc, u_pos, gene_start, cum_bp, prev_g_idx)
-    # Entry in dp_acc[a_idx][g_acc]: (score, d_idx, g_d, d_pos, gene_start, cum_bp)
-    # Entry in dp_stop[s_idx]: (total_score, prev_gene_idx, gene_start, exon_uv, is_start, acc_idx, g_acc)
+    dp_stop: List[Optional[Tuple[float, int, int, Tuple[int, int], bool, Optional[Tuple[Any, ...]]]]] = [None] * len(stops_l)
+    # Entry in dp_donor[d_idx][g]: (score, eff_bp, is_start, prev_acc_rec, u_pos, gene_start, cum_bp, prev_g_idx)
+    # Entry in dp_acc[a_idx][g_acc]: (score, eff_bp, prev_don_rec, d_pos, gene_start, cum_bp, prev_g_idx)
+    # Entry in dp_stop[s_idx]: (total_score, prev_gene_idx, gene_start, exon_uv, is_start, acc_rec)
 
     for pos, kind, loc_i in events:
         if kind == 3:
             # STOP node reached: update best_ig if a valid gene finished here!
             st_rec = dp_stop[loc_i]
             if st_rec is not None and st_rec[0] > best_ig_score:
-                # Reconstruct exon list of this winning gene
-                total_sc, prev_g, gene_u0, last_exon, from_start, acc_i, g_a = st_rec
+                # Reconstruct exon list of this winning gene via immutable parent state links
+                total_sc, prev_g, gene_u0, last_exon, from_start, acc_rec = st_rec
                 exons = [last_exon]
                 cur_from_start = from_start
-                cur_acc_i = acc_i
-                cur_g_a = g_a
+                cur_acc = acc_rec
                 while not cur_from_start:
-                    acc_rec = dp_acc[cur_acc_i][cur_g_a]
-                    _, d_i, g_d, d_p, _, _ = acc_rec
-                    don_rec = dp_donor[d_i][g_d]
-                    _, d_from_start, next_acc_i, next_g_a, exon_u, _, _, _ = don_rec
+                    assert cur_acc is not None
+                    _, _, don_rec, d_p, _, _, _ = cur_acc
+                    _, _, d_from_start, next_acc_rec, exon_u, _, _, _ = don_rec
                     exons.append((exon_u, d_p))
                     cur_from_start = d_from_start
-                    cur_acc_i = next_acc_i
-                    cur_g_a = next_g_a
+                    cur_acc = next_acc_rec
                 exons.reverse()
                 best_ig_gene_idx = len(completed_genes)
                 completed_genes.append((total_sc, prev_g, gene_u0, exons))
@@ -310,9 +333,12 @@ def solve_strand_dag(
                     break  # Monotonic! Any donor past the first in-frame stop in [u, d) CANNOT be reached from u!
                 ex_sc = cfg.w_seg * (pref_cds[g, d] - b_cds_u) + cfg.w_bnd * float(donor_scores[d])
                 cand_sc = open_sc + ex_sc
-                cur = dp_donor[d_i][g]
-                if cur is None or cand_sc > cur[0]:
-                    dp_donor[d_i][g] = (cand_sc, True, -1, -1, u, u, d - u, prev_g_idx)
+                cum_bp = d - u
+                eff_bp = min(cum_bp, min_len_req)
+                _insert_frontier(
+                    dp_donor[d_i][g],
+                    (cand_sc, eff_bp, True, None, u, u, cum_bp, prev_g_idx),
+                )
 
             # Single-exon gene u -> STOP s ((s - u) % 3 == 0 and s - u >= min_cds_bp)
             s0 = bisect.bisect_left(stops_l, u + cfg.min_cds_bp)
@@ -327,83 +353,102 @@ def solve_strand_dag(
                 tot_sc = open_sc + ex_sc
                 cur_s = dp_stop[s_i]
                 if cur_s is None or tot_sc > cur_s[0]:
-                    dp_stop[s_i] = (tot_sc, prev_g_idx, u, (u, s), True, -1, -1)
+                    dp_stop[s_i] = (tot_sc, prev_g_idx, u, (u, s), True, None)
 
         elif kind == 2:
             # DONOR node d = pos -> transition to ACCEPTOR a in [d + min_intron, d + max_intron]
             d = pos
             d_i = loc_i
+            a0 = bisect.bisect_left(acceptors_l, d + cfg.min_intron)
+            a1 = bisect.bisect_right(acceptors_l, min(L - 1, d + cfg.max_intron))
+            if a0 >= a1:
+                continue
+            b_in_d = pref_in[d]
             for g_d in range(3):
-                don_rec = dp_donor[d_i][g_d]
-                if don_rec is None:
+                don_frontier = dp_donor[d_i][g_d]
+                if not don_frontier:
                     continue
-                d_sc, _, _, _, _, gene_u0, cum_bp, _ = don_rec
                 p_acc = (d + g_d) % 3  # 0=clean codon boundary, 1=1bp left from exon, 2=2bp left
                 left_tail = dna[d - p_acc : d] if p_acc > 0 else ""
-
-                a0 = bisect.bisect_left(acceptors_l, d + cfg.min_intron)
-                a1 = bisect.bisect_right(acceptors_l, min(L - 1, d + cfg.max_intron))
-                b_in_d = pref_in[d]
+                need_r = 3 - p_acc if p_acc > 0 else 0
+                valid_edges: List[Tuple[int, int, float]] = []
                 for a_i in range(a0, a1):
                     a = acceptors_l[a_i]
                     if p_acc > 0:
-                        need_r = 3 - p_acc
                         if a + need_r > L:
                             continue
                         if (left_tail + dna[a : a + need_r]) in STOP_CODONS:
-                            # Wait: valid only if terminal stop is RIGHT at a + need_r, which makes an exon <3bp; skip split stops
+                            # Valid only if terminal stop is RIGHT at a + need_r, which makes an exon <3bp; skip split stops
                             continue
                     g_a = (p_acc - a) % 3
                     in_sc = cfg.w_seg * (pref_in[a] - b_in_d) + cfg.w_bnd * float(bnd_roles[a, 3]) - cfg.intron_open_pen
-                    cand_a = d_sc + in_sc
-                    cur_a = dp_acc[a_i][g_a]
-                    if cur_a is None or cand_a > cur_a[0]:
-                        dp_acc[a_i][g_a] = (cand_a, d_i, g_d, d, gene_u0, cum_bp)
+                    valid_edges.append((a_i, g_a, in_sc))
+                if not valid_edges:
+                    continue
+                for don_rec in don_frontier:
+                    d_sc, eff_bp, _, _, _, gene_u0, cum_bp, prev_g_idx = don_rec
+                    for a_i, g_a, in_sc in valid_edges:
+                        _insert_frontier(
+                            dp_acc[a_i][g_a],
+                            (d_sc + in_sc, eff_bp, don_rec, d, gene_u0, cum_bp, prev_g_idx),
+                        )
 
         elif kind == 1:
             # ACCEPTOR node a = pos -> transition to DONOR d or STOP s
             a = pos
             a_i = loc_i
+            j0 = bisect.bisect_left(donors_l, a + cfg.min_exon)
+            j1 = bisect.bisect_right(donors_l, min(L - 1, a + cfg.max_exon))
+            s0 = bisect.bisect_left(stops_l, a + cfg.min_exon)
+            s1 = bisect.bisect_right(stops_l, min(L, a + cfg.max_exon))
             for g_a in range(3):
-                acc_rec = dp_acc[a_i][g_a]
-                if acc_rec is None:
+                acc_frontier = dp_acc[a_i][g_a]
+                if not acc_frontier:
                     continue
-                a_sc, d_prev, g_d_prev, d_pos, gene_u0, cum_bp = acc_rec
-                # Propagate prev_g_idx from donor head? Recover cleanly from dp_donor[d_prev][g_d_prev][7]
-                prev_g_idx = dp_donor[d_prev][g_d_prev][7]
                 b_cds_a = pref_cds[g_a, a]
                 b_stp_a = pref_stop[g_a, a]
 
                 # Internal exon a -> DONOR d
-                j0 = bisect.bisect_left(donors_l, a + cfg.min_exon)
-                j1 = bisect.bisect_right(donors_l, min(L - 1, a + cfg.max_exon))
-                for d_i in range(j0, j1):
-                    d = donors_l[d_i]
-                    if pref_stop[g_a, max(a, d - 2)] != b_stp_a:
-                        break
-                    ex_sc = cfg.w_seg * (pref_cds[g_a, d] - b_cds_a) + cfg.w_bnd * float(donor_scores[d])
-                    cand_d = a_sc + ex_sc
-                    cur_d = dp_donor[d_i][g_a]
-                    if cur_d is None or cand_d > cur_d[0]:
-                        dp_donor[d_i][g_a] = (cand_d, False, a_i, g_a, a, gene_u0, cum_bp + (d - a), prev_g_idx)
+                if j0 < j1:
+                    valid_don_edges: List[Tuple[int, int, float]] = []
+                    for d_i in range(j0, j1):
+                        d = donors_l[d_i]
+                        if pref_stop[g_a, max(a, d - 2)] != b_stp_a:
+                            break
+                        ex_sc = cfg.w_seg * (pref_cds[g_a, d] - b_cds_a) + cfg.w_bnd * float(donor_scores[d])
+                        valid_don_edges.append((d_i, d - a, ex_sc))
+                    if valid_don_edges:
+                        for acc_rec in acc_frontier:
+                            a_sc, _, _, _, gene_u0, cum_bp, prev_g_idx = acc_rec
+                            for d_i, ex_len, ex_sc in valid_don_edges:
+                                new_cum = cum_bp + ex_len
+                                new_eff = min(new_cum, min_len_req)
+                                _insert_frontier(
+                                    dp_donor[d_i][g_a],
+                                    (a_sc + ex_sc, new_eff, False, acc_rec, a, gene_u0, new_cum, prev_g_idx),
+                                )
 
-                # Terminal exon a -> STOP s
-                s0 = bisect.bisect_left(stops_l, a + cfg.min_exon)
-                s1 = bisect.bisect_right(stops_l, min(L, a + cfg.max_exon))
+                # Terminal exon a -> STOP s (multi-exon gene enforces min_len_req)
                 for s_i in range(s0, s1):
                     s = stops_l[s_i]
                     # Check frame reaches 0 at stop s: phase at s is (s + g_a) % 3 == 0!
                     if (s + g_a) % 3 != 0:
                         continue
-                    if cum_bp + (s - a) < cfg.min_cds_bp:
-                        continue
                     if pref_stop[g_a, max(a, s - 5)] != b_stp_a:
                         break
+                    need_prev_bp = min_len_req - (s - a)
+                    best_acc = None
+                    for acc_rec in acc_frontier:
+                        if acc_rec[5] >= need_prev_bp:
+                            best_acc = acc_rec
+                            break
+                    if best_acc is None:
+                        continue
                     ex_sc = cfg.w_seg * (pref_cds[g_a, s] - b_cds_a) + cfg.w_bnd * float(bnd_roles[s, 1])
-                    tot_sc = a_sc + ex_sc
+                    tot_sc = best_acc[0] + ex_sc
                     cur_s = dp_stop[s_i]
                     if cur_s is None or tot_sc > cur_s[0]:
-                        dp_stop[s_i] = (tot_sc, prev_g_idx, gene_u0, (a, s), False, a_i, g_a)
+                        dp_stop[s_i] = (tot_sc, best_acc[6], best_acc[4], (a, s), False, best_acc)
 
     # Backtrack winning chain of non-overlapping genes
     chain: List[Tuple[float, List[Tuple[int, int]]]] = []
@@ -480,17 +525,19 @@ def decode_window_dag(
     kept.sort(key=lambda x: (x[2][0][0], x[2][-1][1], x[1]))
     blocks = []
     g_feats = []
-    for gi, (_, st, ivs, p_cds, p_ig, cds_bp) in enumerate(kept):
+    for gi, (gain_sc, st, ivs, p_cds, p_ig, cds_bp) in enumerate(kept):
         ordered = ivs if st == "+" else list(reversed(ivs))
-        feats = []
-        plan = []
+        feat_entries: List[Tuple[int, int, str]] = []
+        plan: List[str] = []
         cum = 0
         for ci, (a, b) in enumerate(ordered, 1):
             ph = ("A", "B", "C")[(3 - (cum % 3)) % 3]
             fname = f"CDS{ci}"
-            feats.append(f"{a}|{fname}|{b}|{st}|{ph}")
+            feat_entries.append((a, b, f"{a}|{fname}|{b}|{st}|{ph}"))
             plan.append(fname)
             cum += (b - a)
+        feat_entries.sort(key=lambda x: (x[0], x[1]))
+        feats = [item for _, _, item in feat_entries]
         blocks.append(f"{';'.join(feats)}>{'|'.join(plan)}")
         g_feats.append({
             "gene_idx": gi,
@@ -506,17 +553,18 @@ def decode_window_dag(
     return "<gene>".join(blocks), g_feats
 
 
-def eval_dag_on_dev(
+def eval_dag_on_bundle(
     cache_root: Path,
-    dev_jsonl: Path,
+    bundle_jsonl: Path,
     helixer_gff: Path,
     out_json: Path,
     cfg: Optional[Union[DagConfig, Dict[str, DagConfig]]] = None,
     benchmark_label: str = "Clean Dev",
 ) -> Dict[str, Any]:
-    """Run Semi-Markov DAG decoder across cached windows (both DN and EV) and score against Helixer."""
+    """Run Semi-Markov DAG decoder across cached windows (de_novo & evidence_on) and score vs Ref/Helixer."""
     cfg_by_mode = resolve_mode_configs(cfg)
-    rows = [json.loads(ln) for ln in open(dev_jsonl) if ln.strip()]
+    with open(bundle_jsonl, encoding="utf-8") as fh:
+        rows = [json.loads(ln) for ln in fh if ln.strip()]
     hel_map = AN.load_helixer_cds_structures(helixer_gff) if helixer_gff.is_file() else None
     tiers = [("all", list(range(len(rows))))] + [
         (f"tier_{L}", [i for i, r in enumerate(rows) if int(r.get("window_len", len(r["sequence"]))) == L])
@@ -536,8 +584,8 @@ def eval_dag_on_dev(
         orf_tot = {"n_tx": 0, "n_int_stop": 0, "n_fused": 0}
         for r in rows:
             rn = int(r["rn"])
-            npz = np.load(mdir / f"rn_{rn}.npz")
-            gsf, gf = decode_window_dag(r["sequence"], npz["seg_logits"], npz["bnd_logits"], mode_cfg)
+            with np.load(mdir / f"rn_{rn}.npz") as npz:
+                gsf, gf = decode_window_dag(r["sequence"], npz["seg_logits"], npz["bnd_logits"], mode_cfg)
             oa = DG.count_window_orf_and_fusions(r["sequence"], r["gff"], gsf)
             for k in orf_tot:
                 orf_tot[k] += oa[k]
@@ -579,6 +627,18 @@ def eval_dag_on_dev(
     md_path.write_text(md_txt)
     print(md_txt, flush=True)
     return report
+
+
+def eval_dag_on_dev(
+    cache_root: Path,
+    dev_jsonl: Path,
+    helixer_gff: Path,
+    out_json: Path,
+    cfg: Optional[Union[DagConfig, Dict[str, DagConfig]]] = None,
+    benchmark_label: str = "Clean Dev",
+) -> Dict[str, Any]:
+    """Backwards-compatible alias for `eval_dag_on_bundle`."""
+    return eval_dag_on_bundle(cache_root, dev_jsonl, helixer_gff, out_json, cfg=cfg, benchmark_label=benchmark_label)
 
 
 def main() -> None:

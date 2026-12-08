@@ -131,3 +131,58 @@ def test_t1_overhang_audit_and_eval_split_gated_flag_and_separate_cross_split_ge
         assert clean_gated['by_tile_split']['valid']['gated_matching_split']['unique_genes'] == 2
     finally:
         c.close()
+
+
+@pytest.mark.parametrize(
+    ("reason", "expected"),
+    [
+        ("CDS features 200 > 150", "cds_cap"),
+        ("CDS 200 > 150", "cds_cap"),
+        ("five_prime_UTR features 51 > 50", "other"),
+        ("no CDS: a GSF label requires at least one coding transcript", "no_cds"),
+    ],
+)
+def test_classify_cds_cap_matches_legacy_and_gsf_contract_formats(reason, expected):
+    assert report.classify(reason) == expected
+
+
+def test_classify_cds_cap_against_live_gsf_contract_check_caps():
+    n_cds = report.gc.CAPS["CDS"] + 1
+    feats = ";".join(f"{i * 10}|CDS{i + 1}|{i * 10 + 3}|+|A" for i in range(n_cds))
+    tx = "|".join(f"CDS{i + 1}" for i in range(n_cds))
+    gsf = f"{feats}>{tx}"
+    with pytest.raises(report.gc.CapError) as raised:
+        report.gc.check_caps(gsf)
+    assert str(raised.value) == f"CDS features {n_cds} > {report.gc.CAPS['CDS']}"
+    assert report.classify(str(raised.value)) == "cds_cap"
+
+
+def test_eval_tile_context_handles_unbacked_tiles_and_missing_tile_blocks():
+    c = _t1_audit_con()
+    try:
+        # Add a valid tile outside any tile_blocks span: not overhanging, but also not in t1_clean.
+        c.sql("INSERT INTO geneList VALUES ('s','w_no_block','Chr1',200000,230720,'valid',false)")
+        c.sql("INSERT INTO window_genes VALUES ('s','w_no_block','g_val2',false)")
+
+        caps, tile_rows, overhang_meta, memberships = report._eval_tile_context(c)
+        assert caps["has_tile_blocks"] is True
+        assert ("s", "w_no_block") not in overhang_meta
+        assert len(tile_rows) == 4
+        assert len(memberships) == 6
+
+        audit = report.t1_overhang_audit(c)
+        gated = report.eval_split_gated(c)
+        assert audit["by_tile_split"]["valid"]["forward_tiles"] == 3
+        assert gated["by_tile_split"]["valid"]["forward_tiles"] == 3
+        # Only w_clean_valid has matching tile_blocks coverage without overhang or cross-split genes.
+        assert gated["by_tile_split"]["valid"]["t1_clean"]["forward_tiles"] == 1
+
+        # Without tile_blocks table, both functions degrade consistently without schema breakage.
+        c.sql("DROP TABLE tile_blocks")
+        audit_no_tb = report.t1_overhang_audit(c)
+        gated_no_tb = report.eval_split_gated(c)
+        assert audit_no_tb["tile_blocks_available"] is False
+        assert audit_no_tb["by_tile_split"]["valid"]["overhang_cross_block_tiles"] is None
+        assert "t1_clean" not in gated_no_tb["by_tile_split"]["valid"]
+    finally:
+        c.close()

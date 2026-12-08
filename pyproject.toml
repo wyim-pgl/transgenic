@@ -27,4 +27,8 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "revision/scripts/tests"]
+testpaths = [
+    "tests",
+    "revision/scripts/tests",
+    "notes/b6_wp5_prep_20261022/dev_rc_seggate_20261205",
+]

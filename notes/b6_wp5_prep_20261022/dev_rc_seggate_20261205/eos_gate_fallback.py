@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import dataclasses
 import math
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple
 
-import torch
-import torch.nn.functional as F
+if TYPE_CHECKING:
+    import torch
 
 OK_STATUSES = ("non-empty-valid", "empty")
 
@@ -60,6 +60,9 @@ def make_gated_decode_hooks(
     max_alts: int = 6,
 ) -> Tuple[Callable[..., List[int]], Callable[..., Dict[str, Any]], DecodeTrace]:
     """Build paired (beam_decode_fn, validate_fn, trace) with optional EOS gate + fallback."""
+    import torch
+    import torch.nn.functional as F
+
     trace = DecodeTrace()
     alt_entries: List[Tuple[List[int], float]] = []
     gate = float(eos_min_prob) if (eos_min_prob is not None and float(eos_min_prob) > 0.0) else None

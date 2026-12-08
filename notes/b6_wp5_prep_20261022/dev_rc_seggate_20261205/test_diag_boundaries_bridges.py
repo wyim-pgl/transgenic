@@ -8,7 +8,9 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import _dag_cache_utils as CU  # noqa: E402
 import diag_dev_boundaries_and_chr4_bridges as DG  # noqa: E402
 import step4_proteome_eval as P4P  # noqa: E402
 
@@ -74,6 +76,91 @@ class TestDiagBoundariesAndBridges(unittest.TestCase):
         arr = np.array([0.1, 0.5, 0.9, 0.9, 0.4, 0.1, 0.7], dtype=np.float32)
         m = DG.extract_local_maxima_1d(arr, radius=2)
         self.assertEqual(list(np.flatnonzero(m)), [2, 6])
+
+    def test_fusion_audit_earliest_end_ignores_wide_enclosing_ref(self):
+        # Regression for #85: wide ref [0, 99) must NOT hide disjoint [10, 22) + [30, 42) fusion!
+        ref_gsf = (
+            "0|CDS1|99|+|A>CDS1"
+            "<gene>"
+            "10|CDS1|22|+|A>CDS1"
+            "<gene>"
+            "30|CDS1|42|+|A>CDS1"
+        )
+        seq = ["C"] * 120
+        seq[10:22] = list("ATGGCCGCCTAA")
+        seq[30:42] = list("ATGGCCGCCTAA")
+        dna = "".join(seq)
+        pred_gsf = "10|CDS1|22|+|A;30|CDS2|42|+|A>CDS1|CDS2"
+        oa = DG.count_window_orf_and_fusions(dna, ref_gsf, pred_gsf)
+        self.assertEqual(oa["n_tx"], 1)
+        self.assertEqual(oa["n_fused"], 1)
+
+    def test_match_role_recall_one_to_one_precision_le_one(self):
+        # Regression for #85: 1 pred matching 2 refs within +-tol must count tp=1 so precision <= 1.0!
+        tp, pr, rf = DG.match_role_recall([(100, "+"), (102, "+")], [(101, "+")], tol=3)
+        self.assertEqual((tp, pr, rf), (1, 1, 2))
+        self.assertLessEqual(tp / pr, 1.0)
+
+        # Symmetrically, 2 preds matching 1 ref within +-tol must count tp=1 (recall=1.0, precision=0.5).
+        tp2, pr2, rf2 = DG.match_role_recall([(101, "+")], [(100, "+"), (102, "+")], tol=3)
+        self.assertEqual((tp2, pr2, rf2), (1, 2, 1))
+        self.assertLessEqual(tp2 / rf2, 1.0)
+
+    def test_encode_dense_window_cache_provenance_and_fail_closed(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            cdir = p / "cache"
+            ev_p = p / "ev.npz"
+            ev_p.write_bytes(b"ev")
+            rows = [{"rn": 1, "sequence": "ATGC"}, {"rn": 2, "sequence": "CGTA"}]
+            meta = {"ckpt_sha256": "abc"}
+
+            # Missing ev_npz for evidence_on fails closed with FileNotFoundError!
+            with self.assertRaises(FileNotFoundError):
+                CU.encode_dense_window_cache(
+                    cdir, rows, meta,
+                    lambda r, is_dn: (np.zeros((4, 11)), np.zeros((5, 11))),
+                    ev_npz_path=p / "missing.npz",
+                )
+
+            # Unverified legacy .npz without meta.json must NOT be reused or stamped unless rebuilt.
+            (cdir / "de_novo").mkdir(parents=True, exist_ok=True)
+            np.savez(cdir / "de_novo" / "rn_1.npz", seg_logits=np.ones((4, 11), dtype=np.float16), bnd_logits=np.ones((5, 11), dtype=np.float16))
+            calls = []
+
+            def _enc(r, is_dn):
+                calls.append((int(r["rn"]), is_dn))
+                if len(calls) == 3:
+                    raise RuntimeError("mid-build failure")
+                L = len(r["sequence"])
+                return np.zeros((L, 11), dtype=np.float32), np.zeros((L + 1, 11), dtype=np.float32)
+
+            with self.assertRaises(RuntimeError):
+                CU.encode_dense_window_cache(cdir, rows, meta, _enc, ev_npz_path=ev_p)
+            self.assertFalse((cdir / "meta.json").is_file())
+
+            # Full rebuild writes meta.json atomically after all items succeed.
+            calls.clear()
+            CU.encode_dense_window_cache(
+                cdir, rows, meta,
+                lambda r, is_dn: (calls.append((int(r["rn"]), is_dn)) or np.zeros((4, 11)), np.zeros((5, 11))),
+                ev_npz_path=ev_p,
+            )
+            self.assertEqual(len(calls), 4)
+            self.assertTrue((cdir / "meta.json").is_file())
+
+            # Second run with matching meta reuses without re-encoding.
+            calls.clear()
+            ok, reason = CU.encode_dense_window_cache(
+                cdir, rows, meta,
+                lambda r, is_dn: (calls.append((int(r["rn"]), is_dn)) or np.zeros((4, 11)), np.zeros((5, 11))),
+                ev_npz_path=ev_p,
+            )
+            self.assertTrue(ok)
+            self.assertEqual(reason, "ok")
+            self.assertEqual(len(calls), 0)
 
 
 if __name__ == "__main__":

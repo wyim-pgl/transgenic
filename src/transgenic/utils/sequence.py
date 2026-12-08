@@ -114,40 +114,43 @@ def validateCDS(gff: str, seq: str, geneModel: str) -> Tuple[bool, str]:
 
 		# Validate each transcript independently
 		for transcript in transcripts:
-			seqlen = 0  # Cumulative CDS length for reading frame check
-			for i, typ in enumerate(transcript):
-				if "CDS" in typ:
-					if i == 0:
-						# First CDS in transcript: check start/stop codon
-						if strand == "+":
-							# Forward strand: first CDS must start with ATG
-							if seq[int(features[feature_index_dict[typ]][0]):int(features[feature_index_dict[typ]][0]) + 3] != "ATG":
-								valid = False
-								return (valid, f"Start codon missing in {features[feature_index_dict[typ]][1]} of {geneModel}.")
-						else:
-							# Reverse strand: first CDS (3' end) must have reverse-complement stop codon
-							if seq[int(features[feature_index_dict[typ]][0]):int(features[feature_index_dict[typ]][0]) + 3] not in stopCodonsRC:
-								valid = False
-								return (valid, f"Stop codon missing in {features[feature_index_dict[typ]][1]} of {geneModel}.")
-					lastCDS = typ  # Track the last CDS for stop codon check
-					# Accumulate CDS length (end - start)
-					seqlen += int(features[feature_index_dict[typ]][2]) - int(features[feature_index_dict[typ]][0])
+			cds_list = [t for t in transcript if "CDS" in t]
+			if not cds_list:
+				return (False, f"No CDS features found in transcript of {geneModel}.")
+
+			firstCDS = cds_list[0]
+			lastCDS = cds_list[-1]
+			first_feat = features[feature_index_dict[firstCDS]]
+			last_feat = features[feature_index_dict[lastCDS]]
+
+			# First CDS in transcript: check start/stop codon (even when UTRs precede CDS1)
+			first_start = int(first_feat[0])
+			if strand == "+":
+				# Forward strand: first CDS must start with ATG
+				if seq[first_start:first_start + 3] != "ATG":
+					return (False, f"Start codon missing in {first_feat[1]} of {geneModel}.")
+			else:
+				# Reverse strand: first CDS (3' end) must have reverse-complement stop codon
+				if seq[first_start:first_start + 3] not in stopCodonsRC:
+					return (False, f"Stop codon missing in {first_feat[1]} of {geneModel}.")
 
 			# Reading frame check: total CDS length must be a multiple of 3
+			seqlen = sum(
+				int(features[feature_index_dict[typ]][2]) - int(features[feature_index_dict[typ]][0])
+				for typ in cds_list
+			)
 			if seqlen % 3 != 0:
-				valid = False
-				return (valid, f"{geneModel} not a multiple of 3.")
+				return (False, f"{geneModel} not a multiple of 3.")
 
 			# Check stop codon at the end of the last CDS
+			last_end = int(last_feat[2])
 			if strand == "+":
-				if seq[int(features[feature_index_dict[lastCDS]][2]) - 3:int(features[feature_index_dict[lastCDS]][2])] not in stopCodons:
-					valid = False
-					return (valid, f"Stop codon missing in {features[feature_index_dict[lastCDS]][1]} of {geneModel}.")
+				if seq[last_end - 3:last_end] not in stopCodons:
+					return (False, f"Stop codon missing in {last_feat[1]} of {geneModel}.")
 			else:
 				# Reverse strand: last CDS (5' end) must have ATG reverse complement = CAT
-				if seq[int(features[feature_index_dict[lastCDS]][2]) - 3:int(features[feature_index_dict[lastCDS]][2])] != "CAT":
-					valid = False
-					return (valid, f"Start codon missing in {features[feature_index_dict[lastCDS]][1]} of {geneModel}.")
+				if seq[last_end - 3:last_end] != "CAT":
+					return (False, f"Start codon missing in {last_feat[1]} of {geneModel}.")
 	except Exception as e:
 		return (False, f"Error validating {geneModel}, skipping: {e}")
 	return (True, None)
@@ -225,8 +228,8 @@ def scanGlobalAttentionTokens(vocab: dict, tokenized_sequence: List[int], seqlen
 		if i == 0:
 			continue  # Skip first token (no previous token for double-token matching)
 
-		# Concatenate current and previous token strings for cross-token pattern matching
-		double_token = f"{id2vocab[token]}{id2vocab[tokenized_sequence[i - 1]]}"
+		# Concatenate previous and current token strings for cross-token pattern matching
+		double_token = f"{id2vocab[tokenized_sequence[i - 1]]}{id2vocab[token]}"
 
 		# ── Forward splice donor scanning ──
 		for site in spliceSites_fwd:
