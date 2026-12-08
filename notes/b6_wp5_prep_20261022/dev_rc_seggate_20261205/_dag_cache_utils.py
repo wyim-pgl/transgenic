@@ -88,8 +88,12 @@ def load_gsf_grammar(repo_dir: Optional[Union[str, Path]] = None):
     candidates: List[Path] = []
     if repo_dir:
         candidates.append(Path(repo_dir) / "src" / "transgenic" / "utils" / "gsf_grammar.py")
+    env_repo = os.environ.get("TRANSGENIC_REPO_DIR", "").strip()
+    if env_repo:
+        candidates.append(Path(env_repo) / "src" / "transgenic" / "utils" / "gsf_grammar.py")
     repo_root = Path(__file__).resolve().parents[3]
     candidates.append(repo_root / "src" / "transgenic" / "utils" / "gsf_grammar.py")
+    candidates.append(Path(__file__).resolve().parent.parent / "src_head" / "src" / "transgenic" / "utils" / "gsf_grammar.py")
     candidates.append(Path("/home/wyim/wp5/src_40c96b8/src/transgenic/utils/gsf_grammar.py"))
 
     for cand in candidates:

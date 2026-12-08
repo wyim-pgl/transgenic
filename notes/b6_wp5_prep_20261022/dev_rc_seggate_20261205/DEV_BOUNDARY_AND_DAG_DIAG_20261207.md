@@ -134,3 +134,30 @@ Driver: [step2_dag_rc_ensemble.py](step2_dag_rc_ensemble.py), [eval_step2_dag_oo
 | `valid240 (N=240)` | `evidence_on` | `0.7926` (`0.806/0.779`) | `0.7385` | `0.6908` | **`0.3440`** | **`0.4030`** | `155/234` (`195`) | `6/52` |
 
   - Remaining `#74` conclusion: post-hoc DAG filtering safely lifts EV structural F1 (`+0.36%p` to `+1.33%p`) and precision (`+0.8–2.6%p`), while closing the residual `holdout` `bp_p` gap (`0.687` vs `Track A-2 0.781`) without regressing multi-species recall requires `#72` (Epoch 3–4) / `#73` (`evidence_proj` unfreezing & dense intergenic training).
+
+## 7. 2026-12-08 Addendum — Post-`#85` (`f336502`) Parity & Unseen `A. thaliana Chr5` Validation (`4.13-Mb Test` + `32` Empty Tiles)
+
+### 7a. Post-`#85` Cached Verification (`pgl-gpu`, `0` Retraining, [`results/diag_20261208/diag_f336502/`](results/diag_20261208/diag_f336502/))
+- **Unit tests (`pgl-gpu`, `transgenic_wp5`):** `31/31 OK` (`0.043s`); local `outrigger-env` `30 passed, 1 torch-skipped`.
+- **`dev` boundary stage (`1:1` matching fix in `diag_dev_boundaries_and_chr4_bridges.py`):** `de_novo 800/Mb` `0-bp` recall `start 0.874 / stop 0.805 / donor 0.931 / acceptor 0.901` (`1500/Mb`: `0.903 / 0.856 / 0.935 / 0.922`); `evidence_on 800/Mb` `0.903 / 0.868 / 0.958 / 0.935`.
+- **Cached DAG OOF (`FWD+RC`, `step2_dag_decoder.py` Pareto & `-`-strand fixes):**
+  - `dev_rc` (`N=102`): DN `0.7864 / 0.6919 / 0.6358 / tx 0.3060 / ic 0.3279` (`emp=2/12`, `*=0`); EV `0.8328 / 0.7536 / 0.7118 / tx 0.4508 / ic 0.4503` (`140/163` hits, `*=0, fused=0`).
+  - `holdout_rc` (`N=102`): DN `0.7693 / 0.6881 / 0.6349 / tx 0.3596 / ic 0.3922` (`105/147`, `emp=2/12`, `*=0, fused=0`); EV `0.7604 / 0.6664 / 0.6312 / tx 0.4377 / ic 0.4351` (`117/147`, `emp=3/12`, `*=0, fused=0`).
+  - `cohort180_rc` (`N=180`): DN `0.7519 / 0.7082 / 0.6616 / tx 0.3325 / ic 0.3540` (`124/216` > `Helixer 0.3177/0.3254`, `*=0, fused=0`); EV `0.7730 / 0.7322 / 0.6917 / tx 0.3879 / ic 0.4074` (`129/216`, `*=0, fused=0`).
+  - `valid240_rc` (`N=240`): DN `0.7597 / 0.7090 / 0.6550 / tx 0.2834 / ic 0.3568` (`147/234`, `emp=5/52`, `*=0, fused=0`); EV `0.7918 / 0.7364 / 0.6885 / tx 0.3393 / ic 0.3970` (`155/234`, `emp=6/52`, `*=0, fused=0`).
+
+### 7b. Non-`Chr4` Whole-Chromosome & Strictly Unseen `Chr5` `test`-Block Benchmark (`0` Tuning, `0` Retraining)
+- **`Chr5` split audit (`b5_full_b6_v1.db` + `step3_t1_clean_indices.json`):** `26,975,502 bp` (`878` tiles, `6,318` Ref genes, `32` empty `61.44-kb` centromeric tiles in `11,028,480..13,301,760`). `Chr5` has `4` unseen `test` blocks totaling **`4.13 Mb`** (`8,257,536..9,289,728`, `17,547,264..19,611,648` [2.06 Mb contiguous], `21,676,032..22,708,224`; **`1,027` Ref genes**, `1,317` mRNAs) and was never used for Step 2 DAG development. (Note: across *A. thaliana*, all 5 nuclear chromosomes contain `train` blocks in `b5_full_b6_v1.db`, with unseen `test` spans on `Chr1` `5.16 Mb`, `Chr2` `2.06 Mb`, `Chr4` `1.03 Mb`, `Chr5` `4.13 Mb`.)
+- **Whole `Chr5` (`878` tiles, [`results/diag_20261208/chr5_unseen_20261208/`](results/diag_20261208/chr5_unseen_20261208/)):**
+  - `dag_de_novo` (`FWD+RC`, `5,280` tx): `cds_bp_f1 0.9228` (`Base Sn/Sp 87.9/97.1%`), `bf1 0.8861`, `iv 0.8465`, **`tx_f1 0.5448`**, **`ic_f1 0.5814`**, Exact Ref `3,505/6,318` (`Hits 5,188`), `Int * = 0`, Fused `66 (135)`, `Empty FP tiles = 1/32 (369 bp)`, Intergenic `167,404 bp`, `BUSCO 25.7% (597)` (`Ref 27.6% [641]`), `OMArk Consistent A:98.41% (U:1.16%)`.
+  - `Helixer` (`land_plant.h5`, `6,281` tx): `cds_bp_f1 0.9635` (`Base Sn/Sp 96.6/96.1%`), `bf1 0.9137`, `iv 0.8796`, `tx_f1 0.6546`, `ic_f1 0.6477`, Exact Ref `4,539/6,318`, Fused `21 (43)`, `Empty FP tiles = 5/32 (14,001 bp)`, Intergenic `262,161 bp`, `BUSCO 27.5% (639)`, `OMArk Consistent A:95.65% (U:3.87%)`.
+- **Strictly Unseen `4.13-Mb` `test` Blocks (`1,027` Ref Genes) + `32` Empty Centromeric Tiles (`run_chr5_unseen_phase_b.sh`):**
+
+| Arm (`0` Retraining) | Test Pred Tx | `cds_bp_f1` | `bf1` | `iv_f1` | **`tx_f1`** | **`ic_f1`** | Base `Sn/Sp` | Exact Ref (`1,027`) | `Int *` | Fused (`Ref`) | Test Intergenic `bp` | `32` Empty Tiles FP (`bp`) |
+|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---|---:|---|
+| `dn_d2_raw` | `1,005` | `0.8539` | `0.7641` | `0.6693` | `0.2541` | `0.2711` | `87.0 / 83.9` | `281` | `381` | `100` (`149`) | `146,712` | `17/32` (`40,141`) |
+| `dn_d2_seg050` | `959` | `0.8829` | `0.7712` | `0.6768` | `0.2595` | `0.2749` | `85.8 / 90.9` | `281` | `345` | `96` (`135`) | `80,808` | `5/32` (`3,936`) |
+| **`dag_de_novo`** (`FWD+RC`) | `851` | **`0.9126`** | **`0.8783`** | **`0.8380`** | **`0.5418`** | **`0.5782`** | `86.8 / 96.3` | **`564`** | **`0`** | `12` (`25`) | **`37,947`** | **`1/32` (`369`)** |
+| `helixer` (`land_plant.h5`) | `1,013` | `0.9686` | `0.9174` | `0.8835` | `0.6640` | `0.6555` | `96.6 / 97.1` | `745` | `0` | `4` (`8`) | `28,722` | `5/32` (`14,001`) |
+
+- **Conclusion on non-`Chr4` unseen DNA (`Chr5` `4.13-Mb test`):** Replacing autoregressive `DN D2 + seg>=0.50` with `Step 2 DAG de_novo (FWD+RC)` **more than doubles** both `tx_f1` (`0.2595 -> 0.5418`) and `ic_f1` (`0.2749 -> 0.5782`) while lifting `cds_bp_f1` (`0.8829 -> 0.9126`), eliminating `345 -> 0` internal-stop transcripts, cutting fused transcripts `96 -> 12`, halving intergenic FP (`80,808 -> 37,947 bp`), and reducing empty-tile FP (`5/32 [3,936 bp] -> 1/32 [369 bp]`, also `38x` fewer empty-tile FP bp than `Helixer`'s `14,001 bp`).

@@ -84,13 +84,35 @@ def classify_dag_gsf_status(gsf: str, window_len: int, gsf_grammar_mod: Any) -> 
     return "non-empty-valid" if not gsf_grammar_mod.validate_gsf(gsf, window_len, v3=True) else "invalid"
 
 
-def subset_gff3_by_span(gff_path: Path, out_path: Path, chrom: str, lo0: int, hi0: int) -> int:
-    """Write GFF3 subset containing genes/mRNAs/CDS whose mRNA CDS span lies inside [lo0, hi0)."""
+def parse_test_blocks(spec: str, chrom: str) -> List[Tuple[int, int]]:
+    """Parse comma-separated `start0:end0` spans (defaulting to Chr4 1.03-Mb test block)."""
+    raw = (spec or "").strip()
+    if not raw:
+        return [(CHR4_TEST_LO, CHR4_TEST_HI)] if chrom == "Chr4" else []
+    spans: List[Tuple[int, int]] = []
+    for part in raw.split(","):
+        tok = part.strip()
+        if not tok:
+            continue
+        if ":" not in tok:
+            raise ValueError(f"Invalid --test-blocks span {tok!r}; expected start0:end0")
+        lo_s, hi_s = tok.split(":", 1)
+        lo, hi = int(lo_s), int(hi_s)
+        if lo < 0 or hi <= lo:
+            raise ValueError(f"Invalid --test-blocks span bounds: {lo}..{hi}")
+        spans.append((lo, hi))
+    return sorted(spans)
+
+
+def subset_gff3_by_spans(
+    gff_path: Path, out_path: Path, chrom: str, spans: Sequence[Tuple[int, int]]
+) -> int:
+    """Write GFF3 subset containing genes/mRNAs/CDS whose full mRNA CDS span lies inside any [lo0, hi0)."""
     tx_cds, mrna2g = parse_gff3_txs(gff_path, chrom)
     kept_mrnas = {
         tid
         for tid, ivs in tx_cds.items()
-        if min(a for a, _, _ in ivs) >= lo0 and max(b for _, b, _ in ivs) <= hi0
+        if any(min(a for a, _, _ in ivs) >= lo0 and max(b for _, b, _ in ivs) <= hi0 for lo0, hi0 in spans)
     }
     kept_genes = {mrna2g.get(tid, tid) for tid in kept_mrnas}
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -111,6 +133,134 @@ def subset_gff3_by_span(gff_path: Path, out_path: Path, chrom: str, lo0: int, hi
             elif ft in ("CDS", "exon") and any(pid in kept_mrnas for pid in attrs.get("Parent", "").split(",")):
                 dst.write(ln if ln.endswith("\n") else ln + "\n")
     return len(kept_mrnas)
+
+
+def subset_gff3_by_span(gff_path: Path, out_path: Path, chrom: str, lo0: int, hi0: int) -> int:
+    """Write GFF3 subset containing genes/mRNAs/CDS whose mRNA CDS span lies inside [lo0, hi0)."""
+    return subset_gff3_by_spans(gff_path, out_path, chrom, [(lo0, hi0)])
+
+
+def _intervals_overlap_any(iv_a: Tuple[int, int], sorted_ivs: Sequence[Tuple[int, int]]) -> bool:
+    import bisect
+
+    a, b = iv_a
+    if not sorted_ivs:
+        return False
+    starts = [x[0] for x in sorted_ivs]
+    idx = bisect.bisect_left(starts, b)
+    for j in range(idx):
+        if sorted_ivs[j][1] > a:
+            return True
+    return False
+
+
+def audit_empty_tiles_and_intergenic_fp(
+    ref_cds: Path,
+    pred_cds: Path,
+    chrom: str,
+    clen: int,
+    tiles: Sequence[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Measure empty-tile FP rate (0-Ref-CDS tiles) and predicted CDS bases outside Ref CDS / gene spans."""
+    ref_tx, mrna2g_r = parse_gff3_txs(ref_cds, chrom)
+    pred_tx, _ = parse_gff3_txs(pred_cds, chrom)
+
+    ref_cds_mask = np.zeros(clen, dtype=bool)
+    ref_gene_span_mask = np.zeros(clen, dtype=bool)
+    ref_gene_bounds: Dict[str, List[int]] = {}
+    ref_cds_ivs: List[Tuple[int, int]] = []
+    for tid, ivs in ref_tx.items():
+        gid = mrna2g_r.get(tid, tid)
+        for a, b, _ in ivs:
+            a0, b0 = max(0, a), min(clen, b)
+            if b0 > a0:
+                ref_cds_mask[a0:b0] = True
+                ref_cds_ivs.append((a0, b0))
+                if gid not in ref_gene_bounds:
+                    ref_gene_bounds[gid] = [a0, b0]
+                else:
+                    ref_gene_bounds[gid][0] = min(ref_gene_bounds[gid][0], a0)
+                    ref_gene_bounds[gid][1] = max(ref_gene_bounds[gid][1], b0)
+    for lo0, hi0 in ref_gene_bounds.values():
+        ref_gene_span_mask[lo0:hi0] = True
+    ref_cds_ivs.sort()
+
+    pred_cds_mask = np.zeros(clen, dtype=bool)
+    pred_spans: List[Tuple[str, int, int, List[Tuple[int, int]]]] = []
+    for tid, ivs in pred_tx.items():
+        lo0 = max(0, min(a for a, _, _ in ivs))
+        hi0 = min(clen, max(b for _, b, _ in ivs))
+        cleaned = [(max(0, a), min(clen, b)) for a, b, _ in ivs if min(clen, b) > max(0, a)]
+        for a0, b0 in cleaned:
+            pred_cds_mask[a0:b0] = True
+        if cleaned:
+            pred_spans.append((tid, lo0, hi0, cleaned))
+
+    n_empty_tiles = 0
+    n_empty_tiles_fp = 0
+    empty_tile_mask = np.zeros(clen, dtype=bool)
+    fp_tx_ids: set = set()
+    for t in tiles:
+        ws, we = int(t["start0"]), int(t["end0"])
+        if not _intervals_overlap_any((ws, we), ref_cds_ivs):
+            n_empty_tiles += 1
+            empty_tile_mask[ws:we] = True
+            hit_empty = False
+            for tid, _, _, pivs in pred_spans:
+                if any(b0 > ws and a0 < we for a0, b0 in pivs):
+                    fp_tx_ids.add(tid)
+                    hit_empty = True
+            if hit_empty:
+                n_empty_tiles_fp += 1
+
+    total_pred_bp = int(pred_cds_mask.sum())
+    total_ref_bp = int(ref_cds_mask.sum())
+    return {
+        "n_tiles": len(tiles),
+        "n_empty_ref_tiles": n_empty_tiles,
+        "n_empty_ref_tiles_fp": n_empty_tiles_fp,
+        "empty_tile_fp_rate": (n_empty_tiles_fp / n_empty_tiles) if n_empty_tiles else 0.0,
+        "empty_tile_fp_tx": len(fp_tx_ids),
+        "empty_tile_fp_bp": int((pred_cds_mask & empty_tile_mask).sum()),
+        "total_ref_cds_bp": total_ref_bp,
+        "total_pred_cds_bp": total_pred_bp,
+        "pred_bp_outside_ref_cds": int((pred_cds_mask & (~ref_cds_mask)).sum()),
+        "pred_bp_outside_ref_gene_span": int((pred_cds_mask & (~ref_gene_span_mask)).sum()),
+    }
+
+
+def audit_external_chrom_gff3(
+    seq: str,
+    ref_cds: Path,
+    pred_gff3: Path,
+    chrom: str,
+    tiles: Sequence[Dict[str, Any]],
+    test_spans: Sequence[Tuple[int, int]],
+    ref_test_cds: Optional[Path],
+    work_dir: Path,
+    gffcompare_bin: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Evaluate any external whole-chromosome GFF3 under identical CDS, test-block, ORF/fusion, and empty/intergenic metrics."""
+    clen = len(seq)
+    work_dir.mkdir(parents=True, exist_ok=True)
+    norm_pred = S4.filter_and_normalize_ref_gff3(pred_gff3, work_dir / "pred_norm.cds_only.gff3", chroms=[chrom], cds_only=True)
+    scores = S4.score_whole_genome_cds(ref_cds, norm_pred, chroms=[chrom])
+    out: Dict[str, Any] = {
+        "scores": scores,
+        "orf_and_fusions": audit_gff_orf_fusions_and_exact(seq, ref_cds, norm_pred, chrom),
+        "empty_and_intergenic_fp": audit_empty_tiles_and_intergenic_fp(ref_cds, norm_pred, chrom, clen, tiles),
+    }
+    if gffcompare_bin:
+        out["gffcompare"] = S4.run_gffcompare(ref_cds, norm_pred, work_dir / "cmp_ext", gffcompare_bin)
+    if test_spans and ref_test_cds is not None and ref_test_cds.is_file():
+        pred_test = work_dir / "pred_test_blocks.cds_only.gff3"
+        subset_gff3_by_spans(norm_pred, pred_test, chrom, test_spans)
+        out["test_block_scores"] = S4.score_whole_genome_cds(ref_test_cds, pred_test, chroms=[chrom])
+        out["test_block_orf_fusions"] = audit_gff_orf_fusions_and_exact(seq, ref_test_cds, pred_test, chrom)
+    else:
+        out["test_block_scores"] = None
+        out["test_block_orf_fusions"] = None
+    return out
 
 
 def audit_gff_orf_fusions_and_exact(
@@ -407,11 +557,14 @@ def run_chr4_oof(
     ref_cds = S4.filter_and_normalize_ref_gff3(
         Path(args.ref_gff3), out_dir / "ref.cds_only.gff3", chroms=[args.chrom], cds_only=True
     )
+    test_spans = parse_test_blocks(getattr(args, "test_blocks", ""), args.chrom)
     ref_test_cds = out_dir / "ref_test_block.cds_only.gff3"
-    n_test_ref_mrna = subset_gff3_by_span(ref_cds, ref_test_cds, args.chrom, CHR4_TEST_LO, CHR4_TEST_HI)
+    n_test_ref_mrna = subset_gff3_by_spans(ref_cds, ref_test_cds, args.chrom, test_spans) if test_spans else 0
     hel_p = Path(args.helixer_chr4_gff3) if args.helixer_chr4_gff3 and Path(args.helixer_chr4_gff3).is_file() else None
     gffcmp_bin = S4.find_gffcompare()
     gsf_grammar = CU.load_gsf_grammar(getattr(args, "repo_dir", None))
+    json_name = "step2_dag_chr4.json" if args.chrom == "Chr4" else f"step2_dag_{args.chrom.lower()}.json"
+    md_name = "step2_dag_chr4.md" if args.chrom == "Chr4" else f"step2_dag_{args.chrom.lower()}.md"
 
     _configure_offline_hf()
     model = ctx = ev_lk = ts_mod = None
@@ -434,6 +587,7 @@ def run_chr4_oof(
         "tile_len": args.tile_len,
         "stride": args.stride,
         "n_tiles": len(tiles),
+        "test_spans": [list(s) for s in test_spans],
         "use_rc_ensemble": bool(args.use_rc_ensemble),
         "w_rc": float(args.w_rc) if args.use_rc_ensemble else 0.0,
         "max_bnd_boost": float(args.max_bnd_boost) if args.use_rc_ensemble else 0.0,
@@ -481,7 +635,7 @@ def run_chr4_oof(
 
             if not reused:
                 if not tile_meta_ok:
-                    print(f"  [Chr4 {mode}: rebuilding {tiles_jsonl} ({tile_meta_reason})]", flush=True)
+                    print(f"  [{args.chrom} {mode}: rebuilding {tiles_jsonl} ({tile_meta_reason})]", flush=True)
                 tiles_meta_path.unlink(missing_ok=True)
                 _ensure()
                 t0 = time.time()
@@ -520,7 +674,7 @@ def run_chr4_oof(
                     })
                     if (tidx + 1) % 100 == 0 or tidx + 1 == len(tiles):
                         torch.cuda.empty_cache()
-                        print(f"  [Chr4 {mode}: {tidx+1}/{len(tiles)} t={time.time()-t0:.1f}s]", flush=True)
+                        print(f"  [{args.chrom} {mode}: {tidx+1}/{len(tiles)} t={time.time()-t0:.1f}s]", flush=True)
                 CU.write_text_atomic(tiles_jsonl, "".join(json.dumps(row) + "\n" for row in tmp_rows))
                 _write_cache_meta(tiles_meta_path, expected_tile_meta)
                 scored_rows = tmp_rows
@@ -542,11 +696,17 @@ def run_chr4_oof(
             )
             pred_cds = arm_dir / "pred.cds_only.gff3"
             pred_test = arm_dir / "pred_test_block.cds_only.gff3"
-            subset_gff3_by_span(pred_cds, pred_test, args.chrom, CHR4_TEST_LO, CHR4_TEST_HI)
-            summ["test_block_scores"] = S4.score_whole_genome_cds(ref_test_cds, pred_test, chroms=[args.chrom])
+            if test_spans:
+                subset_gff3_by_spans(pred_cds, pred_test, args.chrom, test_spans)
+                summ["test_block_scores"] = S4.score_whole_genome_cds(ref_test_cds, pred_test, chroms=[args.chrom])
+                summ["test_block_orf_fusions"] = audit_gff_orf_fusions_and_exact(seq, ref_test_cds, pred_test, args.chrom)
+            else:
+                summ["test_block_scores"] = None
+                summ["test_block_orf_fusions"] = None
             summ["orf_and_fusions"] = audit_gff_orf_fusions_and_exact(seq, ref_cds, pred_cds, args.chrom)
+            summ["empty_and_intergenic_fp"] = audit_empty_tiles_and_intergenic_fp(ref_cds, pred_cds, args.chrom, clen, tiles)
             results["modes"][mode] = summ
-            (out_dir / "step2_dag_chr4.json").write_text(json.dumps(results, indent=1) + "\n")
+            (out_dir / json_name).write_text(json.dumps(results, indent=1) + "\n")
     finally:
         if ev_lk is not None:
             ev_lk.close()
@@ -560,29 +720,43 @@ def run_chr4_oof(
         if args.use_rc_ensemble
         else ""
     )
+    n_ref_g = next(iter(results["modes"].values()))["orf_and_fusions"]["n_ref_genes"] if results["modes"] else 0
+    span_mb = sum(b - a for a, b in test_spans) / 1e6
+    test_hdr = f"Unseen `{span_mb:.2f}-Mb` `tx / ic / bp`" if test_spans else "Test `N/A`"
     md = [
-        f"# Step 2 Semi-Markov DAG (`dev`-Locked{ens_suffix}) on Whole `A. thaliana Chr4` (`0` Retraining)",
+        f"# Step 2 Semi-Markov DAG (`dev`-Locked{ens_suffix}) on Whole `A. thaliana {args.chrom}` (`0` Retraining)",
         "",
-        "| Mode | Genes | `cds_bp_f1` | `bf1` | `iv_f1` | `tx_f1` | `ic_f1` | Base `Sn/Sp` | Exact Ref (`4,128`) | Hits (`4,128`) | `Int * tx` | Fused tx (Ref) | Unseen `1-Mb` `tx / ic / bp` |",
-        "|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---|",
+        f"| Mode | Genes | `cds_bp_f1` | `bf1` | `iv_f1` | `tx_f1` | `ic_f1` | Base `Sn/Sp` | Exact Ref (`{n_ref_g:,}`) | Hits (`{n_ref_g:,}`) | `Int * tx` | Fused tx (Ref) | Empty FP tiles | {test_hdr} |",
+        "|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---|",
     ]
     for mode, summ in results["modes"].items():
         sc = summ["scores"]
-        ts = summ["test_block_scores"]
+        ts = summ.get("test_block_scores")
         oa = summ["orf_and_fusions"]
+        ef = summ.get("empty_and_intergenic_fp", {})
         bs = summ.get("gffcompare", {}).get("levels", {}).get("base", {})
         rc = summ["recovery"]
+        ts_str = (
+            "`"
+            + " / ".join(
+                f"{ts[k]:.4f}" if ts.get(k) is not None else "N/A"
+                for k in ("cds_tx_exact", "intron_chain_exact", "cds_bp_f1")
+            )
+            + "`"
+            if ts
+            else "—"
+        )
+        emp_str = f"`{ef.get('n_empty_ref_tiles_fp', 0)}/{ef.get('n_empty_ref_tiles', 0)}`"
         md.append(
             f"| `dag_{mode}` | `{summ['n_pred_genes']:,}` | `{sc['cds_bp_f1']:.4f}` | `{sc['boundary_f1']:.4f}` | "
             f"`{sc['interval_f1']:.4f}` | **`{sc['cds_tx_exact']:.4f}`** | **`{sc['intron_chain_exact']:.4f}`** | "
             f"`{bs.get('sn', 0):.1f} / {bs.get('sp', 0):.1f}` | **`{oa['exact_ref_genes']:,}`** | "
             f"`{rc['ref_genes_cds_ov1bp_hit']:,}` | `{oa['n_int_stop_tx']:,}` (`{oa['n_tx']:,}`) | "
-            f"`{oa['n_fused_tx']}` (`{oa['n_fused_ref_genes']}`) | "
-            f"`{ts['cds_tx_exact']:.4f} / {ts['intron_chain_exact']:.4f} / {ts['cds_bp_f1']:.4f}` |"
+            f"`{oa['n_fused_tx']}` (`{oa['n_fused_ref_genes']}`) | {emp_str} | {ts_str} |"
         )
     md_txt = "\n".join(md) + "\n"
-    (out_dir / "step2_dag_chr4.md").write_text(md_txt)
-    (out_dir / "step2_dag_chr4.json").write_text(json.dumps(results, indent=1) + "\n")
+    (out_dir / md_name).write_text(md_txt)
+    (out_dir / json_name).write_text(json.dumps(results, indent=1) + "\n")
     print(md_txt, flush=True)
     return results
 
@@ -616,6 +790,7 @@ def main() -> None:
     ap.add_argument("--genome-ev", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step4_eval_bundles/ath_chr4_ev.npz")
     ap.add_argument("--helixer-chr4-gff3", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step4_step3_v2_20261204/whole_genome/helixer_subset.cds_only.gff3")
     ap.add_argument("--chrom", default="Chr4")
+    ap.add_argument("--test-blocks", default="", help="Comma-separated start0:end0 unseen test spans; defaults to Chr4 1.03-Mb block when chrom=Chr4")
     ap.add_argument("--tile-len", type=int, default=61440)
     ap.add_argument("--stride", type=int, default=30720)
     ap.add_argument("--edge-margin", type=int, default=1000)
@@ -639,7 +814,7 @@ def main() -> None:
     out_dir = Path(args.out_dir)
     bname = args.bench_name
     holdout_sub = f"{bname}_oof_rc" if args.use_rc_ensemble else f"{bname}_oof"
-    chr4_sub = "chr4_oof_rc" if args.use_rc_ensemble else "chr4_oof"
+    chr4_sub = f"{args.chrom.lower()}_oof_rc" if args.use_rc_ensemble else f"{args.chrom.lower()}_oof"
     if args.run_holdout:
         run_holdout_oof(args, cfg_map, out_dir / holdout_sub)
     if args.run_chr4:

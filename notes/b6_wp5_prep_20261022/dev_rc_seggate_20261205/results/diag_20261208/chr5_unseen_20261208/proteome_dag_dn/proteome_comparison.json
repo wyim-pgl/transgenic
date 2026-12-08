@@ -1,0 +1,254 @@
+{
+ "schema": "step4_proteome_comparison_v1",
+ "fasta": "/home/pgl/scratch1/wyim/transgenic_data/genomes_src/genomes/Athaliana_167_TAIR10.fa",
+ "busco_lineage": "eudicots_odb10",
+ "omark_db": "/data/sda1/wyim/data/Deschampsia/omamerdb/LUCA.h5",
+ "omark_taxid": 3702,
+ "arms": {
+  "ref": {
+   "gff3": "/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr5_unseen_20261208/proteome_dag_dn/ref_subset.full.gff3",
+   "proteome": {
+    "n_gff_genes": 6318,
+    "n_raw_proteins": 8089,
+    "n_primary_proteins": 6318,
+    "pep_path": "/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr5_unseen_20261208/proteome_dag_dn/ref.pep"
+   },
+   "busco": {
+    "complete_pct": 27.6,
+    "single_pct": 26.7,
+    "duplicated_pct": 0.9,
+    "fragmented_pct": 0.5,
+    "missing_pct": 72.0,
+    "n_total": 2326,
+    "complete_cnt": 641,
+    "single_cnt": 620,
+    "duplicated_cnt": 21,
+    "fragmented_cnt": 11,
+    "missing_cnt": 1674,
+    "notation": "C:27.6%[S:26.7%,D:0.9%],F:0.5%,M:72.0%,n:2326",
+    "status": "ok",
+    "cached": false,
+    "summary_file": "/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr5_unseen_20261208/proteome_dag_dn/ref_busco/short_summary.specific.eudicots_odb10.ref_busco.txt"
+   },
+   "omark": {
+    "clade": "Brassicaceae",
+    "n_hogs": 17996,
+    "n_proteins": 6318,
+    "hog_single_cnt": 4288,
+    "hog_dup_cnt": 210,
+    "hog_dup_unexpected_cnt": 26,
+    "hog_dup_expected_cnt": 184,
+    "hog_missing_cnt": 13498,
+    "hog_single_pct": 23.83,
+    "hog_dup_pct": 1.17,
+    "hog_dup_unexpected_pct": 0.14,
+    "hog_dup_expected_pct": 1.02,
+    "hog_missing_pct": 75.01,
+    "consistent_cnt": 5992,
+    "consistent_partial_cnt": 130,
+    "consistent_frag_cnt": 33,
+    "inconsistent_cnt": 30,
+    "inconsistent_partial_cnt": 16,
+    "inconsistent_frag_cnt": 3,
+    "contamination_cnt": 0,
+    "unknown_cnt": 296,
+    "consistent_pct": 94.84,
+    "consistent_partial_pct": 2.06,
+    "consistent_frag_pct": 0.52,
+    "inconsistent_pct": 0.47,
+    "inconsistent_partial_pct": 0.25,
+    "inconsistent_frag_pct": 0.05,
+    "contamination_pct": 0.0,
+    "unknown_pct": 4.69,
+    "detected_species": [
+     {
+      "clade": "Arabidopsis thaliana",
+      "taxid": 3702,
+      "n_proteins": 6022,
+      "pct": 95.31
+     }
+    ],
+    "status": "ok",
+    "cached": false,
+    "sum_file": "/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr5_unseen_20261208/proteome_dag_dn/ref_omark/ref.sum",
+    "omamer_file": "/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr5_unseen_20261208/proteome_dag_dn/ref.omamer"
+   }
+  },
+  "transgenic_v2": {
+   "gff3": "/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr5_unseen_20261208/chr5_oof_rc/dag_de_novo/pred.cds_only.gff3",
+   "proteome": {
+    "n_gff_genes": 5280,
+    "n_raw_proteins": 5280,
+    "n_primary_proteins": 5280,
+    "pep_path": "/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr5_unseen_20261208/proteome_dag_dn/transgenic_v2.pep"
+   },
+   "busco": {
+    "complete_pct": 25.7,
+    "single_pct": 24.8,
+    "duplicated_pct": 0.9,
+    "fragmented_pct": 0.9,
+    "missing_pct": 73.5,
+    "n_total": 2326,
+    "complete_cnt": 597,
+    "single_cnt": 577,
+    "duplicated_cnt": 20,
+    "fragmented_cnt": 20,
+    "missing_cnt": 1709,
+    "notation": "C:25.7%[S:24.8%,D:0.9%],F:0.9%,M:73.5%,n:2326",
+    "status": "ok",
+    "cached": false,
+    "summary_file": "/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr5_unseen_20261208/proteome_dag_dn/transgenic_v2_busco/short_summary.specific.eudicots_odb10.transgenic_v2_busco.txt"
+   },
+   "omark": {
+    "clade": "Brassicaceae",
+    "n_hogs": 17996,
+    "n_proteins": 5280,
+    "hog_single_cnt": 4281,
+    "hog_dup_cnt": 171,
+    "hog_dup_unexpected_cnt": 37,
+    "hog_dup_expected_cnt": 134,
+    "hog_missing_cnt": 13544,
+    "hog_single_pct": 23.79,
+    "hog_dup_pct": 0.95,
+    "hog_dup_unexpected_pct": 0.21,
+    "hog_dup_expected_pct": 0.74,
+    "hog_missing_pct": 75.26,
+    "consistent_cnt": 5196,
+    "consistent_partial_cnt": 135,
+    "consistent_frag_cnt": 81,
+    "inconsistent_cnt": 23,
+    "inconsistent_partial_cnt": 10,
+    "inconsistent_frag_cnt": 4,
+    "contamination_cnt": 0,
+    "unknown_cnt": 61,
+    "consistent_pct": 98.41,
+    "consistent_partial_pct": 2.56,
+    "consistent_frag_pct": 1.53,
+    "inconsistent_pct": 0.44,
+    "inconsistent_partial_pct": 0.19,
+    "inconsistent_frag_pct": 0.08,
+    "contamination_pct": 0.0,
+    "unknown_pct": 1.16,
+    "detected_species": [
+     {
+      "clade": "Arabidopsis thaliana",
+      "taxid": 3702,
+      "n_proteins": 5219,
+      "pct": 98.84
+     }
+    ],
+    "status": "ok",
+    "cached": false,
+    "sum_file": "/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr5_unseen_20261208/proteome_dag_dn/transgenic_v2_omark/transgenic_v2.sum",
+    "omamer_file": "/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr5_unseen_20261208/proteome_dag_dn/transgenic_v2.omamer"
+   }
+  },
+  "helixer": {
+   "gff3": "/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr5_unseen_20261208/proteome_dag_dn/helixer_subset.full.gff3",
+   "proteome": {
+    "n_gff_genes": 6281,
+    "n_raw_proteins": 6281,
+    "n_primary_proteins": 6281,
+    "pep_path": "/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr5_unseen_20261208/proteome_dag_dn/helixer.pep"
+   },
+   "busco": {
+    "complete_pct": 27.5,
+    "single_pct": 26.5,
+    "duplicated_pct": 0.9,
+    "fragmented_pct": 0.5,
+    "missing_pct": 72.0,
+    "n_total": 2326,
+    "complete_cnt": 639,
+    "single_cnt": 617,
+    "duplicated_cnt": 22,
+    "fragmented_cnt": 12,
+    "missing_cnt": 1675,
+    "notation": "C:27.5%[S:26.5%,D:0.9%],F:0.5%,M:72.0%,n:2326",
+    "status": "ok",
+    "cached": false,
+    "summary_file": "/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr5_unseen_20261208/proteome_dag_dn/helixer_busco/short_summary.specific.eudicots_odb10.helixer_busco.txt"
+   },
+   "omark": {
+    "clade": "Brassicaceae",
+    "n_hogs": 17996,
+    "n_proteins": 6281,
+    "hog_single_cnt": 4610,
+    "hog_dup_cnt": 220,
+    "hog_dup_unexpected_cnt": 48,
+    "hog_dup_expected_cnt": 172,
+    "hog_missing_cnt": 13166,
+    "hog_single_pct": 25.62,
+    "hog_dup_pct": 1.22,
+    "hog_dup_unexpected_pct": 0.27,
+    "hog_dup_expected_pct": 0.96,
+    "hog_missing_pct": 73.16,
+    "consistent_cnt": 6008,
+    "consistent_partial_cnt": 181,
+    "consistent_frag_cnt": 107,
+    "inconsistent_cnt": 30,
+    "inconsistent_partial_cnt": 12,
+    "inconsistent_frag_cnt": 5,
+    "contamination_cnt": 0,
+    "unknown_cnt": 243,
+    "consistent_pct": 95.65,
+    "consistent_partial_pct": 2.88,
+    "consistent_frag_pct": 1.7,
+    "inconsistent_pct": 0.48,
+    "inconsistent_partial_pct": 0.19,
+    "inconsistent_frag_pct": 0.08,
+    "contamination_pct": 0.0,
+    "unknown_pct": 3.87,
+    "detected_species": [
+     {
+      "clade": "Arabidopsis thaliana",
+      "taxid": 3702,
+      "n_proteins": 6038,
+      "pct": 96.13
+     }
+    ],
+    "status": "ok",
+    "cached": false,
+    "sum_file": "/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr5_unseen_20261208/proteome_dag_dn/helixer_omark/helixer.sum",
+    "omamer_file": "/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/chr5_unseen_20261208/proteome_dag_dn/helixer.omamer"
+   }
+  }
+ },
+ "deltas_tg_vs_helixer": {
+  "busco": {
+   "complete_pct": -1.8,
+   "single_pct": -1.7,
+   "duplicated_pct": 0.0,
+   "fragmented_pct": 0.4,
+   "missing_pct": 1.5
+  },
+  "omark": {
+   "hog_single_pct": -1.83,
+   "hog_dup_pct": -0.27,
+   "hog_missing_pct": 2.1,
+   "consistent_pct": 2.76,
+   "consistent_frag_pct": -0.17,
+   "contamination_pct": 0.0,
+   "unknown_pct": -2.71
+  }
+ },
+ "deltas_tg_vs_ref": {
+  "busco": {
+   "complete_pct": -1.9,
+   "single_pct": -1.9,
+   "duplicated_pct": 0.0,
+   "fragmented_pct": 0.4,
+   "missing_pct": 1.5
+  },
+  "omark": {
+   "hog_single_pct": -0.04,
+   "hog_dup_pct": -0.22,
+   "hog_missing_pct": 0.25,
+   "consistent_pct": 3.57,
+   "consistent_frag_pct": 1.01,
+   "contamination_pct": 0.0,
+   "unknown_pct": -3.53
+  }
+ },
+ "deltas_tg_ev_vs_helixer": {},
+ "deltas_tg_ev_vs_ref": {}
+}

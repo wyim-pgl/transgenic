@@ -228,6 +228,65 @@ class TestEvalStep2DagOof(unittest.TestCase):
             rec_p.write_text('{"rn": 1}\n')
             self.assertEqual(P4._load_jsonl_resume(p / "missing_meta.json", rec_p, {"a": 1}, "rn"), {})
 
+    def test_parse_test_blocks_empty_tiles_and_external_audit(self):
+        self.assertEqual(EO.parse_test_blocks("", "Chr4"), [(EO.CHR4_TEST_LO, EO.CHR4_TEST_HI)])
+        self.assertEqual(EO.parse_test_blocks("", "Chr2"), [])
+        self.assertEqual(
+            EO.parse_test_blocks("14450688:15482880,16515072:17547264", "Chr2"),
+            [(14450688, 15482880), (16515072, 17547264)],
+        )
+        with self.assertRaises(ValueError):
+            EO.parse_test_blocks("100:50", "Chr2")
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            dna = ["C"] * 3000
+            dna[100:190] = list("ATG" + "GCC" * 28 + "TAA")
+            dna[2100:2190] = list("ATG" + "GCT" * 28 + "TGA")
+            seq = "".join(dna)
+            ref_cds = p / "ref.cds.gff3"
+            ref_cds.write_text(
+                "##gff-version 3\n"
+                "Chr2\tRef\tgene\t101\t190\t.\t+\t.\tID=rg1\n"
+                "Chr2\tRef\tmRNA\t101\t190\t.\t+\t.\tID=rm1;Parent=rg1\n"
+                "Chr2\tRef\tCDS\t101\t190\t.\t+\t0\tParent=rm1\n"
+            )
+            pred_cds = p / "pred.cds.gff3"
+            pred_cds.write_text(
+                "##gff-version 3\n"
+                "Chr2\tPred\tgene\t101\t190\t.\t+\t.\tID=pg1\n"
+                "Chr2\tPred\tmRNA\t101\t190\t.\t+\t.\tID=pm1;Parent=pg1\n"
+                "Chr2\tPred\tCDS\t101\t190\t.\t+\t0\tParent=pm1\n"
+                "Chr2\tPred\tgene\t2101\t2190\t.\t+\t.\tID=pg_fp\n"
+                "Chr2\tPred\tmRNA\t2101\t2190\t.\t+\t.\tID=pm_fp;Parent=pg_fp\n"
+                "Chr2\tPred\tCDS\t2101\t2190\t.\t+\t0\tParent=pm_fp\n"
+            )
+            tiles = [
+                {"start0": 0, "end0": 1000},
+                {"start0": 1000, "end0": 2000},
+                {"start0": 2000, "end0": 3000},
+            ]
+            emp = EO.audit_empty_tiles_and_intergenic_fp(ref_cds, pred_cds, "Chr2", 3000, tiles)
+            self.assertEqual(emp["n_empty_ref_tiles"], 2)
+            self.assertEqual(emp["n_empty_ref_tiles_fp"], 1)
+            self.assertEqual(emp["empty_tile_fp_tx"], 1)
+            self.assertEqual(emp["empty_tile_fp_bp"], 90)
+            self.assertEqual(emp["pred_bp_outside_ref_gene_span"], 90)
+
+            ref_test = p / "ref_test.gff3"
+            n_t = EO.subset_gff3_by_spans(ref_cds, ref_test, "Chr2", [(0, 500), (2500, 3000)])
+            self.assertEqual(n_t, 1)
+            ext = EO.audit_external_chrom_gff3(
+                seq, ref_cds, pred_cds, "Chr2", tiles, [(0, 500), (2500, 3000)], ref_test, p / "ext"
+            )
+            self.assertAlmostEqual(ext["test_block_scores"]["cds_tx_exact"], 1.0, places=6)
+            self.assertEqual(ext["empty_and_intergenic_fp"]["n_empty_ref_tiles_fp"], 1)
+
+            import compare_chrom_arms as CC
+            md = CC.format_chrom_comparison_md("Chr2", 3000, [(0, 500)], {"pred_a": ext})
+            self.assertIn("Whole-Chromosome Comparison on `A. thaliana Chr2`", md)
+            self.assertIn("Unseen `0.00-Mb`", md)
+
 
 if __name__ == "__main__":
     unittest.main()
