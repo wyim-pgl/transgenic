@@ -1,34 +1,24 @@
 # ISSUE — transgenic_local 이슈 등록부
 
-마지막 갱신: 2026-12-04 PST. 현재 상태는 [.atl/resume.md](.atl/resume.md), 할 일은 [.atl/todo.md](.atl/todo.md),
-근거 수치는 [PROGRESS.md](notes/b6_wp5_prep_20261022/PROGRESS.md) (12-01, 12-02, 12-04 항목). 여기에는 확인된 이슈만 적는다.
+마지막 갱신: 2026-12-07 PST. 현재 상태는 [.atl/resume.md](.atl/resume.md), 할 일은 [.atl/todo.md](.atl/todo.md),
+근거 수치는 [PROGRESS.md](notes/b6_wp5_prep_20261022/PROGRESS.md) 및 [DEV_BOUNDARY_AND_DAG_DIAG_20261207.md](notes/b6_wp5_prep_20261022/dev_rc_seggate_20261205/DEV_BOUNDARY_AND_DAG_DIAG_20261207.md). 여기에는 확인된 유효 미완료 이슈 7건(GitHub [`#72`–`#78`](https://github.com/wyim-pgl/transgenic/issues))과 종결 기록만 적는다.
 
 ## Blocker
-없음.
+없음 (무재학습 실행 가능 작업 전부 완료; 현재 자원 완료 또는 저자 결정 대기).
 
-## Waiting (의존성 또는 결정 대기)
-- **2026-12-04 Step 3 현황 (`Epoch 1–2` `3714718` 완료 → `Epoch 3–4` `3727029` 제출 & Stage 4 EV 평가 진행 중).** `DeltaAI 3714718` (`1-02:05:30` = `104.37 GPU-h`, 잔여 `425 GPU-h`)이 `STEP3_TRAINING_DONE upd=3976 best_score=1.2401`로 완료되어 `best_valid.pt` (`dad2f549…`)를 `pgl-gpu`로 전송했고, 저자 지시("3 계속 훈련해")에 따라 Epoch 3–4 연장 잡 `3727029` (`PENDING Priority`, `--epochs 4 --resume auto`, `--time=1-12:00:00`, 잔여 `~320 GPU-h` 보존)를 제출했습니다. `pgl-gpu`는 Step 3 `best_valid.pt` Stage 1 스윕 (`PID 3370352`)을, `pronghorn` (`job 6337140`)은 `test_t1_clean_multitier_ev.npz`·`ath_chr4_ev.npz` 추출을 실행 중입니다. 잔여 결정: (1) `T1` 평가 필터/차기 코퍼스 규칙, (2) `merged/b6_v1`(732 GiB) 유지/이관, (3) CloudBank 승인 시 `38.5 GB` 이관 및 `48 GB` vs `80 GB` 실행 경로 확정.
-- **2026-12-02 Step 2 현황 (완료).** **Step 2 디코더 1-bp 좌표 게이트(Gate 2A + Gate 2B + `N=180` 순수 `de novo` 평가, `0` DeltaAI GPU-h)** 완료: [STEP2_GATE_REPORT_20261201.md](notes/b6_wp5_prep_20261022/STEP2_GATE_REPORT_20261201.md). `A2_explicit_1bp_ptr_poe`가 `novel_fe1` `0.1304 → 0.7793`, raw `boundary_f1` `0.0231 → 0.3712` (`0-bp` `3.05% → 56.49%`), `exact_fasta_92` `step2_denovo_v2s` `bf1 = 0.3852 > b6_denovo_v2s 0.3667`로 1-bp 병목 돌파를 입증. (후속 Step 2.5r V2 및 Step 3 `3714718` 진행으로 대체.)
-- **2026-12-01 현황.** `B6_LOWDIGIT_ARM_DESIGN_20261201.md` (`K/W` 4에포크 이어 학습, ≈371 GPU-h)는 Codex·Fable 리뷰 모두 **REVISE**(제출 보류). 12-01 무학습 진단(`diag1a/1b/1c` + 정식 `D1 + D2`), `valid_rn132152` 감사, `ISSUE T1` 코퍼스 겹침 감사에 이어 **Step 1 독립 `T1`-clean `N=180` 벤치마크(`epoch_22 + P + v2s + phase_fix`, 0 DeltaAI GPU-h)** 완료: [STEP1_BENCHMARK_REPORT_20261201.md](notes/b6_wp5_prep_20261022/STEP1_BENCHMARK_REPORT_20261201.md), 종합 로드맵 [REVIEW_AND_ROADMAP_20261201.md](notes/b6_wp5_prep_20261022/REVIEW_AND_ROADMAP_20261201.md).
-- **2026-11-23 현황 (아래 W1–W4, T2 를 대체).** 3613806 완료·검증(에포크 20). 에포크 20 등록 평가 완료. 저자 결정 11-20: 생산 디코더 P (W2 종결),
-  경계 보정 v2s 채택 (W3 종결), 마지막 구간 A안 (W4·T2 종결: STOP 없는 `b6_final_link.sbatch`). **완료(11-27 10:45 CST, 11-30 검증, TRAINING_DONE, ≈91.3 GPU-h; B6 학습 종료. 다음은 에포크 22 평가 등록): DeltaAI 3672189 (11-24 재제출; 3664279는 SIF 경로 오타로 시작 직후 실패, 에포크 21–22, 제한 48 h,
-  상한 192 GPU-h, 예상 ≈92).** 새 좌표 끝자리 정확도는 에포크 20 에서 양 split 모두 우연 이상(0.125 / 0.138). 종료 뒤 에포크 22 평가는 새 등록이 먼저다.
-- **2026-11-30 현황.** B6 학습 종료(TRAINING_DONE, 22 에포크). 등록된 에포크 22 평가 완료: PARITY_OK, v2·v2s 기준 충족, 끝자리 정확도는 train 이 다시 "at chance"(0.119) 라 양 split 기준 미충족. valid 구간 하나(valid_rn132152)가 invalid. **11-30 저자 결정: 배포 체크포인트는 에포크 22** (디코더 P, 보정 v2s).
-- **W1. 학습 작업 3613806 대기 중.** DeltaAI, B6 에포크 17–20 (STOP 40995, ≤192 GPU-h). 11-16 12:30 PST 실측
-  PENDING (Priority); 13:36 PST 재확인 PENDING. 에포크 20 등록은 확정·배치 완료(b13ec877…), 실행만 남았다. 확인: `ssh pronghorn 'ssh -o BatchMode=yes dtai "sacct -j 3613806 -X"'`.
-  pronghorn→dtai 연결은 저자 로그인 후 12 h 만 유지된다(만료 시 저자가 Duo 로 재로그인). 출처: PROGRESS 11-16.
-- **W2. production 디코더 결정 (저자).** P / R′ / R2. 에포크 16 근거로 P 유지 권고(R′·R2 는 train 2창만 다르고 TP 0).
-- **W3. 경계 보정 규칙 채택 여부 (저자).** v2·v2s 가 에포크 16 회고 평가에서 v1 보다 나음. 에포크 20 전향 결과를 본 뒤 결정 권고.
-- **W4. 에포크 21–22 구간 승인·설계 (저자).** 아래 T2 가 먼저.
+## In Progress (실행 중)
+- **[#72](https://github.com/wyim-pgl/transgenic/issues/72) Step 3 Epoch 3–4 연장 학습 (`DeltaAI 3727029`, `step3-ep34-v2`) 완료 대기 및 후속 Stage 4 / Step 2 DAG (`FWD+RC`) 재평가.** `RUNNING` (`Start 2026-12-07T21:40:53 CST`, `Elapsed 02:41:17`, `[Step3 ep=3/4 upd=4350/7952] loss=1.965 peak_vram=60.58GB`, `--epochs 4 --resume auto`, 30분 데몬 크론 `task-400` 감시 중). 완료 및 `TRAINING_DONE` 확인 시 `best_valid.pt`·`train_history.json`을 `pgl-gpu`로 회수하여 `cohort180`·`holdout`·`valid_clean_240`·`Chr4` (`604`타일 + 미접촉 `1.03-Mb`, `BUSCO`/`OMArk`)를 `Step 2 DAG (FWD+RC)` 및 `B2+seg>=0.50`로 재평가(병합 전 `Chr4` 정확 복원 `1,251/4,128` Epoch 2 기준 대비 개선 측정).
+
+## Waiting (자원·저자 결정 대기 — GitHub `#73`–`#78`)
+- **[#73](https://github.com/wyim-pgl/transgenic/issues/73) Track B 밀집 헤드 재학습 — `Chr4` `de_novo` 격차(`-15.07%p tx_f1` vs EV) 및 EV 누락 `489` 유전자 해소 (`3727029` 결과 의존).** [chr4_dag_gap_audit.json](notes/b6_wp5_prep_20261022/dev_rc_seggate_20261205/results/diag_20261207/chr4_oof_rc/chr4_dag_gap_audit.json): `dag_evidence_on (FWD+RC)`는 `tx_f1 0.6670`, `exact 2,921`, `inexact 658`(`Helixer 911` 대비 `-253`), `missed 489`(`single 265 + multi 224`, 중 `Helixer` 정확 `111`), `cds_bp_f1 0.9478`(vs `Helixer 0.9566`). `dag_de_novo (FWD+RC)`는 `tx_f1 0.5163`, `exact 2,173`, `inexact 1,092`(`splice 610`), `missed 747`. `3727029` 회수 후 dense 경계(`seg_logits` + `bnd_logits`) 개선 여부에 따라 경계/간기 대조 학습, `evidence_proj` / `Hyena` 해동, `129k` 가중 재학습 설계 예정.
+- **[#74](https://github.com/wyim-pgl/transgenic/issues/74) `Step 2 DAG evidence_on` 미공개 `holdout` 단편 과검출 정밀도(`bp_p 0.674` vs `Track A-2 0.781`) 개선.** `DEV_BOUNDARY_AND_DAG_DIAG_20261207.md` §4a: `EV DAG (FWD+RC)`가 `holdout`에서 `tx_f1 0.4329`(`118/147` 적중)를 기록했으나 `bp_p 0.674` (`185` pred vs `147` Ref)로 `seg>=0.50` (`0.781`, `135` pred)에 비해 과예측. `holdout` 비튜닝 원칙 유지하에 `dev (N=102)` (`209` vs `163`)·Ep3–4 후 교정 필요.
+- **[#75](https://github.com/wyim-pgl/transgenic/issues/75) AWS CloudBank 이관·자격증명 및 `48 GB`(`--freeze-hyena-to-2`) vs `80 GB`(`p4de`) 실행 경로 결정 (저자 대기).** `~/.aws` `NoCredentials` 및 `dtai` `NO_DTAI_AWS`. 포터블 데이터 `~38.5 GB` 실측 및 `aws-cli/2.43.2`·[cloudbank_aws_20261202/](notes/b6_wp5_prep_20261022/cloudbank_aws_20261202) 준비 완료; Track B 재학습을 AWS로 보낼 경우 자격증명·인스턴스 예산 승인 필요.
+- **[#76](https://github.com/wyim-pgl/transgenic/issues/76) ISSUE T1 — 단방향 경계 돌출로 `valid 3.49%`·`test 3.61%` 행에 `train` CDS 무마스킹 혼입 (저자 결정·평가 게이트 필요).** 2026-12-01 `b5_full_b6_v1.db` 감사 결과 `valid`/`test` → `train` 유입은 **`0`건**(가중치 오염 없음, `COHORT_E12` `0/12`, `clean_eval_20261205/` 분리 완료). 단 `61,440`/`129,024`-nt 블록 경계 타일의 단방향 `SPLIT_RANK` 마스킹으로 인접 `train` 유전자 `5,663`행이 `valid 901/25,801 (3.49%)`, `test 1,746/48,343 (3.61%)`에 포함됨([#59](https://github.com/wyim-pgl/transgenic/issues/59)·[#61](https://github.com/wyim-pgl/transgenic/issues/61) 연계). 논문/전체 평가 시 `gene_split in ('valid','test')` 필터·돌출 타일 제외 및 차기 코퍼스 양방향 마스킹 반영 결정 필요.
+- **[#77](https://github.com/wyim-pgl/transgenic/issues/77) `pronghorn` `merged/b6_v1` (`732 GiB`) 유지/이관 결정 (저자 대기).** `b6_prepare` 정리는 완료(`pronghorn 6334475`, `0 FAIL`), `DeltaAI HDD` 동일 해시 사본 존재([INVENTORY.md](notes/evidence_cleanup_20261118/INVENTORY.md)). C0 재추출 대비 유지 vs 아카이브 결정 필요.
+- **[#78](https://github.com/wyim-pgl/transgenic/issues/78) WP5 파일럿 준비 완결 — `C5` 명세 검토·`A-ONT1`/`A-CCS23` 정렬·`C2 pilot` GPU 비용 승인 및 `C2/B6/C5` 고정 `300`-loci 평가 (저자·B6 본모델 완료 대기).** `WP5_INPUT_SCORE_MANIFEST.json` (`87b8f33`) 및 `wp5_evaluate.py` (`72 passed`, Codex `APPROVE`) 배치 완료(과거 10-21/10-25 Task4·A2 대기 항목은 Step 3 `3714718`/`3727029`로 대체).
 
 ## To Go (바로 할 수 있음)
-- **T1. [원인 규명 완료 · 평가 게이트 필요] 경계 돌출 valid/test 타일의 train 유전자 무마스킹 포함.** 12-01 `pronghorn` (`corpus/b5_full_b6_v1.db`) 읽기 전용 감사 결과, `5,663`개 겹침 `train` 행(`valid_only` 2,051, `test_only` 3,612)은 100% `'train'` `1,032,192`-nt `tile_blocks` 내부에 있으며 `valid`/`test` 고유 유전자가 `train`에 유입된 사례는 **0건**(B6 가중치 오염 없음, `COHORT_E12` valid 12창 겹침도 `0/12`). 그러나 `61,440`/`129,024`-nt 타일이 블록 경계를 걸칠 때 `gc.tile_split`이 타일 전체를 `valid`/`test`로 승격시키면서도 단방향 마스킹(`SPLIT_RANK[gene_split] > SPLIT_RANK[tile_split]`) 때문에 인접 `train` 블록 돌출부의 `train` 유전자(`gene_split='train'`)가 무마스킹(`3,881`행이 CDS 직접 공유, 이 중 `3,837`행 공유 CDS `0% N`)으로 `valid` `901/25,801`행(`3.49%`, 고유 유전자 `1,364/22,713 = 6.01%`) 및 `test` `1,746/48,343`행(`3.61%`, `2,304/54,265 = 4.25%`)에 함께 라벨링된다. 영향: 전체 `valid`/`test` 또는 논문 벤치마크 채점 시 돌출 타일 제외 또는 `gene_split in ('valid','test')` 필터가 필수이며, 차기 코퍼스 빌드에서는 양방향 마스킹 필요.
-- **T2. STOP 45094 는 에포크 경계가 아니다** (49,194·22/24 = 45,094.5). 에포크 21–22 구간은 현재 sbatch 로 제출할 수 없고 별도 설계가 필요하다.
-  출처: PROGRESS 11-02 Codex round 1.
-- **T3. `.atl/resume.md` / `todo.md` 의 11-02 이전 블록은 과거 기록.** 맨 위 2026-11-16 블록만 현재 상태다.
-
-## In Progress
-- **P1. B6 가 새 좌표의 마지막 자리를 모른다 (`epoch_22` 디코더 병목 확정; Step 2 게이트 `A2_explicit_1bp_ptr_poe`로 `de novo` `novel_fe1 = 0.7793` 돌파, `ptr_p0_acc`·recall 및 본학습 통합 미완).** teacher forcing 새 좌표 끝자리 정확도는 e8/e12/e16 ≈0.10, e20 0.125/0.138, e22 0.119/0.138(train `at chance`, `{0,9}` 예측 56–59%). 공개 모델은 0.80. 12-01 무학습 진단(`diag1a/1b/1c` + 정식 `D1 + D2`, 모두 `epoch_22`): (1) `D1`(`dna_dep_summary.json`, `CHECK.json` `maxdiff = 0.0`): 염기 이동 `Dir(s)` train `0.00654` / valid `0.00632`(완전 추적의 ~0.65%, 첫 좌표 `+4.58e-5`/`+2.61e-5`로 0과 구별 불가), `Diag 1A` 스왑 `ΔNLL = +0.04`, `Diag 1C` `6,144` bp 크롭 끝자리 `0.123`/`0.129`; (2) `D2`(`probe_result.json`, `probe.py` `08d229bd…`): 인코더 `downsample_states`에서 `P_a` 염기 정체성 `-3..+5` 연속 9개 위치 선형 해독(최대 `0.8484` vs 조성 대조 `0.4567`), `P_b` 코돈 위상 통제 `r vs r+3` 경계 오프셋 start `0.6676` / end `0.6549`(스왑 대조 `0.4636`/`0.4484`, 차이 CI95 `> 0`) 선형 해독 가능. (3) **Step 1 (`T1`-clean `N=180`, 0 DeltaAI GPU-h):** Evidence-ON이 `novel_fe2`(`0.4042→0.4569` in `with_chains`, `ΔNLL=+0.2002`)·`novel_fe3` 및 전체 F1(`b6_evidence_v2s` `cds_bp_f1=0.6570` vs `helixer` `0.5284`)을 유의하게 개선했으나, `novel_fe1`은 여전히 **`0.1304`**(`with_chains` `0.1248`)에 머물러 `v2s` 의존(`96/170` `v1_fallback`) 및 exact transcript(`0.1559` vs Helixer `0.3177`)·intron-chain(`0.1577` vs `0.3254`) 열위의 직접 원인이 디코더 1-bp 병목임이 재확인됨. (4) **Step 2 게이트 (12-02 완료, `0` DeltaAI GPU-h):** `A2_explicit_1bp_ptr_poe` (`2,400`창=`1.2%` 코퍼스, `240` joint updates, 순수 `de novo`)가 `N=180`에서 `novel_fe1`을 **`0.7793`**(`{0,9}` bias `0.1971`), 무보정 `0-bp` 경계를 `3.05% → 56.49%` (`raw boundary_f1` `0.0231 → 0.3712`, `exact_fasta_92` `v2s` `0.3852 > b6_denovo_v2s 0.3667`)로 끌어올렸으나, `ptr_p0_acc(0/±50) = 0.250/0.363`, `48` empty + `12` invalid(`9`건 `txnum`), Evidence-ON 미결합으로 Helixer 추격 미달 → Step 2.5(`0` GPU-h) 및 Step 3 본학습 결정 대기. 상세: [STEP2_GATE_REPORT_20261201.md](notes/b6_wp5_prep_20261022/STEP2_GATE_REPORT_20261201.md), [STEP1_BENCHMARK_REPORT_20261201.md](notes/b6_wp5_prep_20261022/STEP1_BENCHMARK_REPORT_20261201.md), [REVIEW_AND_ROADMAP_20261201.md](notes/b6_wp5_prep_20261022/REVIEW_AND_ROADMAP_20261201.md).
+현재 0건 (`pgl-gpu` 무재학습 진단·`DagConfig v2` + `FWD+RC` 앙상블·다종 `cohort180`/`valid240`·`Chr4` 전장 검증 완료; 후속 진행은 `#72` `3727029` 완료 또는 `#74`–`#78` 결정에 의존).
 
 ## 알려진 한계 (조치 불필요, 해석 시 주의)
 - 같은 60개 창을 에포크 8/12/16 (그리고 20) 에서 재사용: 추세 확인이지 독립 검증이 아니다. valid 는 엄격한 보류 자료가 아니다.
@@ -37,11 +27,10 @@
 - r5 `refine_info` 의 `genes` 는 `<empty>` 를 유전자로 센다(등록 결과에는 영향 없음: 빈 출력은 평가에서 넘기지 않음). r5 는 고정이라 수정하지 않았다.
 - pgl-gpu 디스크 97 % 사용(여유 ≈45 GB). 에포크 20 체크포인트 fetch 는 ≈11 GB.
 
-## Resolved
+## Resolved (과거 현황 포함)
+- 2026-12-07 — `Step 2 DAG` + 단편 억제(`DagConfig v2`) + `FWD+RC` 앙상블(`w_rc=0.25, max_bnd_boost=0.15`)로 `dev`·`holdout`·`cohort180`·`valid_clean_240`·`Chr4` (`dag_evidence_on` `tx_f1 0.6670 > Helixer 0.6260`, `dag_de_novo 0.5163`, `*=0`) 검증 완료(`91e8620`, `18/18 OK`).
+- 2026-12-05 — Step 3 Epoch 1–2 (`3714718`, `104.37 GPU-h`) COMPLETED (`STEP3_TRAINING_DONE upd=3976 best_score=1.2401`) 및 `pgl-gpu` Stage 1–3 완료, `clean_eval_20261205/` 추출(`6337813`, `6337144`) 완료.
 - 2026-12-02 — Step 2 + Step 2.5 / Step 2.5r V2 (`8/8 ALL_PASSED`) + Step 3 `DeltaAI` staging (`3714718`) 산출물·보고서·추적 문서 `main` 커밋·`origin` 푸시 반영.
-- 2026-12-01 — `notes/b6_wp5_prep_20261022` 12-01 진단·Step 1 벤치마크 및 `.atl` 기록 `main` 커밋·`origin` 푸시.
-- 2026-12-01 — 에포크 22 valid 재현율 하락(−0.059) 및 `valid_rn132152` invalid 원인 확인: Gene 2 중복 이소폼(`tx 1 == tx 2`)으로 `gsf_txnum_normalize` 거부됨. 나머지 11개 valid 창에서는 `P`·`v2s` 전 지표 e20 대비 개선(`v2s` 정확 엑손 재현율 `0.461 → 0.493`). PROGRESS 12-01.
-- 2026-11-16 — 좌표 끝자리 쏠림의 원인이 학습 타깃이 아님을 확인(DB 표본 균일). PROGRESS 11-16.
-- 2026-11-16 — v1 보정의 CDS–UTR 겹침(train 33/55, valid 23/39): v2/v2s 에서 같은 전사체 안 겹침 0. `run_e16_20261116/refine_v2/result.json`.
-- 2026-11-16 — pronghorn→dtai 연결 만료(11-13)로 상태 확인 불가: 저자 재로그인으로 해결. 재발 가능(W1 참고).
-- 2026-11-12 — 경계 보정 r4 코드 리뷰 지적 10건: r5 로 수정·고정, 등록된 e12 결과 불변 확인.
+- 2026-12-01 — `notes/b6_wp5_prep_20261022` 12-01 진단·Step 1 벤치마크 및 `.atl` 기록 `main` 커밋·`origin` 푸시; B6 `3613806`(E20)·`3672189`(E22, W1–W4/T2 대체 완료)·`valid_rn132152` 원인 확인 완료.
+- 2026-11-16 — 좌표 끝자리 쏠림 원인이 DB 타깃이 아님을 확인; v2/v2s에서 같은 전사체 안 CDS–UTR 겹침 0.
+- 2026-11-12 — 경계 보정 r4 코드 리뷰 지적 10건 r5로 수정·고정.
