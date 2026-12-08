@@ -89,6 +89,34 @@ class TestEvalStep2DagOof(unittest.TestCase):
             self.assertIn("sp:Osativa", sub["groups"])
             self.assertAlmostEqual(sub["groups"]["sp:Osativa"]["evidence_on"]["tx_f1"], 1.0, places=6)
 
+            # Verify per-mode config mapping works in both eval_dag_on_dev and score_bundle_subgroups.
+            import dataclasses
+            ev_strict = dataclasses.replace(cfg, max_p_ig=0.10)
+            rep_map = SD.eval_dag_on_dev(
+                croot, b_jsonl, tmp / "missing_hel.gff3", tmp / "out_map.json",
+                {"de_novo": cfg, "evidence_on": ev_strict}, benchmark_label="SyntheticMap",
+            )
+            self.assertEqual(rep_map["config"]["evidence_on"]["max_p_ig"], 0.10)
+            sub_map = EO.score_bundle_subgroups(
+                croot, b_jsonl, tmp / "missing_hel.gff3",
+                {"de_novo": cfg, "evidence_on": ev_strict}, benchmark_label="SyntheticMap",
+            )
+            self.assertAlmostEqual(sub_map["groups"]["sp:Osativa"]["evidence_on"]["tx_f1"], 1.0, places=6)
+
+            # Verify stale-cache provenance meta check detects checkpoint/config changes and overwrite flag.
+            meta_p = tmp / "cache" / "meta.json"
+            expected = {"ckpt_sha256": "aaa", "config": {"cand_per_mb": 1500}}
+            EO._write_cache_meta(meta_p, expected)
+            ok, reason = EO._check_cache_meta(meta_p, expected)
+            self.assertTrue(ok)
+            self.assertEqual(reason, "ok")
+            ok_stale, reason_stale = EO._check_cache_meta(meta_p, {"ckpt_sha256": "bbb", "config": {"cand_per_mb": 1500}})
+            self.assertFalse(ok_stale)
+            self.assertEqual(reason_stale, "stale:ckpt_sha256")
+            ok_ow, reason_ow = EO._check_cache_meta(meta_p, expected, overwrite=True)
+            self.assertFalse(ok_ow)
+            self.assertEqual(reason_ow, "overwrite_requested")
+
 
 if __name__ == "__main__":
     unittest.main()

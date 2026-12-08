@@ -62,9 +62,7 @@
   "cage_fastq_SRR28341941",
   "cage_fastq_SRR28341942"
  ],
- "unresolved": [
-  "c5_specification"
- ],
+ "unresolved": [],
  "frozen_sources": {
   "protocol": {
    "path": "revision/protocols/PROTOCOL_B1_frozen_v1.md",
@@ -363,8 +361,11 @@
    "id": "c5_specification",
    "question": "C5 A-ONT2 integration, path ties and candidate-to-transcript policy",
    "frozen_text": "PROTOCOL_M_exploratory_v1.md:20; audit 'need specification review if not already frozen'",
-   "status": "UNRESOLVED",
-   "value": null,
+   "status": "RESOLVED",
+   "value": "43dcda14f6f34e3b797aa7e90c213a1e50c2b040196442ae6568a97b43d37b1a",
+   "specification_path": "data/manifests/C5_PARAMS.b6_v1.json",
+   "specification_status": "author_approved",
+   "approved_on": "2026-10-23",
    "allowed_values": "sha256"
   }
  ],
@@ -13047,7 +13048,6 @@
   "artifact cage_mapped_alignments: missing",
   "artifact admitted_chain_manifests: missing",
   "artifact completeness_db: missing",
-  "decision parameter c5_specification: unresolved (status 'UNRESOLVED', value None)",
   "evaluation_bindings.reference_annotation_sha256: empty or not a sha256",
   "evaluation_bindings.ref_locus_sha256: empty or not a sha256",
   "evaluation_bindings.ref_id_map_sha256: empty or not a sha256",
@@ -13068,8 +13068,7 @@
   "evaluation_bindings.C5.predictions_sha256: empty or not a sha256",
   "evaluation_bindings.C5.query_locus_sha256: empty or not a sha256",
   "manifest lists missing entries: ['ref_gff3_deltaai', 'b6_final_meta', 'b6_final_model', 'c5_outputs', 'pilot_win",
-  "manifest lists unverified entries: ['ref_fasta_pronghorn', 'ref_gff3_pronghorn', 'ref_fasta_training_input_pronghor",
-  "manifest lists unresolved entries: ['c5_specification']"
+  "manifest lists unverified entries: ['ref_fasta_pronghorn', 'ref_gff3_pronghorn', 'ref_fasta_training_input_pronghor"
  ],
  "observations": {
   "path": "/mnt/f/scratch/develop/Transgenic/transgenic_local/notes/b6_wp5_prep_20261022/wp5_observations_20261022_edb9bb6.json",

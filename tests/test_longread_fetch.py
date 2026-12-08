@@ -2,9 +2,12 @@
 import csv
 import gzip
 import hashlib
+import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
+import sys
 
 import pytest
 
@@ -12,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / 'revision/scripts/evidence'
 DRIVER = SCRIPTS / 'longread_fetch_v2.sh'
 FIXTURES = Path(__file__).parent / 'fixtures/longread_fetch'
-SEQKIT = Path('/data/gpfs/assoc/pgl/bin/conda/conda_envs/GPCR/bin/seqkit')
+_PRONGHORN_SEQKIT = Path('/data/gpfs/assoc/pgl/bin/conda/conda_envs/GPCR/bin/seqkit')
+SEQKIT = _PRONGHORN_SEQKIT if _PRONGHORN_SEQKIT.exists() else Path(shutil.which('seqkit') or _PRONGHORN_SEQKIT)
 
 
 def rows(name):
@@ -328,3 +332,264 @@ def test_swapped_entrypoint_and_symlink_keep_guard(harness):
     assert result.returncode == 6, result.stderr
     assert 'empty selection' in result.stderr
     assert not list(out.glob('*.DONE'))
+
+
+def _parse_done(path: Path) -> dict[str, str]:
+    out = {}
+    for line in path.read_text().splitlines():
+        if '=' in line:
+            k, v = line.split('=', 1)
+            out[k] = v
+    return out
+
+
+def _setup_run_all_harness(tmp_path: Path):
+    root = tmp_path / 'evidence'
+    root.mkdir()
+    bindir = tmp_path / 'bin'
+    bindir.mkdir()
+    payloads = tmp_path / 'zenodo_payloads'
+    payloads.mkdir()
+
+    # Stub ./longread_fetch.sh so only SRA + Zenodo paths run
+    fetch_stub = root / 'longread_fetch.sh'
+    fetch_stub.write_text('#!/usr/bin/env bash\nexit 0\n')
+    fetch_stub.chmod(0o755)
+
+    # Tiny roles manifest so manifest_sha256 is exercised
+    manifest = tmp_path / 'DATASET_ROLES.longread_v1.tsv'
+    manifest.write_text('dataset\trun\n')
+
+    # Controlled Zenodo payloads
+    fq_bytes = gzip.compress(b'@flnc1\nACGTACGT\n+\nIIIIIIII\n@flnc2\nTGCATGCA\n+\nIIIIIIII\n', mtime=0)
+    gff_bytes = b'1\tPacBio\ttranscript\t1\t8\t.\t+\t.\tgene_id "PB.1"; transcript_id "PB.1.1";\n'
+    demux_bytes = b'id,B73_root,Mo17_root\nPB.1.1,2,0\n'
+    files_data = {
+        'F1maize.INTERMEDIATE.flnc.fastq.gz': fq_bytes,
+        'F1maize.FINAL.gff': gff_bytes,
+        'F1maize.FINAL.demux_FL_count.txt': demux_bytes,
+    }
+    meta_files = []
+    for name, data in files_data.items():
+        (payloads / name).write_bytes(data)
+        meta_files.append({
+            'key': name,
+            'size': len(data),
+            'checksum': f'md5:{hashlib.md5(data).hexdigest()}',
+            'sha256': hashlib.sha256(data).hexdigest(),
+        })
+    record_json = tmp_path / 'zenodo_record.json'
+    record_json.write_text(json.dumps({'files': meta_files}))
+
+    # Stub SRA tools (prefetch fails once per run if SRA_TRANSIENT_FAIL=1 to test retry)
+    prefetch = bindir / 'prefetch'
+    prefetch.write_text(f'''#!{sys.executable}
+import os, pathlib, sys
+r = sys.argv[-1]
+state = pathlib.Path(os.environ['STATE_DIR']) / f'pf_{{r}}.tries'
+n = int(state.read_text()) if state.exists() else 0
+state.write_text(str(n + 1))
+if os.environ.get('SRA_TRANSIENT_FAIL') == '1' and n == 0:
+    sys.exit(1)
+pathlib.Path(r).mkdir(exist_ok=True)
+(pathlib.Path(r) / f'{{r}}.sra').write_bytes(b'sra')
+''')
+    prefetch.chmod(0o755)
+
+    vdb_validate = bindir / 'vdb-validate'
+    vdb_validate.write_text('#!/usr/bin/env bash\nexit 0\n')
+    vdb_validate.chmod(0o755)
+
+    fasterq = bindir / 'fasterq-dump'
+    fasterq.write_text(f'''#!{sys.executable}
+import os, pathlib, sys
+args = sys.argv[1:]
+outdir = pathlib.Path(args[args.index('-O') + 1])
+r = args[-1]
+if os.environ.get('SRA_EMPTY_FASTA') == '1':
+    (outdir / f'{{r}}.fasta').write_text('')
+else:
+    (outdir / f'{{r}}.fasta').write_text(f'>{{r}}.1\\nACGTACGT\\n')
+''')
+    fasterq.chmod(0o755)
+
+    # Stub curl: enforces -o <out> and records invocations; supports INTERRUPT_ZENODO=1 once
+    curl = bindir / 'curl'
+    curl.write_text(f'''#!{sys.executable}
+import os, pathlib, sys
+args = sys.argv[1:]
+with open(os.environ['CURL_CALLS'], 'a') as f:
+    f.write(repr(args) + '\\n')
+if os.environ.get('CURL_HTTP_FAIL') == '1':
+    sys.exit(22)
+out = pathlib.Path(args[args.index('-o') + 1])
+url = args[args.index('-o') - 1]
+key = url.rstrip('/').rsplit('/', 2)[-2]
+src = pathlib.Path(os.environ['PAYLOADS']) / key
+if not src.exists():
+    sys.exit(22)
+data = src.read_bytes()
+if os.environ.get('INTERRUPT_ZENODO') == '1' and not out.exists():
+    out.write_bytes(data[:len(data) // 2])
+    sys.exit(18)
+start = out.stat().st_size if ('-C' in args and out.exists()) else 0
+with out.open('ab') as f:
+    f.write(data[start:])
+''')
+    curl.chmod(0o755)
+
+    state_dir = tmp_path / 'state'
+    state_dir.mkdir()
+
+    env = {k: v for k, v in os.environ.items() if k not in (
+        'RUN_RE', 'PLATFORM_RE', 'SUBMITTED_RE', 'MODEL_RE', 'STRAT_ALLOW',
+        'MAX_READS', 'FILT', 'LONGREAD_FILEREPORT', 'LONGREAD_ROOT',
+        'ZENODO_RECORD_JSON', 'SRA_TRANSIENT_FAIL', 'SRA_EMPTY_FASTA',
+        'CURL_HTTP_FAIL', 'INTERRUPT_ZENODO',
+    )}
+    env.update(
+        PATH=f'{bindir}:' + env['PATH'],
+        LONGREAD_ROOT=str(root),
+        LONGREAD_RETRY_DELAY='0',
+        LONGREAD_ROLES_MANIFEST=str(manifest),
+        PYTHON_BIN=sys.executable,
+        SEQKIT=str(SEQKIT),
+        SRA_BIN=str(bindir),
+        PREFETCH=str(prefetch),
+        FASTERQ_DUMP=str(fasterq),
+        VDB_VALIDATE=str(vdb_validate),
+        PAYLOADS=str(payloads),
+        STATE_DIR=str(state_dir),
+        CURL_CALLS=str(tmp_path / 'curl_calls'),
+        ZENODO_RECORD_JSON=str(record_json),
+        ZENODO_FILES_BASE_URL='https://zenodo.example/api/records/2611319/files',
+    )
+    return root, env, files_data, record_json, manifest
+
+
+def test_longread_run_all_sra_and_zenodo_hardened_success(tmp_path):
+    root, env, files_data, record_json, manifest = _setup_run_all_harness(tmp_path)
+    env['SRA_TRANSIENT_FAIL'] = '1'
+    env['INTERRUPT_ZENODO'] = '1'
+    result = subprocess.run(['bash', str(SCRIPTS / 'longread_run_all.sh')], env=env,
+                            capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    assert 'LONGREAD ALL FINISHED' in (root / 'longread.log').read_text()
+
+    expected_script_sha = hashlib.sha256((SCRIPTS / 'longread_run_all.sh').read_bytes()).hexdigest()
+    expected_manifest_sha = hashlib.sha256(manifest.read_bytes()).hexdigest()
+    expected_meta_sha = hashlib.sha256(record_json.read_bytes()).hexdigest()
+
+    # Check SRA runs
+    sra_dir = root / 'pacbio/Zmays_kinnex_hybrid_PRJNA1290227'
+    for r in ('SRR34503567', 'SRR34503568', 'SRR34503569', 'SRR34503570'):
+        fa_gz = sra_dir / f'{r}.fa.gz'
+        assert fa_gz.is_file()
+        assert gzip.decompress(fa_gz.read_bytes()) == f'>{r}.1\nACGTACGT\n'.encode()
+        md5_line = (sra_dir / f'{r}.md5').read_text().strip()
+        assert md5_line == f'{hashlib.md5(fa_gz.read_bytes()).hexdigest()}  {r}.fa.gz'
+        done = _parse_done(sra_dir / f'{r}.DONE')
+        assert done['source'] == 'SRA'
+        assert done['reads'] == '1'
+        assert done['script_sha256'] == expected_script_sha
+        assert done['manifest_sha256'] == expected_manifest_sha
+        assert done['sha256'] == hashlib.sha256(fa_gz.read_bytes()).hexdigest()
+        assert not (sra_dir / r).exists()
+        assert not (sra_dir / f'{r}.FAILED').exists()
+    assert not list(sra_dir.glob('*.part'))
+
+    # Check Zenodo outputs + curl --retry 5
+    zen_dir = root / 'pacbio/Zmays_wang2020_zenodo2611319'
+    curl_calls = Path(env['CURL_CALLS']).read_text().splitlines()
+    assert len(curl_calls) == 6  # 3 files x (1 partial + 1 resumed)
+    for line in curl_calls:
+        assert "'--retry', '5'" in line and "'--fail'" in line
+
+    flnc_fa = zen_dir / 'F1maize.flnc.fa.gz'
+    assert gzip.decompress(flnc_fa.read_bytes()) == b'>flnc1\nACGTACGT\n>flnc2\nTGCATGCA\n'
+    assert (zen_dir / 'F1maize.flnc.md5').read_text().strip() == (
+        f'{hashlib.md5(flnc_fa.read_bytes()).hexdigest()}  F1maize.flnc.fa.gz'
+    )
+    flnc_done = _parse_done(zen_dir / 'flnc.DONE')
+    assert flnc_done['source'] == 'Zenodo'
+    assert flnc_done['reads'] == '2'
+    assert flnc_done['script_sha256'] == expected_script_sha
+    assert flnc_done['manifest_sha256'] == expected_manifest_sha
+    assert flnc_done['metadata_sha256'] == expected_meta_sha
+    assert flnc_done['output_sha256'] == hashlib.sha256(flnc_fa.read_bytes()).hexdigest()
+    assert flnc_done['source_sha256'] == hashlib.sha256(files_data['F1maize.INTERMEDIATE.flnc.fastq.gz']).hexdigest()
+    assert not (zen_dir / 'F1maize.INTERMEDIATE.flnc.fastq.gz').exists()
+
+    gff_done = _parse_done(zen_dir / 'gff.DONE')
+    assert gff_done['script_sha256'] == expected_script_sha
+    assert gff_done['manifest_sha256'] == expected_manifest_sha
+    assert gff_done['metadata_sha256'] == expected_meta_sha
+    assert gff_done['gff_sha256'] == hashlib.sha256(files_data['F1maize.FINAL.gff']).hexdigest()
+    assert gff_done['demux_sha256'] == hashlib.sha256(files_data['F1maize.FINAL.demux_FL_count.txt']).hexdigest()
+    assert (zen_dir / 'F1maize.FINAL.gff').read_bytes() == files_data['F1maize.FINAL.gff']
+    assert (zen_dir / 'F1maize.demux_FL_count.txt').read_bytes() == files_data['F1maize.FINAL.demux_FL_count.txt']
+    assert not list(zen_dir.glob('*.part'))
+
+
+def test_longread_run_all_sra_empty_fasta_fails_without_publishing(tmp_path):
+    root, env, _, _, _ = _setup_run_all_harness(tmp_path)
+    env['SRA_EMPTY_FASTA'] = '1'
+    sra_dir = root / 'pacbio/Zmays_kinnex_hybrid_PRJNA1290227'
+    sra_dir.mkdir(parents=True)
+    prev = sra_dir / 'SRR34503567.fa.gz'
+    prev.write_bytes(b'previous-sra')
+
+    result = subprocess.run(['bash', str(SCRIPTS / 'longread_run_all.sh')], env=env,
+                            capture_output=True, text=True, timeout=30)
+    assert result.returncode == 5
+    assert prev.read_bytes() == b'previous-sra'
+    assert (sra_dir / 'SRR34503567.FAILED').is_file()
+    assert not (sra_dir / 'SRR34503567.DONE').exists()
+    assert not list(sra_dir.glob('*.part'))
+    assert not (root / 'longread.log').exists()
+
+
+@pytest.mark.parametrize('problem', ['bad_md5', 'bad_size', 'bad_sha256', 'http_error', 'seqkit_fail'])
+def test_longread_run_all_zenodo_failures_preserve_previous_and_block_done(tmp_path, problem):
+    root, env, files_data, record_json, _ = _setup_run_all_harness(tmp_path)
+    # Mark SRA runs done so only Zenodo executes
+    sra_dir = root / 'pacbio/Zmays_kinnex_hybrid_PRJNA1290227'
+    sra_dir.mkdir(parents=True)
+    for r in ('SRR34503567', 'SRR34503568', 'SRR34503569', 'SRR34503570'):
+        (sra_dir / f'{r}.DONE').touch()
+
+    zen_dir = root / 'pacbio/Zmays_wang2020_zenodo2611319'
+    zen_dir.mkdir(parents=True)
+    prev_flnc = zen_dir / 'F1maize.flnc.fa.gz'
+    prev_flnc.write_bytes(b'previous-flnc')
+    prev_gff = zen_dir / 'F1maize.FINAL.gff'
+    prev_gff.write_bytes(b'previous-gff')
+
+    meta = json.loads(record_json.read_text())
+    if problem == 'bad_md5':
+        meta['files'][0]['checksum'] = 'md5:' + '0' * 32
+        record_json.write_text(json.dumps(meta))
+    elif problem == 'bad_size':
+        meta['files'][0]['size'] = len(files_data['F1maize.INTERMEDIATE.flnc.fastq.gz']) + 10
+        record_json.write_text(json.dumps(meta))
+    elif problem == 'bad_sha256':
+        meta['files'][0]['sha256'] = '0' * 64
+        record_json.write_text(json.dumps(meta))
+    elif problem == 'http_error':
+        env['CURL_HTTP_FAIL'] = '1'
+    elif problem == 'seqkit_fail':
+        env['SEQKIT'] = '/bin/false'
+
+    result = subprocess.run(['bash', str(SCRIPTS / 'longread_run_all.sh')], env=env,
+                            capture_output=True, text=True, timeout=30)
+    assert result.returncode == 5
+    assert prev_flnc.read_bytes() == b'previous-flnc'
+    assert prev_gff.read_bytes() == b'previous-gff'
+    assert (zen_dir / 'flnc.FAILED').is_file()
+    assert not (zen_dir / 'flnc.DONE').exists()
+    assert not (zen_dir / 'gff.DONE').exists()
+    assert not list(zen_dir.glob('*.part'))
+    assert not (root / 'longread.log').exists()
+    if problem == 'seqkit_fail':
+        # Verified raw source retained on conversion failure for resume
+        assert (zen_dir / 'F1maize.INTERMEDIATE.flnc.fastq.gz').is_file()

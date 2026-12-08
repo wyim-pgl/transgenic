@@ -382,11 +382,64 @@ def make_b1_inputs(tmp_path):
         path.write_text(value)
         return dict(path=name, sha256=m.digest(path))
     config["purpose"] = "b1"
-    config["qc_gate"] = write("qc.json", json.dumps(dict(passed=True, seed=123, loci=2000, agreement=.99)))
+    ref_md5 = m.digest(tmp_path / "ref.fa", "md5")
+    config["genome"]["md5"] = ref_md5
+    config["reference_binding"] = {
+        "assembly": "fixture",
+        "fasta_md5": ref_md5,
+        "expected_contigs": ["chr1"],
+    }
+    config["qc_gate"] = write("qc.json", json.dumps({
+        "per_species": {
+            "synthetic": {
+                "passed": True,
+                "seed": 123,
+                "loci": 2000,
+                "agreement": 0.99,
+                "excludes_addition_loci": True,
+            }
+        }
+    }))
     config["positive_control_seed"] = 123
-    controls = [addition(addition_id=f"p{i}", control="positive") for i in range(500)]
-    controls += [addition(), addition(addition_id="negative", control="negative")]
+    controls = [
+        addition(
+            addition_id=f"p{i}",
+            locus_id=f"ref_gene_{i}",
+            novelty="reference-alt",
+            novel_introns=(),
+            control="positive",
+        )
+        for i in range(500)
+    ]
+    decoy = addition(
+        addition_id="negative",
+        control="negative",
+        introns=((110, 209), (260, 359)),
+        novel_introns=((260, 359),),
+    )
+    controls += [addition(), decoy]
     config["additions"] = write("additions.json", json.dumps([m.asdict(a) for a in controls]))
+    config["completeness"] = write("completeness.json", json.dumps({
+        "population": "score",
+        "records": [
+            {
+                "species": "synthetic",
+                "source": "ont",
+                "dataset": "dataset",
+                "run": "run1",
+                "alignment_id": f"r{i}",
+                "read_name": f"r{i}",
+                "complete_5p_code": "5C" if i == 0 else "5I",
+                "complete_3p_code": "3C" if i < 2 else "3I",
+                "read_internal_code": "IC",
+                "five_basis": "adapter" if i == 0 else None,
+                "three_basis": "polya" if i < 2 else None,
+                "internal_basis": "exact_admitted",
+                "internal_priming_suspect": False,
+            }
+            for i in range(3)
+        ],
+    }))
     spec = config["runs"][0]
     spec["done"] = write("DONE", "bam_md5=" + m.digest(tmp_path / "run.sam", "md5") +
                          "\nuf=none\naudit_status=FAIL\n")
@@ -396,16 +449,22 @@ def make_b1_inputs(tmp_path):
     return p, config
 
 
-def test_b1_incomplete_work_still_refuses_without_scores(tmp_path):
-    p, config = make_b1_inputs(tmp_path)
+def test_b1_valid_run_produces_scores_and_done(tmp_path):
+    p, _config = make_b1_inputs(tmp_path)
     out = tmp_path / "out"
-    with pytest.raises(m.EvidenceError, match="B1 incomplete implementation"):
-        m.execute(p, out)
+    assert m.main(["--config", str(p), "--out", str(out)]) == 0
     report = json.loads((out / "PROVENANCE.json").read_text())
-    assert report["status"] == "scoring_refused"
-    assert report["incomplete_work"] == m.INCOMPLETE_WORK
+    assert report["incomplete_work"] == []
     assert report["pcr_diagnostic"]["non_clique_groups"] == 0
-    assert not (out / "DONE").exists() and not (out / "per_addition.csv").exists()
+    assert report["reference_binding"]["fasta_md5"] == m.digest(tmp_path / "ref.fa", "md5")
+    assert report["p4_controls"]["n_positive_controls"] == 500
+    assert report["p5_decoys"]["total_decoys"] == 1
+    assert (out / "DONE").exists()
+    for fname in ("per_addition.csv", "S12_inputs.csv", "S12c_runs.csv", "S12d_completeness.csv",
+                  "A37_length_bins.csv", "P2_summary.csv", "A7_sensitivity.csv"):
+        assert (out / fname).exists()
+    for name, sha in report["outputs_sha256"].items():
+        assert m.digest(out / name) == sha
 
 
 def test_b1_missing_orientation_audit_still_refuses(tmp_path):
@@ -442,7 +501,6 @@ def test_nonclique_cli_keeps_diagnostics_but_no_scores(tmp_path):
         assert m.digest(out / name) == sha
 
 
-
 def test_tier_disagreement_flag_even_when_both_chains_complete():
     reads = [obs("ont"), obs("est1", source="EST", library="lib1"),
              obs("est2", source="EST", library="lib2")]
@@ -451,3 +509,300 @@ def test_tier_disagreement_flag_even_when_both_chains_complete():
     assert row["chain_reading_report"]["chain_support_single_read"]["tier"] == "T1"
     assert row["chain_reading_report"]["chain_support_threshold"]["tier"] == "T2"
     assert row["tier_disagreement"]
+
+
+def test_b1_fail_closed_manifest_reconciliation_and_attestations(tmp_path):
+    # Unaccounted b1_validation_only run in role manifest must refuse
+    p, config = make_b1_inputs(tmp_path)
+    roles_path = tmp_path / "roles.tsv"
+    roles_path.write_text(
+        "dataset\trun\tspecies\trole\n"
+        "dataset\trun1\tsynthetic\tb1_validation_only\n"
+        "dataset\trun2\tsynthetic\tb1_validation_only\n"
+    )
+    config["role_manifests"][0]["sha256"] = m.digest(roles_path)
+    p.write_text(json.dumps(config))
+    with pytest.raises(m.EvidenceError, match="unaccounted b1_validation_only"):
+        m.execute(p, tmp_path / "out_unreconciled")
+    assert not (tmp_path / "out_unreconciled").exists()
+
+    # Explicitly accounting for run2 in excluded_runs passes reconciliation
+    config["excluded_runs"] = [{"dataset": "dataset", "run": "run2", "reason": "subreads-only excluded per A47"}]
+    p.write_text(json.dumps(config))
+    m.execute(p, tmp_path / "out_reconciled")
+    prov = json.loads((tmp_path / "out_reconciled" / "PROVENANCE.json").read_text())
+    assert prov["manifest_reconciliation"]["excluded_runs"][0]["run"] == "run2"
+
+    # Tampered reference MD5 refuses
+    bad_ref_dir = tmp_path / "bad_ref"
+    bad_ref_dir.mkdir()
+    p2, cfg2 = make_b1_inputs(bad_ref_dir)
+    cfg2["genome"]["md5"] = "0" * 32
+    cfg2["reference_binding"]["fasta_md5"] = "0" * 32
+    p2.write_text(json.dumps(cfg2))
+    with pytest.raises(m.EvidenceError, match="MD5 mismatch"):
+        m.execute(p2, bad_ref_dir / "out_bad_md5")
+
+    # P5 unshifted negative decoy refuses
+    bad_p5_dir = tmp_path / "bad_p5"
+    bad_p5_dir.mkdir()
+    p3, cfg3 = make_b1_inputs(bad_p5_dir)
+    adds = json.loads((bad_p5_dir / "additions.json").read_text())
+    adds[-1]["introns"] = [[101, 200], [251, 350]]
+    adds[-1]["novel_introns"] = [[251, 350]]
+    (bad_p5_dir / "additions.json").write_text(json.dumps(adds))
+    cfg3["additions"]["sha256"] = m.digest(bad_p5_dir / "additions.json")
+    p3.write_text(json.dumps(cfg3))
+    with pytest.raises(m.EvidenceError, match="P5 \\+9-nt decoy"):
+        m.execute(p3, bad_p5_dir / "out")
+
+    # Missing completeness input refuses in B1 mode
+    no_comp_dir = tmp_path / "no_comp"
+    no_comp_dir.mkdir()
+    p4, cfg4 = make_b1_inputs(no_comp_dir)
+    del cfg4["completeness"]
+    p4.write_text(json.dumps(cfg4))
+    with pytest.raises(m.EvidenceError, match="completeness"):
+        m.execute(p4, no_comp_dir / "out")
+
+    # Missing A4 strict-holdout attestation for Athaliana refuses
+    with pytest.raises(m.EvidenceError, match="strict held-out"):
+        m.verify_a4_attestations(
+            {"per_species": {"Athaliana": {"passed": True, "seed": 123, "loci": 2000, "agreement": 0.98,
+                                           "excludes_addition_loci": True, "excludes_strict_holdout": False}}},
+            [addition(species="Athaliana")],
+        )
+
+    # P4 duplicate structures fail closed
+    with pytest.raises(m.EvidenceError, match="duplicate locus/intron"):
+        m.verify_p4_controls(
+            [addition(addition_id=f"p{i}", novelty="reference-alt", novel_introns=(), control="positive") for i in range(500)],
+            {"positive_control_seed": 123},
+        )
+
+
+def test_a16_connected_component_pcr_linkage(tmp_path):
+    reads = [obs(f"r{i}") for i in range(3)]
+    for offset, o in zip((0, 9, 18), reads):
+        o.metadata["protocol"] = "cDNA"
+        o.alignment = replace(o.alignment, start=51 + offset, end=400 + offset)
+    with pytest.raises(m.RuleUnresolved, match="non-transitive"):
+        m.assign_molecules(reads, pcr_linkage="strict_clique")
+    linked = m.assign_molecules(reads, pcr_linkage="connected_component")
+    assert len({o.molecule for o in linked}) == 1
+    assert m.support_counts(linked)["units"] == 1
+    assert m.support_counts(linked)["raw_reads"] == 3
+    assert all(o.metadata["pcr_component_clique"] is False and o.metadata["pcr_component_size"] == 3 for o in linked)
+
+    # CLI run with explicit pcr_linkage="connected_component" completes and records diagnostic
+    p, config = synthetic_config(tmp_path)
+    alignment = tmp_path / "run.sam"
+    alignment.write_text("".join(sam(name=f"r{i}", start=51 + offset,
+        cigar=f"{50 - offset}M100N50M100N{50 + offset}M",
+        cs=f":{50 - offset}~gt100ag:50~gt100ag:{50 + offset}") for i, offset in enumerate((0, 9, 18))))
+    config["runs"][0]["alignment"]["sha256"] = m.digest(alignment)
+    meta_path = tmp_path / "meta.json"
+    metadata = json.loads(meta_path.read_text())
+    for v in metadata.values():
+        v["protocol"] = "cDNA"
+    meta_path.write_text(json.dumps(metadata))
+    config["runs"][0]["metadata"]["sha256"] = m.digest(meta_path)
+    config["pcr_linkage"] = "connected_component"
+    p.write_text(json.dumps(config))
+    out = tmp_path / "out_cc"
+    assert m.main(["--config", str(p), "--out", str(out)]) == 0
+    prov = json.loads((out / "PROVENANCE.json").read_text())
+    assert prov["pcr_linkage"] == "connected_component"
+    assert prov["pcr_diagnostic"]["non_clique_groups"] == 1
+    assert (out / "DONE").exists()
+
+
+def test_validation_only_training_refusal(tmp_path):
+    with pytest.raises(m.EvidenceError, match="validation_only"):
+        m.require_training_eligible({"dataset": "d", "run": "r", "role": "b1_validation_only"})
+    with pytest.raises(m.EvidenceError, match="validation_only=true"):
+        m.require_training_eligible({"dataset": "d", "run": "r", "role": "c2_training_eligible", "validation_only": "true"})
+    with pytest.raises(m.EvidenceError, match="b6_score=true"):
+        m.require_training_eligible({"dataset": "d", "run": "r", "role": "c2_training_eligible", "b6_score": "true"})
+    with pytest.raises(m.EvidenceError, match="molecule_state='never'"):
+        m.require_training_eligible({"dataset": "d", "run": "r", "role": "c2_training_eligible"},
+                                    metadata={"molecule_state": "never"})
+    with pytest.raises(m.EvidenceError, match="population 'score'"):
+        m.require_training_eligible({"dataset": "d", "run": "r", "role": "c2_training_eligible"},
+                                    population="score")
+    m.require_training_eligible({"dataset": "d", "run": "r", "role": "c2_training_eligible"},
+                                metadata={"validation_only": False, "molecule_state": "train_track"},
+                                population="train_track")
+
+    # Role manifest consistency check fails closed on validation_only conflict
+    bad_roles = tmp_path / "bad_roles.tsv"
+    bad_roles.write_text("dataset\trun\tspecies\trole\tvalidation_only\n"
+                         "d\tr1\tsynthetic\tb1_validation_only\tfalse\n")
+    with pytest.raises(m.EvidenceError, match="cannot have validation_only=false"):
+        m.read_roles([bad_roles])
+
+    # CLI purpose="c2_training" refuses b1_validation_only run
+    p, config = synthetic_config(tmp_path)
+    config["purpose"] = "c2_training"
+    p.write_text(json.dumps(config))
+    with pytest.raises(m.EvidenceError, match="validation_only"):
+        m.execute(p, tmp_path / "out_train_refused")
+    assert not (tmp_path / "out_train_refused").exists()
+
+
+def test_disk_read_index_parity_and_persistence(tmp_path):
+    sam_path = tmp_path / "run.sam"
+    sam_path.write_text("".join(sam(name=f"r{i}") for i in range(4)))
+    meta = {f"r{i}": dict(library="lib", bioproject="project", genotype_stratum="reference",
+                          ingestion_qc_pass=True, mapping_ambiguous=False,
+                          protocol="direct_RNA", umi_status="absent") for i in range(4)}
+    spec = dict(dataset="dataset", run="run1", species="synthetic", assembly="fixture", source="ONT",
+                genotype_stratum="reference", uf=False, annotation_independence="independent",
+                model_independent=True, arm="primary", alignment=str(sam_path))
+    role = dict(dataset="dataset", run="run1", species="synthetic", role="b1_validation_only")
+    g = genome()
+    mem_obs, mem_stats = m.load_run(spec, meta, g, role)
+    db_path = tmp_path / "index.sqlite"
+    with m.DiskReadIndex(db_path) as idx:
+        disk_obs, disk_stats = m.load_run(spec, meta, g, role, index=idx)
+        assert idx.count_sam_records("dataset:run1:primary") == 4
+        assert disk_stats == mem_stats
+        assert [m.asdict(o) for o in disk_obs] == [m.asdict(o) for o in mem_obs]
+        assigned = m.assign_molecules(disk_obs)
+        idx.insert_observations(assigned, replace=True)
+        add_hit = addition()
+        add_far = addition(addition_id="far", locus_start=800, locus_end=990, cds_start=810, cds_end=980,
+                           introns=(), novel_introns=(), novelty="reference-alt")
+        assert m.score_addition(add_hit, idx) == m.score_addition(add_hit, assigned)
+        assert m.score_addition(add_far, idx)["uncovered"] is True
+        assert m.score_scopes([add_hit, add_far], idx, [spec]) == m.score_scopes([add_hit, add_far], assigned, [spec])
+
+
+def test_c0_completeness_mapping_and_s12d(tmp_path):
+    duckdb = pytest.importorskip("duckdb")
+    db_path = tmp_path / "completeness.db"
+    con = duckdb.connect(str(db_path))
+    con.execute(
+        "CREATE TABLE completeness (population VARCHAR, species VARCHAR, source VARCHAR, alignment_id VARCHAR, "
+        "molecule_id VARCHAR, dataset VARCHAR, run VARCHAR, complete_5p_code VARCHAR, complete_3p_code VARCHAR, "
+        "read_internal_code VARCHAR, five_basis VARCHAR, three_basis VARCHAR, internal_basis VARCHAR, "
+        "internal_priming_suspect BOOLEAN, tss_cluster_id VARCHAR, tes_cluster_id VARCHAR)"
+    )
+    con.execute("CREATE TABLE tss_cluster (population VARCHAR, species VARCHAR, cluster_id VARCHAR)")
+    con.execute("CREATE TABLE tes_cluster (population VARCHAR, species VARCHAR, cluster_id VARCHAR)")
+    con.execute("CREATE TABLE completeness_meta (key VARCHAR, value VARCHAR)")
+    con.execute("INSERT INTO completeness_meta VALUES ('policy', '\"computed_post_c0_v1\"')")
+    con.executemany("INSERT INTO completeness VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [
+        ("score", "synthetic", "ont", "r0", "m0", "dataset", "run1", "5C", "3C", "IC",
+         "adapter", "polya", "exact_admitted", False, "tss1", "tes1"),
+        ("score", "synthetic", "ont", "r1", "m1", "dataset", "run1", "5I", "3I", "IP",
+         None, None, "sub_chain", True, None, None),
+        ("score", "synthetic", "pacbio", "r2", "m2", "dataset", "run2", "5I", "3I", "IM",
+         None, "a_ccs23_never_3prime", "mono_exonic", False, None, None),
+        ("train_track", "synthetic", "ont", "r0", "m0", "dataset", "run1", "5I", "3I", "IX",
+         None, None, "unadmitted_chain", False, None, None),
+    ])
+    con.execute("INSERT INTO tss_cluster VALUES ('score', 'synthetic', 'tss1')")
+    con.execute("INSERT INTO tes_cluster VALUES ('score', 'synthetic', 'tes1')")
+    con.close()
+
+    comp = m.load_completeness_codes(db_path, population="score")
+    o0 = obs("r0")
+    o1 = obs("r1")
+    o2 = obs("r2", source="PacBio", run="run2")
+    o2.metadata["set_label"] = "A-CCS23"
+    m.attach_completeness_codes([o0, o1, o2], comp, require_all=True)
+    assert (o0.complete_5p_code, o0.complete_3p_code, o0.read_internal_code) == ("5C", "3C", "IC")
+    assert (o1.complete_5p_code, o1.complete_3p_code, o1.read_internal_code) == ("5I", "3I", "IP")
+    assert (o2.complete_5p_code, o2.complete_3p_code, o2.read_internal_code) == ("5I", "3I", "IM")
+    m.assign_molecules([o0, o1, o2])
+    s12d = m.s12d_completeness_table([o0, o1, o2], cluster_counts=comp["cluster_counts"])
+    assert len(s12d) == 2
+    ont_row = next(r for r in s12d if r["source"] == "ONT")
+    pb_row = next(r for r in s12d if r["source"] == "PacBio")
+    assert (ont_row["count_5C"], ont_row["count_5I"], ont_row["count_3C"], ont_row["count_3I"]) == (1, 1, 1, 1)
+    assert (ont_row["count_IC"], ont_row["count_IP"]) == (1, 1)
+    assert pb_row["a_ccs23_tes_excluded"] is True and pb_row["count_IM"] == 1
+
+    # Refuses assumed_from_reference pooling and A-CCS23 3C
+    bad_json = tmp_path / "assumed.json"
+    bad_json.write_text(json.dumps([{"species": "synthetic", "source": "ont", "alignment_id": "r0",
+                                     "complete_5p_code": "5C", "complete_3p_code": "3C",
+                                     "read_internal_code": "IC", "assumed_from_reference": True}]))
+    with pytest.raises(m.EvidenceError, match="assumed_from_reference"):
+        m.load_completeness_codes(bad_json, population="score")
+
+    ccs_bad = tmp_path / "ccs_bad.json"
+    ccs_bad.write_text(json.dumps([{"species": "synthetic", "source": "pacbio", "dataset": "dataset",
+                                    "run": "run2", "alignment_id": "r2", "complete_5p_code": "5I",
+                                    "complete_3p_code": "3C", "read_internal_code": "IM"}]))
+    o_ccs = obs("r2", source="PacBio", run="run2")
+    o_ccs.metadata["set_label"] = "A-CCS23"
+    with pytest.raises(m.EvidenceError, match="A-CCS23 cannot carry 3C"):
+        m.attach_completeness_codes([o_ccs], m.load_completeness_codes(ccs_bad))
+
+
+def test_c0_accession_aliases_clone_conflicts_and_pacbio_provenance():
+    # Accession alias collapses older alias to newer canonical accession
+    old = obs("ALIAS.1", source="EST")
+    old.metadata["canonical_accession"] = "CANON.1"
+    old.metadata["accession_aliases"] = ["ALIAS"]
+    new = obs("CANON.2", source="EST")
+    retained = m.assign_molecules([old, new])
+    assert len(retained) == 1 and retained[0].alignment.read == "CANON.2"
+
+    # Conflicting clone across different libraries fails closed
+    c1 = obs("e1", source="EST", library="libA")
+    c2 = obs("e2", source="EST", library="libB")
+    c1.metadata["clone"] = "CLONE-42-5"
+    c2.metadata["clone"] = "clone 42 3"
+    with pytest.raises(m.EvidenceError, match="clone/library conflict"):
+        m.assign_molecules([c1, c2])
+
+    # PacBio polished-cluster source_molecule fails closed
+    pb = obs("pb1", source="PacBio")
+    pb.metadata["source_molecule"] = "cluster_001"
+    with pytest.raises(m.EvidenceError, match="polished cluster"):
+        m.assign_molecules([pb])
+
+
+def test_a37_length_bins_p2_and_a7_sensitivities(tmp_path):
+    a_short = addition(addition_id="short", locus_start=1, locus_end=500, exact_cds_match=True)
+    a_med = addition(addition_id="med", locus_id="g2", locus_start=1, locus_end=2000,
+                     cds_start=51, cds_end=1900, filter_pass=False, exact_cds_match=True)
+    reads = [obs("e1", source="EST"), obs("e2", source="EST", library="lib2")]
+    reads[1].metadata["arm"] = "min121"
+    specs = [dict(species="synthetic", source="EST", dataset="dataset", run="run1", arm=arm,
+                  genotype_stratum="reference", annotation_independence="independent", model_independent=True)
+             for arm in ("primary", "min121")]
+    rows = m.score_scopes([a_short, a_med], m.assign_molecules(reads), specs)
+    bins = m.a37_length_bin_tables(rows)
+    assert {r["length_bin"] for r in bins} == {"lt_1kb", "1kb_3kb"}
+    short_chain = next(r for r in bins if r["length_bin"] == "lt_1kb" and r["scope"] == "EST"
+                       and r["arm"] == "primary" and not r["filtered"] and r["metric"] == "chain"
+                       and r["denominator"] == "all" and r["chain_reading"] == "chain_support_single_read")
+    assert short_chain["mean_gene_length"] == 500
+    assert short_chain["mean_intron_count_supported"] == 2
+
+    p2 = m.p2_summary_table([a_short, a_med], {"p2_reference_alternatives": {"synthetic": 4}})
+    assert p2[0]["matches_before_filter"] == 2 and p2[0]["matches_after_filter"] == 1
+    assert p2[0]["retained_match_fraction"] == 0.5
+    assert p2[0]["recall_before"] == 0.5 and p2[0]["recall_after"] == 0.25
+
+    # A7 MAPQ10 sensitivity recovers MAPQ 15 read without changing primary MAPQ 20
+    sam_path = tmp_path / "a7.sam"
+    sam_path.write_text(sam(name="r_hi", mapq=60) + sam(name="r_lo", mapq=15))
+    meta = {n: dict(library="lib", bioproject="project", genotype_stratum="reference",
+                    ingestion_qc_pass=True, mapping_ambiguous=False,
+                    protocol="direct_RNA", umi_status="absent") for n in ("r_hi", "r_lo")}
+    spec = dict(dataset="dataset", run="run1", species="synthetic", assembly="fixture", source="ONT",
+                genotype_stratum="reference", uf=False, annotation_independence="independent",
+                model_independent=True, arm="primary", alignment=str(sam_path))
+    role = dict(dataset="dataset", run="run1", species="synthetic", role="b1_validation_only")
+    g = genome()
+    prim_obs, prim_stats = m.load_run(spec, meta, g, role)
+    assert prim_stats["accepted_reads"] == 1
+    a7 = m.score_a7_sensitivities([a_short], [spec], {("dataset", "run1", "primary"): meta}, g,
+                                  {("dataset", "run1"): role})
+    mapq10 = next(r for r in a7 if r["sensitivity_arm"] == "mapq10")
+    assert mapq10["accepted_reads"] == 2 and mapq10["additions_single_read_complete"] == 1

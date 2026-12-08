@@ -18,6 +18,8 @@ PHASES_CDS = ("A", "B", "C")
 FEATURE_TYPES = ("CDS", "five_prime_UTR", "three_prime_UTR")
 CAPS = {"CDS": 150, "five_prime_UTR": 50, "three_prime_UTR": 50}
 MAX_TX = 15
+MAX_GENES_V3 = 96
+VIOLATION_CLASSES = ("malformed", "empty", "txnum", "boundary", "frame")
 
 
 def feature_type(name: str) -> Optional[str]:
@@ -124,8 +126,29 @@ def _advance(st: State, tok: str) -> State:
     return st
 
 
-def replay(tokens: Sequence[str]) -> State:
-    st = State()
+def clone_state(st: State) -> State:
+    """Return an isolated copy of `st` so branching beams never share mutable containers."""
+    return State(
+        stage=st.stage,
+        num=st.num,
+        cur=dict(st.cur),
+        features=dict(st.features),
+        counts=dict(st.counts),
+        strand=st.strand,
+        last_start=st.last_start,
+        planned_tx=st.planned_tx,
+        transcripts=[list(tx) for tx in st.transcripts],
+        violations=list(st.violations),
+        v1=st.v1,
+        gene_index=st.gene_index,
+        prev_gene_end=st.prev_gene_end,
+        prev_gene_start=st.prev_gene_start,
+        empty=st.empty,
+    )
+
+
+def advance_tokens(st: State, tokens: Sequence[str]) -> State:
+    """Advance `st` in place across `tokens` (skipping leading/padding special tokens)."""
     for tok in tokens:
         if tok in ("<s>", "<pad>"):
             continue
@@ -133,14 +156,16 @@ def replay(tokens: Sequence[str]) -> State:
     return st
 
 
+def replay(tokens: Sequence[str]) -> State:
+    return advance_tokens(State(), tokens)
+
+
 def _next_names(st: State) -> Set[str]:
     return {f"{t}{st.counts[t] + 1}" for t in FEATURE_TYPES if st.counts[t] < CAPS[t]}
 
 
-def allowed_next(tokens: Sequence[str], window_len: int, v2: bool = True, v3: bool = False) -> Set[str]:
-    """Token strings allowed after `tokens` (which start with <s>). v3 adds <gene>/<empty> (protocol A26)."""
-    st = replay(tokens)
-    max_digits = len(str(window_len))
+def allowed_next_from_state(st: State, window_len: int, v2: bool = True, v3: bool = False) -> Set[str]:
+    """Token strings allowed after `st` (pure read-only query over a pre-computed State)."""
     if st.stage == "done":
         return {"<pad>"}
     if st.stage == "empty":
@@ -149,6 +174,11 @@ def allowed_next(tokens: Sequence[str], window_len: int, v2: bool = True, v3: bo
         base = allowed_next_block(st, window_len, v2, v3)
         return base | {"<empty>"}
     return allowed_next_block(st, window_len, v2, v3)
+
+
+def allowed_next(tokens: Sequence[str], window_len: int, v2: bool = True, v3: bool = False) -> Set[str]:
+    """Token strings allowed after `tokens` (which start with <s>). v3 adds <gene>/<empty> (protocol A26)."""
+    return allowed_next_from_state(replay(tokens), window_len, v2=v2, v3=v3)
 
 
 def allowed_next_block(st: State, window_len: int, v2: bool = True, v3: bool = False) -> Set[str]:
@@ -220,53 +250,82 @@ def allowed_next_block(st: State, window_len: int, v2: bool = True, v3: bool = F
                     out.add("</s>")
             if target is None or n_tx == target:
                 out.add("</s>")
-                if v3 and st.gene_index + 1 < 96:
+                if v3 and st.gene_index + 1 < MAX_GENES_V3:
                     out.add("<gene>")
         return out
     return set()
 
 
-def validate_gsf(gsf: str, window_len: int) -> List[str]:
-    """Post-hoc grammar audit of a complete GSF string (used for reporting and by the structural filter)."""
+def _validate_block(block: str, window_len: int) -> Tuple[List[str], Optional[int]]:
+    """Validate one single-gene GSF block and return `(violations, min_feature_start)`."""
     v: List[str] = []
-    feats_str, _, tx_str = gsf.partition(">")
+    if ">" not in block:
+        v.append("missing '>' separator")
+    elif block.count(">") > 1:
+        v.append("multiple '>' separators")
+    feats_str, _, tx_str = block.partition(">")
     feats: Dict[str, Tuple[int, int, str, str, str]] = {}
     strands = set()
     prev_start = -1
-    for item in [x for x in feats_str.split(";") if x]:
-        try:
-            s, name, e, strand, ph = item.split("|")
-            s, e = int(s), int(e)
-        except ValueError:
-            v.append(f"malformed feature {item!r}")
-            continue
-        t = feature_type(name)
-        if t is None:
-            v.append(f"unknown feature name {name}")
-        if not (0 <= s < e <= window_len):
-            v.append(f"{name}: coordinates {s}-{e} outside [0,{window_len}] or reversed")
-        if s < prev_start:
-            v.append(f"{name}: feature list not coordinate-sorted")
-        prev_start = s
-        if t == "CDS" and ph not in PHASES_CDS:
-            v.append(f"{name}: CDS phase {ph!r}")
-        if t and t != "CDS" and ph != ".":
-            v.append(f"{name}: UTR phase {ph!r}")
-        if name in feats:
-            v.append(f"{name}: duplicate feature name")
-        feats[name] = (s, e, t or "", strand, ph)
-        strands.add(strand)
+    min_start: Optional[int] = None
+    if not feats_str:
+        v.append("no features")
+    else:
+        raw_items = feats_str.split(";")
+        if any(item == "" for item in raw_items):
+            v.append("empty feature entry")
+        for item in [x for x in raw_items if x]:
+            try:
+                s, name, e, strand, ph = item.split("|")
+                s, e = int(s), int(e)
+            except ValueError:
+                v.append(f"malformed feature {item!r}")
+                continue
+            t = feature_type(name)
+            if t is None:
+                v.append(f"unknown feature name {name}")
+            else:
+                idx = int(name[len(t):])
+                if not (1 <= idx <= CAPS[t]):
+                    v.append(f"{name}: feature index {idx} outside [1,{CAPS[t]}]")
+            if not (0 <= s < e <= window_len):
+                v.append(f"{name}: coordinates {s}-{e} outside [0,{window_len}] or reversed")
+            if s < prev_start:
+                v.append(f"{name}: feature list not coordinate-sorted")
+            prev_start = s
+            min_start = s if min_start is None else min(min_start, s)
+            if strand not in ("+", "-"):
+                v.append(f"{name}: invalid strand {strand!r}")
+            if t == "CDS" and ph not in PHASES_CDS:
+                v.append(f"{name}: CDS phase {ph!r}")
+            if t and t != "CDS" and ph != ".":
+                v.append(f"{name}: UTR phase {ph!r}")
+            if name in feats:
+                v.append(f"{name}: duplicate feature name")
+            feats[name] = (s, e, t or "", strand, ph)
+            strands.add(strand)
     if len(strands) > 1:
         v.append("mixed strands")
-    strand = next(iter(strands), "+")
-    txs = [t.split("|") for t in tx_str.split(";") if t]
+    strand = next((s for s in strands if s in ("+", "-")), next(iter(strands), "+"))
+    if tx_str:
+        raw_txs = tx_str.split(";")
+        if any(t == "" for t in raw_txs):
+            v.append("empty transcript entry")
+        txs = [t.split("|") for t in raw_txs if t]
+    else:
+        txs = []
     if not txs:
         v.append("no transcripts")
+    elif len(txs) > MAX_TX:
+        v.append(f"too many transcripts {len(txs)} > {MAX_TX}")
     for i, tx in enumerate(txs, 1):
         seen = set()
         last = None
         cds_len = 0
         for name in tx:
+            if not name:
+                v.append(f"transcript {i}: empty feature token")
+                continue
             if name not in feats:
                 v.append(f"transcript {i}: undefined feature {name}")
                 continue
@@ -285,4 +344,108 @@ def validate_gsf(gsf: str, window_len: int) -> List[str]:
             v.append(f"transcript {i}: no CDS")
         elif cds_len % 3:
             v.append(f"transcript {i}: CDS length {cds_len} not a multiple of 3")
-    return v
+    return v, min_start
+
+
+def validate_gsf(gsf: str, window_len: int, v3: Optional[bool] = None) -> List[str]:
+    """Post-hoc grammar audit of a complete GSF string (v1/v2 single-gene or v3 <empty>/<gene> window)."""
+    if not isinstance(gsf, str) or not gsf.strip():
+        return ["empty GSF string"]
+    stripped = gsf.strip()
+    if stripped == "<empty>":
+        return ["<empty> is only valid in v3"] if v3 is False else []
+    if "<empty>" in gsf:
+        return [f"malformed v3 <empty> label {gsf!r}"]
+    has_gene_sep = "<gene>" in gsf
+    if has_gene_sep and v3 is False:
+        return ["<gene> separator is only valid in v3"]
+    if has_gene_sep or v3:
+        blocks = gsf.split("<gene>")
+        v: List[str] = []
+        if len(blocks) > MAX_GENES_V3:
+            v.append(f"too many gene blocks {len(blocks)} > {MAX_GENES_V3}")
+        prev_gene_start = -1
+        for gi, block in enumerate(blocks, 1):
+            if not block.strip():
+                v.append(f"gene {gi}: empty gene block")
+                continue
+            bv, block_start = _validate_block(block, window_len)
+            if has_gene_sep or len(blocks) > 1:
+                v.extend(f"gene {gi}: {msg}" for msg in bv)
+            else:
+                v.extend(bv)
+            if block_start is not None:
+                if block_start < prev_gene_start:
+                    v.append(
+                        f"gene {gi}: gene block not coordinate-sorted "
+                        f"(start {block_start} < previous start {prev_gene_start})"
+                    )
+                prev_gene_start = block_start
+        return v
+    bv, _ = _validate_block(gsf, window_len)
+    return bv
+
+
+def classify_gsf_violation(violation: str) -> str:
+    """Classify one `validate_gsf` message into `(malformed, empty, txnum, boundary, frame)`."""
+    msg = violation
+    if msg.startswith("gene ") and ": " in msg:
+        msg = msg.split(": ", 1)[1]
+    if "not a multiple of 3" in msg:
+        return "frame"
+    if "empty" in msg or "<empty>" in msg:
+        return "empty"
+    if "no transcripts" in msg or "too many transcripts" in msg or "no CDS" in msg or "<tx" in msg or "txnum" in msg:
+        return "txnum"
+    if (
+        "outside [0," in msg
+        or "reversed" in msg
+        or "not coordinate-sorted" in msg
+        or "out of transcription order" in msg
+        or "too many gene blocks" in msg
+    ):
+        return "boundary"
+    return "malformed"
+
+
+def classify_gsf_violations(violations: Sequence[str]) -> Dict[str, int]:
+    """Aggregate `validate_gsf` messages by violation class (`malformed`, `empty`, `txnum`, `boundary`, `frame`)."""
+    items = [violations] if isinstance(violations, str) else list(violations)
+    counts: Dict[str, int] = {cls: 0 for cls in VIOLATION_CLASSES}
+    for msg in items:
+        counts[classify_gsf_violation(msg)] += 1
+    counts["grammar_violations"] = (
+        counts["malformed"] + counts["empty"] + counts["txnum"] + counts["boundary"]
+    )
+    counts["total"] = counts["grammar_violations"] + counts["frame"]
+    return counts
+
+
+def summarize_gsf_violations(
+    records: Sequence[Tuple[str, int]],
+    v3: Optional[bool] = None,
+) -> Dict[str, object]:
+    """Audit `(gsf, window_len)` predictions and summarize per-class and per-record violation counts."""
+    counts: Dict[str, int] = {cls: 0 for cls in VIOLATION_CLASSES}
+    records_with_class: Dict[str, int] = {cls: 0 for cls in VIOLATION_CLASSES}
+    valid_records = 0
+    grammar_valid_records = 0
+    for gsf, window_len in records:
+        viols = validate_gsf(gsf, window_len, v3=v3)
+        if not viols:
+            valid_records += 1
+        rec_cls = {classify_gsf_violation(m) for m in viols}
+        if not (rec_cls - {"frame"}):
+            grammar_valid_records += 1
+        for m in viols:
+            counts[classify_gsf_violation(m)] += 1
+        for cls in rec_cls:
+            records_with_class[cls] += 1
+    grammar_total = counts["malformed"] + counts["empty"] + counts["txnum"] + counts["boundary"]
+    return {
+        "total_records": len(records),
+        "valid_records": valid_records,
+        "grammar_valid_records": grammar_valid_records,
+        "counts": {**counts, "grammar_violations": grammar_total, "total": grammar_total + counts["frame"]},
+        "records_with_class": records_with_class,
+    }

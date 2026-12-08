@@ -531,7 +531,12 @@ def main():
                 from transgenic.model.constrained_decoding import GSFGrammarLogitsProcessor
                 window_lens = [int(e) - int(s) for s, e in zip(batch[5], batch[6])]
                 gen_kwargs["logits_processor"] = LogitsProcessorList([GSFGrammarLogitsProcessor(
-                    gffTokenizer, window_lens, num_beams=args.num_beams, v2=(gffTokenizer.vocab_version == "v2"))])
+                    gffTokenizer,
+                    window_lens,
+                    num_beams=args.num_beams,
+                    v2=(gffTokenizer.vocab_version in ("v2", "v3")),
+                    v3=(gffTokenizer.vocab_version == "v3"),
+                )])
             with torch.inference_mode():
                 outputs = model.generate(
                     inputs=input_ids,

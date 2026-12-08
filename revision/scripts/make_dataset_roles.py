@@ -250,6 +250,21 @@ DECLARED_RUNS = (
               "marker. Measured 2026-09-04: HEAD on the published fastq_ftp path 301-redirects to "
               "a trailing slash and the parent listing shows SRR25203456_1.fastq.gz/ as a "
               "directory. PRJNA953663 therefore contributes nothing"),
+    dict(dataset="pacbio/Athaliana_zhong2025_PRJEB77203", run="ERR13994458",
+         species="Athaliana", genotype_stratum="reference", instrument="Sequel II",
+         data_type="RNA-Seq", expected_files="1", expected_reads="9093086",
+         source_checksum="7e75b3e771529738a1cd8aaabbae76de",
+         source_checksum_authority="ENA_submitted_md5",
+         local_fa_md5="",
+         role="excluded",
+         basis="author decision 2026-09-21 (A47, issue #8): unavailable as FLNC/CCS — ENA "
+               "PRJEB77203 publishes only Col_isoseq.subreads.bam (submitted_format=BAM, "
+               "32,961,697,765 B, no CCS/FLNC product); local ccs/lima/refine forbidden by "
+               "A47 rule 1",
+         note="DECLARED_NOT_SCANNED: unavailable(subreads-only); Col_isoseq.subreads.bam only "
+              "(9,093,086 subreads, 16,570,241,722 bases, md5 7e75b3e771529738a1cd8aaabbae76de); "
+              "excluded from A. thaliana B1 structural validation and C2 training (A47; "
+              "FLNC_POLICY_20260921.md)"),
 )
 
 
@@ -410,7 +425,7 @@ def validate(rows):
             v.append(f"{k}: no species")
         if r["source_checksum_authority"] == "none" and not r["local_fa_md5"]:
             v.append(f"{k}: no checksum of any kind")
-        if r["source_checksum_authority"] == "ENA_fastq_md5" and not r["source_checksum"]:
+        if r["source_checksum_authority"] in ("ENA_fastq_md5", "ENA_submitted_md5") and not r["source_checksum"]:
             v.append(f"{k}: claims an ENA checksum but carries none")
     # A18.3: every run occurs exactly once. The (dataset, run) check above cannot see a run that was
     # downloaded twice into two different dataset paths, which is what happened to Cui 2020.
@@ -454,6 +469,10 @@ def validate(rows):
         bad = [r for r in rows if r["dataset"] == ds and r["role"] != "b1_validation_only"]
         if bad:
             v.append(f"A14: {ds} must be b1_validation_only")
+    for ds, run in (("pacbio/Athaliana_zhong2025_PRJEB77203", "ERR13994458"),):
+        bad = [r for r in rows if (r["dataset"], r["run"]) == (ds, run) and r["role"] != "excluded"]
+        if bad:
+            v.append(f"A47: {ds}/{run} must be excluded (unavailable subreads-only; no FLNC/CCS)")
     return v
 
 

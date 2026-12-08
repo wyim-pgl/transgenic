@@ -119,3 +119,60 @@ def test_a40_empty_target_matches_contract_through_dataset(tmp_path, dataset_cls
         assert len(actual) == gsf.count_tokens_v3(label)
     ds._con.close()
     ds._con = None
+
+
+def test_overlong_label_raises_under_strict(tmp_path, dataset_cls, monkeypatch):
+    """#53: strict=True refuses silent GSF label truncation beyond self.maxlength."""
+    from transgenic.datasets import datasets
+
+    class Encoder:
+        pad_token_id = 4
+
+        def __call__(self, seq, **kwargs):
+            return {"input_ids": torch.zeros((1, len(seq) + 1), dtype=torch.long)}
+
+    monkeypatch.setattr(datasets.AutoTokenizer, "from_pretrained", lambda *args, **kwargs: Encoder())
+    db = tmp_path / "strict-trunc.db"
+    _b5_db(db, [(1, "overlong", "ACGT" * 32)])
+    ds = _make(dataset_cls, db, strict=True)
+    assert ds.maxlength == 8192
+    expected_len = len(ds.dt._tokenize("0|CDS1|300|+|A>CDS1"))
+    ds.maxlength = expected_len - 1
+    try:
+        with pytest.raises(RuntimeError) as exc:
+            ds[0]
+        msg = str(exc.value)
+        assert "maxlength" in msg
+        assert str(ds.maxlength) in msg
+        assert str(expected_len) in msg
+    finally:
+        if ds._con is not None:
+            ds._con.close()
+            ds._con = None
+
+
+def test_overlong_label_warns_and_truncates_without_strict(tmp_path, dataset_cls, monkeypatch):
+    """#53: non-strict legacy mode emits warnings.warn before truncating to maxlength with </s>."""
+    from transgenic.datasets import datasets
+
+    class Encoder:
+        pad_token_id = 4
+
+        def __call__(self, seq, **kwargs):
+            return {"input_ids": torch.zeros((1, len(seq) + 1), dtype=torch.long)}
+
+    monkeypatch.setattr(datasets.AutoTokenizer, "from_pretrained", lambda *args, **kwargs: Encoder())
+    db = tmp_path / "legacy-trunc.db"
+    _b5_db(db, [(1, "overlong", "ACGT" * 32)])
+    ds = _make(dataset_cls, db, strict=False)
+    expected_len = len(ds.dt._tokenize("0|CDS1|300|+|A>CDS1"))
+    ds.maxlength = expected_len - 2
+    try:
+        with pytest.warns(UserWarning, match="maxlength"):
+            out = ds[0]
+        assert out[2].shape == (1, ds.maxlength)
+        assert out[2][0, -1].item() == ds.dt.vocab["</s>"]
+    finally:
+        if ds._con is not None:
+            ds._con.close()
+            ds._con = None

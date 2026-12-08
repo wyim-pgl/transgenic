@@ -147,6 +147,36 @@ class TestStep2DagDecoder(unittest.TestCase):
         gsf_m, _ = SD.decode_window_dag(dna_s, sl, bl, cfg_m)
         self.assertEqual(gsf_m, "<empty>")
 
+    def test_max_p_ig_and_mode_default_configs(self):
+        dn_cfg = SD.default_dag_config("de_novo")
+        ev_cfg = SD.default_dag_config("evidence_on")
+        self.assertAlmostEqual(dn_cfg.max_p_ig, 0.25)
+        self.assertEqual(dn_cfg.cand_per_mb, 3500)
+        self.assertAlmostEqual(ev_cfg.max_p_ig, 0.25)
+        self.assertEqual(ev_cfg.cand_per_mb, 1500)
+        self.assertAlmostEqual(ev_cfg.gene_open_pen, 23.0)
+        with self.assertRaises(ValueError):
+            SD.default_dag_config("unknown_mode")
+
+        dna = list("C" * 240)
+        dna[30:180] = list("ATG" + "GCC" * 48 + "TAA")  # 150 bp single exon
+        dna_s = "".join(dna)
+        sl, bl = _paint_synthetic_signals(240, [("+", [(30, 180)])])
+        # Boost IG probability inside exon [30..180) so p_cds_same ~ 0.65 and p_ig ~ 0.35 (> 0.10 and > 0.25)
+        sl[30:180, :] = -6.0
+        sl[30:180, 0] = 4.38  # exp(4.38)/(exp(4.38)+exp(5.0)) ~= 0.35
+        for p in range(30, 180):
+            sl[p, 5 + ((p - 30) % 3)] = 5.0
+        cfg_keep = SD.DagConfig(gene_open_pen=2.0, min_cds_bp=40, min_p_cds_same=0.55, max_p_ig=1.0)
+        gsf_keep, gf_keep = SD.decode_window_dag(dna_s, sl, bl, cfg_keep)
+        self.assertEqual(len(gf_keep), 1)
+        self.assertGreater(gf_keep[0]["p_ig"], 0.25)
+
+        cfg_filt = SD.DagConfig(gene_open_pen=2.0, min_cds_bp=40, min_p_cds_same=0.55, max_p_ig=0.10)
+        gsf_filt, gf_filt = SD.decode_window_dag(dna_s, sl, bl, cfg_filt)
+        self.assertEqual(gsf_filt, "<empty>")
+        self.assertEqual(gf_filt, [])
+
 
 if __name__ == "__main__":
     unittest.main()

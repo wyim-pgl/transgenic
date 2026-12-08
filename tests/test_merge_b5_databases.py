@@ -1,5 +1,6 @@
 """Unit tests for the per-species B5 merge (issue #50): rn uniqueness, every table, one gene_split, refusals."""
 import json
+import shutil
 import subprocess
 import sys
 import types
@@ -23,6 +24,11 @@ def _load(path, name):
 @pytest.fixture(scope="module")
 def b5():
     return _load(ROOT / "src" / "transgenic" / "datasets" / "build_b5.py", "build_b5")
+
+
+@pytest.fixture(scope="module")
+def merge_mod():
+    return _load(SCRIPT, "merge_b5_databases_mod")
 
 
 MANIFEST = ("split_file_sha256", "rc_mode", "build_version", "ordering_version", "window_policy", "duckdb_version")
@@ -57,19 +63,29 @@ def _species_db(path, b5, species, n_rows, *, git_commit="abc1234", split_sha="9
     con.close()
 
 
-def _run(src, out, manifest, expect=2):
-    return subprocess.run([sys.executable, str(SCRIPT), "--src-dir", str(src), "--out", str(out),
-                           "--manifest", str(manifest), "--expect-species", str(expect)], capture_output=True, text=True)
+def _run(src, out, manifest, expect=2, extra_args=("--allow-done-markers", "--allow-legacy-manifest")):
+    cmd = [sys.executable, str(SCRIPT), "--src-dir", str(src), "--out", str(out), "--expect-species", str(expect)]
+    if manifest is not None:
+        cmd.extend(["--manifest", str(manifest)])
+    cmd.extend(extra_args)
+    return subprocess.run(cmd, capture_output=True, text=True)
 
 
-@pytest.fixture
-def two_species(tmp_path, b5):
-    src = tmp_path / "full"
+@pytest.fixture(scope="module")
+def _two_species_template(tmp_path_factory, b5):
+    src = tmp_path_factory.mktemp("two_species_template") / "full"
     src.mkdir()
     _species_db(src / "Athaliana.db", b5, "Athaliana", 4)
     _species_db(src / "Gmax.db", b5, "Gmax", 6)
     for s in ("Athaliana", "Gmax"):
         (src / f"{s}.DONE").write_text("2026-09-03T00:00:00")
+    return src
+
+
+@pytest.fixture
+def two_species(tmp_path, _two_species_template):
+    src = tmp_path / "full"
+    shutil.copytree(_two_species_template, src)
     return src
 
 
@@ -109,6 +125,7 @@ def test_freeze_manifest_records_content_hash_and_commits(two_species, tmp_path)
     assert m["git_commits"] == {"abc1234": ["Athaliana", "Gmax"]}
     assert len(m["file_md5"]) == 32
     assert m["frozen_inputs"]["window_policy"] == "tile6144-v3"
+    assert m["completion_evidence"] == {"mode": "legacy_done_markers", "allow_done_markers": True, "verified": False}
 
 
 def test_content_hash_is_independent_of_the_duckdb_file(two_species, tmp_path):
@@ -276,9 +293,8 @@ FAULT_GUARDS = {
 
 
 @pytest.mark.parametrize('fault', sorted(FAULT_GUARDS))
-def test_status_completion_fails_closed(two_species, monkeypatch, fault):
-    mod = _load(SCRIPT, 'merge_status_test')
-    status = _status_fixture(two_species, mod)
+def test_status_completion_fails_closed(two_species, merge_mod, monkeypatch, fault):
+    status = _status_fixture(two_species, merge_mod)
     value = json.loads(status.read_text())
     row = value['species'][0]
     if fault == 'missing': value['species'].pop()
@@ -295,24 +311,289 @@ def test_status_completion_fails_closed(two_species, monkeypatch, fault):
         calls.append(path)
         ok = fault != 'invalid'
         return {'ok': ok, 'violations': [] if ok else ['bad'], 'rows_by_species': {Path(path).stem: 1}}
-    monkeypatch.setattr(mod._b5, 'validate_b5_database', validate)
+    monkeypatch.setattr(merge_mod._b5, 'validate_b5_database', validate)
     with pytest.raises(SystemExit) as raised:
-        mod.completion_from_status([str(p) for p in sorted(two_species.glob('*.db'))], str(status))
+        merge_mod.completion_from_status([str(p) for p in sorted(two_species.glob('*.db'))], str(status))
     assert expected in str(raised.value)
     assert len(calls) == expected_calls
 
 
-def test_status_completion_records_current_evidence(two_species, monkeypatch):
-    mod = _load(SCRIPT, 'merge_status_pass')
-    status = _status_fixture(two_species, mod)
+def test_status_completion_records_current_evidence(two_species, merge_mod, monkeypatch):
+    status = _status_fixture(two_species, merge_mod)
     calls = []
     def validate(path):
         calls.append(path)
         return {'ok': True, 'violations': [], 'rows_by_species': {Path(path).stem: 1}}
-    monkeypatch.setattr(mod._b5, 'validate_b5_database', validate)
+    monkeypatch.setattr(merge_mod._b5, 'validate_b5_database', validate)
     sources = [str(p) for p in sorted(two_species.glob('*.db'))]
-    result = mod.completion_from_status(sources, str(status))
+    result = merge_mod.completion_from_status(sources, str(status))
     assert calls == sources
-    assert result['sha256'] == mod.sha256(str(status))
+    assert result['sha256'] == merge_mod.sha256(str(status))
     for p in sources:
-        assert result['species'][Path(p).stem]['database_sha256'] == mod.sha256(p)
+        sp = Path(p).stem
+        rec = result['species'][sp]
+        assert rec['database_sha256'] == merge_mod.sha256(p)
+        assert rec['manifest_sha256'] == merge_mod.sha256(str(two_species / f'{sp}.build_manifest.json'))
+        assert rec['rejection_sha256'] == merge_mod.sha256(str(p) + '.rejected.json')
+
+
+def test_merge_requires_build_status_by_default(two_species, tmp_path):
+    out, man = tmp_path / "b5.db", tmp_path / "freeze.json"
+    r = _run(two_species, out, man, extra_args=())
+    assert r.returncode != 0
+    assert "--build-status" in r.stdout + r.stderr
+    assert not out.exists() and not man.exists()
+
+
+def test_merge_refuses_build_status_with_allow_done_markers(two_species, merge_mod, tmp_path):
+    status = _status_fixture(two_species, merge_mod)
+    out, man = tmp_path / "b5.db", tmp_path / "freeze.json"
+    r = _run(two_species, out, man, extra_args=("--build-status", str(status), "--allow-done-markers"))
+    assert r.returncode != 0
+    assert "both --build-status and --allow-done-markers" in r.stdout + r.stderr
+    assert not out.exists() and not man.exists()
+
+
+def test_merge_allow_done_markers_refuses_manifest_without_allow_legacy_manifest(two_species, tmp_path):
+    out, man = tmp_path / "b5.db", tmp_path / "freeze.json"
+    r = _run(two_species, out, man, extra_args=("--allow-done-markers",))
+    assert r.returncode != 0
+    assert "--allow-legacy-manifest" in r.stdout + r.stderr
+    assert not out.exists() and not man.exists()
+
+
+def test_merge_allow_done_markers_without_manifest_succeeds(two_species, tmp_path):
+    out = tmp_path / "b5.db"
+    r = _run(two_species, out, None, extra_args=("--allow-done-markers",))
+    assert r.returncode == 0, r.stderr
+    assert out.exists()
+
+
+def test_merge_allow_legacy_manifest_requires_allow_done_markers(two_species, merge_mod, tmp_path):
+    status = _status_fixture(two_species, merge_mod)
+    out, man = tmp_path / "b5.db", tmp_path / "freeze.json"
+    r = _run(two_species, out, man, extra_args=("--build-status", str(status), "--allow-legacy-manifest"))
+    assert r.returncode != 0
+    assert "--allow-done-markers" in r.stdout + r.stderr
+    assert not out.exists() and not man.exists()
+
+
+def test_merge_with_build_status_requires_manifest(two_species, merge_mod, tmp_path):
+    status = _status_fixture(two_species, merge_mod)
+    out = tmp_path / "b5.db"
+    r = _run(two_species, out, None, extra_args=("--build-status", str(status)))
+    assert r.returncode != 0
+    assert "--manifest is required" in r.stdout + r.stderr
+    assert not out.exists()
+
+
+def test_merge_with_build_status_records_completion_evidence(two_species, merge_mod, tmp_path, monkeypatch):
+    status = _status_fixture(two_species, merge_mod)
+    monkeypatch.setattr(
+        merge_mod._b5,
+        "validate_b5_database",
+        lambda p: {"ok": True, "violations": [], "rows_by_species": {Path(p).stem: 1}},
+    )
+    out, man = tmp_path / "b5.db", tmp_path / "freeze.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            str(SCRIPT),
+            "--src-dir", str(two_species),
+            "--build-status", str(status),
+            "--out", str(out),
+            "--manifest", str(man),
+            "--expect-species", "2",
+        ],
+    )
+    merge_mod.main()
+    assert out.exists() and man.exists()
+    m = json.loads(man.read_text())
+    assert m["completion_evidence"]["sha256"] == merge_mod.sha256(str(status))
+    assert set(m["completion_evidence"]["species"]) == {"Athaliana", "Gmax"}
+
+
+MALFORMED_RECEIPT_CASES = [
+    ("missing_status_file", "failed to read/parse", 0),
+    ("bad_status_json", "failed to read/parse", 0),
+    ("bad_status_utf8", "failed to read/parse", 0),
+    ("non_dict_root", "root must be an object", 0),
+    ("missing_species_key", "missing required 'species'", 0),
+    ("non_list_species_dict", "'species' must be a list", 0),
+    ("non_list_species_str", "'species' must be a list", 0),
+    ("non_dict_record", "species[0] must be an object", 0),
+    ("string_command", "'command' must be a list of strings", 0),
+    ("non_str_command_arg", "'command' must be a list of strings", 0),
+    ("non_str_manifest", "'manifest' must be a non-empty string", 0),
+    ("non_str_rejection_json", "'rejection_json' must be a non-empty string", 0),
+    ("non_str_rejection_sha256", "'rejection_sha256' must be a non-empty string", 0),
+    ("missing_manifest_file", "manifest: failed to read/parse", 0),
+    ("bad_manifest_json", "manifest: failed to read/parse", 0),
+    ("non_dict_manifest_json", "must be an object", 0),
+    ("missing_rejection_json", "rejection_json: failed to read/parse", 0),
+    ("bad_rejection_json", "rejection_json: failed to read/parse", 0),
+    ("non_dict_validator", "expected dict", 1),
+    ("malformed_rows_by_species", "fresh species validation failed", 1),
+]
+
+
+@pytest.mark.parametrize(("case", "expected", "expected_calls"), MALFORMED_RECEIPT_CASES)
+def test_status_completion_malformed_receipt_contextual_system_exit(two_species, merge_mod, monkeypatch, case, expected, expected_calls):
+    status = _status_fixture(two_species, merge_mod)
+    value = json.loads(status.read_text())
+    row = value["species"][0]
+    if case == "missing_status_file":
+        status.unlink()
+    elif case == "bad_status_json":
+        status.write_text("{not-json")
+    elif case == "bad_status_utf8":
+        status.write_bytes(b"\xff\xfe\xfd")
+    elif case == "non_dict_root":
+        status.write_text("[]")
+    elif case == "missing_species_key":
+        del value["species"]
+        status.write_text(json.dumps(value))
+    elif case == "non_list_species_dict":
+        value["species"] = {}
+        status.write_text(json.dumps(value))
+    elif case == "non_list_species_str":
+        value["species"] = "Athaliana"
+        status.write_text(json.dumps(value))
+    elif case == "non_dict_record":
+        value["species"][0] = "not-a-dict"
+        status.write_text(json.dumps(value))
+    elif case == "string_command":
+        row["command"] = f"builder --db {two_species / 'Athaliana.db'}"
+        status.write_text(json.dumps(value))
+    elif case == "non_str_command_arg":
+        row["command"] = ["builder", "--db", 123]
+        status.write_text(json.dumps(value))
+    elif case == "non_str_manifest":
+        row["manifest"] = 123
+        status.write_text(json.dumps(value))
+    elif case == "non_str_rejection_json":
+        row["rejection_json"] = None
+        status.write_text(json.dumps(value))
+    elif case == "non_str_rejection_sha256":
+        row["rejection_sha256"] = 123
+        status.write_text(json.dumps(value))
+    elif case == "missing_manifest_file":
+        Path(row["manifest"]).unlink()
+    elif case == "bad_manifest_json":
+        Path(row["manifest"]).write_text("{bad")
+    elif case == "non_dict_manifest_json":
+        Path(row["manifest"]).write_text("[]")
+    elif case == "missing_rejection_json":
+        Path(row["rejection_json"]).unlink()
+    elif case == "bad_rejection_json":
+        Path(row["rejection_json"]).write_text("{bad")
+
+    calls = []
+    def validate(path):
+        calls.append(path)
+        if case == "non_dict_validator":
+            return ["ok"]
+        if case == "malformed_rows_by_species":
+            return {"ok": True, "violations": [], "rows_by_species": None}
+        return {"ok": True, "violations": [], "rows_by_species": {Path(path).stem: 1}}
+
+    monkeypatch.setattr(merge_mod._b5, "validate_b5_database", validate)
+    sources = [str(p) for p in sorted(two_species.glob("*.db"))]
+    with pytest.raises(SystemExit) as raised:
+        merge_mod.completion_from_status(sources, str(status))
+    assert expected in str(raised.value)
+    assert len(calls) == expected_calls
+
+
+@pytest.mark.parametrize(
+    "missing_key",
+    ["species", "exit_status", "completion_ok", "command", "manifest", "rejection_json", "rejection_sha256"],
+)
+def test_status_completion_missing_required_record_key(two_species, merge_mod, monkeypatch, missing_key):
+    status = _status_fixture(two_species, merge_mod)
+    value = json.loads(status.read_text())
+    del value["species"][0][missing_key]
+    status.write_text(json.dumps(value))
+    calls = []
+    monkeypatch.setattr(
+        merge_mod._b5,
+        "validate_b5_database",
+        lambda p: calls.append(p) or {"ok": True, "violations": [], "rows_by_species": {Path(p).stem: 1}},
+    )
+    sources = [str(p) for p in sorted(two_species.glob("*.db"))]
+    with pytest.raises(SystemExit) as raised:
+        merge_mod.completion_from_status(sources, str(status))
+    assert missing_key in str(raised.value)
+    assert len(calls) == 0
+
+
+@pytest.mark.parametrize(
+    ("mutation", "expected", "expected_calls"),
+    [
+        ("rejection_json", "rejection evidence changed during validation", 1),
+        ("manifest", "manifest changed during validation", 1),
+        ("rejection_deleted", "failed to hash", 1),
+        ("manifest_deleted", "failed to hash", 1),
+        ("database", "database changed during validation", 1),
+        ("status", "build status changed during validation", 2),
+    ],
+)
+def test_status_completion_fails_on_toctou_during_validation(two_species, merge_mod, monkeypatch, mutation, expected, expected_calls):
+    status = _status_fixture(two_species, merge_mod)
+    value = json.loads(status.read_text())
+    row = value["species"][0]
+    calls = []
+
+    def validate(path):
+        calls.append(path)
+        if len(calls) == 1:
+            if mutation == "rejection_json":
+                Path(row["rejection_json"]).write_text("[1]")
+            elif mutation == "manifest":
+                Path(row["manifest"]).write_text("{}")
+            elif mutation == "rejection_deleted":
+                Path(row["rejection_json"]).unlink()
+            elif mutation == "manifest_deleted":
+                Path(row["manifest"]).unlink()
+            elif mutation == "database":
+                with open(path, "ab") as fh:
+                    fh.write(b"\x00")
+            elif mutation == "status":
+                status.write_text(json.dumps(value) + " ")
+        return {"ok": True, "violations": [], "rows_by_species": {Path(path).stem: 1}}
+
+    monkeypatch.setattr(merge_mod._b5, "validate_b5_database", validate)
+    sources = [str(p) for p in sorted(two_species.glob("*.db"))]
+    with pytest.raises(SystemExit) as raised:
+        merge_mod.completion_from_status(sources, str(status))
+    assert expected in str(raised.value)
+    assert len(calls) == expected_calls
+
+
+@pytest.mark.parametrize("sidecar", ["manifest", "rejection_json"])
+def test_status_completion_single_read_sidecars_detect_post_read_mutation(two_species, merge_mod, monkeypatch, sidecar):
+    status = _status_fixture(two_species, merge_mod)
+    value = json.loads(status.read_text())
+    target = Path(value["species"][0][sidecar]).resolve()
+    read_counts = {target: 0}
+    orig_read_bytes = Path.read_bytes
+
+    def wrapped_read_bytes(self):
+        data = orig_read_bytes(self)
+        if self.resolve() == target:
+            read_counts[target] += 1
+            self.write_text("{}" if sidecar == "manifest" else "[1]")
+        return data
+
+    monkeypatch.setattr(Path, "read_bytes", wrapped_read_bytes)
+    monkeypatch.setattr(
+        merge_mod._b5,
+        "validate_b5_database",
+        lambda p: {"ok": True, "violations": [], "rows_by_species": {Path(p).stem: 1}},
+    )
+    sources = [str(p) for p in sorted(two_species.glob("*.db"))]
+    with pytest.raises(SystemExit) as raised:
+        merge_mod.completion_from_status(sources, str(status))
+    assert "changed during validation" in str(raised.value)
+    assert read_counts[target] == 1

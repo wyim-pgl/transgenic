@@ -158,8 +158,9 @@ def test_declared_run_is_emitted_and_marked_as_never_scanned():
     """A18.3 wants a role for every run. A tree scan cannot produce one for a run that was never
     collected, so the declaration has to come from the builder itself (A38)."""
     rows = list(dr.rows_for_declared_runs())
-    assert len(rows) == 1
-    r = rows[0]
+    by_run = {r["run"]: r for r in rows}
+    assert len(rows) == 2
+    r = by_run["SRR25203456"]
     assert r["dataset"] == "training/ont/Osativa/nip_pool_PRJNA953663"
     assert r["run"] == "SRR25203456"
     assert r["role"] == "excluded"
@@ -168,6 +169,36 @@ def test_declared_run_is_emitted_and_marked_as_never_scanned():
     assert r["source_checksum_authority"] == "ENA_fastq_md5"
     assert r["expected_reads"] == "13195758"
     assert r["note"].startswith("DECLARED_NOT_SCANNED:")
+
+
+def test_zhong2025_err13994458_is_explicitly_declared_excluded():
+    """Issue #8 / A47: Zhong 2025 (PRJEB77203, ERR13994458) publishes only Col_isoseq.subreads.bam
+    on ENA and local ccs/lima/refine is forbidden, so it must be explicitly declared excluded."""
+    by_run = {r["run"]: r for r in dr.rows_for_declared_runs()}
+    assert "ERR13994458" in by_run
+    r = by_run["ERR13994458"]
+    assert r["dataset"] == "pacbio/Athaliana_zhong2025_PRJEB77203"
+    assert r["species"] == "Athaliana"
+    assert r["role"] == "excluded"
+    assert r["local_fa_md5"] == ""
+    assert r["source_checksum"] == "7e75b3e771529738a1cd8aaabbae76de"
+    assert r["source_checksum_authority"] == "ENA_submitted_md5"
+    assert r["expected_reads"] == "9093086"
+    assert "unavailable" in r["note"]
+    assert "Col_isoseq.subreads.bam" in r["note"]
+    assert r["note"].startswith("DECLARED_NOT_SCANNED:")
+
+
+def test_zhong2025_err13994458_refuses_non_excluded_role():
+    """ERR13994458 must fail closed if promoted to b1_validation_only or c2_training_eligible."""
+    declared = list(dr.rows_for_declared_runs())
+    for bad_role in ("b1_validation_only", "c2_training_eligible"):
+        mutated = [
+            dict(r, role=bad_role) if r["run"] == "ERR13994458" else dict(r)
+            for r in declared
+        ]
+        v = dr.validate(mutated)
+        assert any("ERR13994458" in x and "must be excluded" in x for x in v), v
 
 
 def test_rows_for_declared_runs_yields_copies():
@@ -180,7 +211,7 @@ def test_rows_for_declared_runs_yields_copies():
 def test_declared_run_stays_in_the_longread_scope():
     """It is a sequencing run, not a non-run resource, so the long-read freeze must carry it."""
     got = dr.scope_filter(list(dr.rows_for_declared_runs()), "longread")
-    assert [r["run"] for r in got] == ["SRR25203456"]
+    assert {r["run"] for r in got} == {"SRR25203456", "ERR13994458"}
     assert dr.scope_filter(list(dr.rows_for_declared_runs()), "est") == []
 
 
@@ -198,3 +229,28 @@ def test_a_declared_run_that_was_later_collected_refuses_to_build():
 def test_a_missing_declaration_is_a_violation_not_a_silent_gap():
     v = dr.validate([])
     assert any("occurs 0 times" in x for x in v), v
+
+
+def test_committed_longread_manifest_declares_err13994458_excluded_and_matches_sidecar():
+    """Verify the checked-in DATASET_ROLES.longread_v1.tsv and its .sha256 sidecar."""
+    import csv
+
+    repo_root = Path(__file__).resolve().parents[3]
+    tsv = repo_root / "data/manifests/DATASET_ROLES.longread_v1.tsv"
+    sidecar = repo_root / "data/manifests/DATASET_ROLES.longread_v1.tsv.sha256"
+    b6_roles_path = repo_root / "src/transgenic/evidence/b6_roles.py"
+
+    br = types.ModuleType("b6_roles"); br.__file__ = str(b6_roles_path)
+    sys.modules["b6_roles"] = br
+    exec(compile(b6_roles_path.read_text(), str(b6_roles_path), "exec"), br.__dict__)
+    br.verify_sidecar(tsv, sidecar)
+
+    with tsv.open(newline="") as fh:
+        rows = list(csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE))
+    assert dr.validate(rows) == []
+
+    err_rows = [r for r in rows if r["run"] == "ERR13994458"]
+    assert len(err_rows) == 1
+    assert err_rows[0]["dataset"] == "pacbio/Athaliana_zhong2025_PRJEB77203"
+    assert err_rows[0]["role"] == "excluded"
+    assert "Col_isoseq.subreads.bam" in err_rows[0]["note"]

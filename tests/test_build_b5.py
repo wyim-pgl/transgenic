@@ -584,3 +584,122 @@ def test_no_cds_rate_population_and_coding_only_decoys(tmp_path, b5, monkeypatch
         assert (label == '<empty>') == decoy_expected
         assert seq[2000:2200] == 'N' * 200  # test no-CDS leak seed
         assert seq[3000:3200] != 'N' * 200  # train no-CDS is not an unconditional mask
+
+
+def test_issue76_bidirectional_cross_block_overhang_masking_and_leakage_parity(tmp_path, b5, monkeypatch):
+    """ISSUE T1 (#76): overhanging valid/test tiles mask cross-split train/valid CDS bidirectionally while
+    preserving single-block tile behavior and keeping exact parity with evidence/leakage.py."""
+    rng = random.Random(17)
+    chroms = {
+        "Chr1": "".join(rng.choice("ACGT") for _ in range(60000)),
+        "Chr2": "".join(rng.choice("ACGT") for _ in range(60000)),
+    }
+    fasta = tmp_path / "t1.fa"
+    fasta.write_text("".join(f">{k}\n{v}\n" for k, v in chroms.items()))
+
+    # Chr1 blocks: [0, 20000) train, [20000, 60000) valid
+    # Chr2 blocks: [0, 20000) valid, [20000, 60000) test
+    genes = [
+        ("Chr1", "gtrOver", "+", 5001, 5600, "train"),     # inside Chr1 train block & overhanging valid tile
+        ("Chr1", "gva1", "+", 22001, 22600, "valid"),       # inside Chr1 valid block & overhanging valid tiles
+        ("Chr1", "gtrInVal", "-", 28001, 28600, "train"),   # inside Chr1 valid block & both overhang/clean tiles
+        ("Chr1", "gva2", "+", 35001, 35600, "valid"),       # inside Chr1 valid block & clean valid tile
+        ("Chr2", "gvaOver", "+", 12001, 12600, "valid"),    # inside Chr2 valid block & overhanging test tile
+        ("Chr2", "gte1", "+", 25001, 25600, "test"),        # inside Chr2 test block & overhanging test tile
+    ]
+    gff_lines = ["##gff-version 3"]
+    split_lines = ["species_id\tgene_id\torthogroup_id\tsplit\tstrict_holdout\tseed\tsource_version"]
+    for i, (ch, gid, st, s1, e1, sp) in enumerate(genes):
+        gff_lines += [
+            f"{ch}\tt\tgene\t{s1}\t{e1}\t.\t{st}\t.\tID={gid};Name={gid}",
+            f"{ch}\tt\tmRNA\t{s1}\t{e1}\t.\t{st}\t.\tID={gid}.1;Parent={gid}",
+            f"{ch}\tt\tCDS\t{s1}\t{e1}\t.\t{st}\t0\tID={gid}.1.c;Parent={gid}.1",
+        ]
+        split_lines.append(f"Athaliana\t{gid}\tOG{i}\t{sp}\tfalse\t123\tv1")
+    gff = tmp_path / "t1.gff3"
+    gff.write_text("\n".join(gff_lines) + "\n")
+    split = tmp_path / "t1_split.tsv"
+    split.write_text("\n".join(split_lines) + "\n")
+    manifest = tmp_path / "t1_manifest.tsv"
+    manifest.write_text(
+        f"species_id\tspecies\ttable_s1_version\tfasta\tfasta_md5\tgff\tgff_md5\tnote\n"
+        f"Athaliana\tA\tTAIR10\t{fasta}\t\t{gff}\t\t\n"
+    )
+
+    monkeypatch.setattr(b5.gc, "WINDOW_TIERS", (30720,))
+    monkeypatch.setattr(b5.gc, "DECOY_MAX", 0)
+
+    def _mock_block_splits(chrom_len, block_rng, **kw):
+        # Deterministic per call order: sorted(by_chrom) calls Chr1 then Chr2
+        _mock_block_splits.calls += 1
+        if _mock_block_splits.calls % 2 == 1:
+            return [(0, 20000, "train"), (20000, chrom_len, "valid")]
+        return [(0, 20000, "valid"), (20000, chrom_len, "test")]
+
+    _mock_block_splits.calls = 0
+
+    def _mock_tile_windows(chrom_len, tier, offset=0):
+        return [(0, 30720), (10000, 40720), (25000, 55720)]
+
+    monkeypatch.setattr(b5.gc, "block_splits", _mock_block_splits)
+    monkeypatch.setattr(b5.gc, "tile_windows", _mock_tile_windows)
+
+    db = tmp_path / "t1_fixed.db"
+    b5.build_b5_database(str(db), str(manifest), str(split), rc="none", verify_md5=False,
+                         window_policy="tile6144-v3", seed=123)
+    assert b5.validate_b5_database(str(db))["ok"]
+
+    con = duckdb.connect(str(db), read_only=True)
+    rows = {
+        r[0]: r for r in con.sql(
+            "SELECT geneModel, split, sequence, gff, qc_flags FROM geneList WHERE NOT is_rc"
+        ).fetchall()
+    }
+    wg = {}
+    for wid, gid in con.sql("SELECT window_id, gene_id FROM window_genes WHERE NOT is_rc").fetchall():
+        wg.setdefault(wid, set()).add(gid)
+
+    # Chr1 Tile (0, 30720): overhangs train [0,20000) & valid [20000,60000) -> promoted to valid
+    w0 = "Athaliana:Chr1:0-30720"
+    assert rows[w0][1] == "valid"
+    assert rows[w0][2][5000:5600] == "N" * 600, "overhanging train CDS must be N-masked"
+    assert rows[w0][2][28000:28600] == "N" * 600, "cross-block train gene must be N-masked"
+    assert rows[w0][2][22000:22600] != "N" * 600
+    assert wg[w0] == {"gva1"}
+    assert "leak_masked=2" in rows[w0][4]
+    assert rows[w0][3].count("<gene>") == 0
+
+    # Chr1 Tile (25000, 55720): wholly inside valid block [20000, 60000) -> non-overhang behavior preserved
+    w2 = "Athaliana:Chr1:25000-55720"
+    assert rows[w2][1] == "valid"
+    assert rows[w2][2][28000 - 25000:28600 - 25000] != "N" * 600
+    assert wg[w2] == {"gtrInVal", "gva2"}
+
+    # Chr2 Tile (10000, 40720): overhangs valid [0,20000) & test [20000,60000) -> promoted to test
+    c2_w1 = "Athaliana:Chr2:10000-40720"
+    assert rows[c2_w1][1] == "test"
+    assert rows[c2_w1][2][12000 - 10000:12600 - 10000] == "N" * 600, "overhanging valid CDS must be N-masked in test tile"
+    assert wg[c2_w1] == {"gte1"}
+
+    # Report check on the rebuilt DB
+    rep_mod = _load(ROOT / "scripts" / "report_b5_database.py", "report_b5_t1")
+    audit = rep_mod.t1_overhang_audit(con)
+    assert audit["tile_blocks_available"] is True
+    assert audit["has_overhang_leak"] is False
+    assert audit["by_tile_split"]["valid"]["overhang_tiles_with_labelled_train_gene"] == 0
+    assert audit["by_tile_split"]["test"]["overhang_tiles_with_cross_split_gene"] == 0
+    con.close()
+
+    # Parity check with src/transgenic/evidence/leakage.py (verify_tiles=True)
+    lk = _load(ROOT / "src" / "transgenic" / "evidence" / "leakage.py", "leakage_t1")
+    monkeypatch.setattr(lk, "load_build_b5", lambda: b5)
+    model = lk.build_leakage_model(
+        corpus_db=str(db),
+        species="Athaliana",
+        splits_path=str(split),
+        flags_path=None,
+        seed=123,
+        verify_tiles=True,
+    )
+    assert model.qc["tiles_verified"] == 6
+    assert any(iv.cause == "tile_leak" and iv.gene_id == "gtrOver" and iv.scope == "all" for iv in model.intervals)

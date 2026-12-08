@@ -14,11 +14,14 @@ import hashlib
 import json
 import math
 import re
+import sqlite3
 import subprocess
 import sys
+import tempfile
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from statistics import median
 
 
 class EvidenceError(ValueError):
@@ -37,14 +40,19 @@ CHAIN_READINGS = {
 }
 CHAIN_DECISION = {"who": "author", "date": "2026-09-05",
                   "primary_declared_before_real_addition_scoring": True}
-INCOMPLETE_WORK = [
-    "disk-backed read indexing for production scale",
-    "manifest-wide expected-run reconciliation and frozen-reference identity binding",
-    "per-species A4 attestation, P4 seed/sample verification, P5 +9-nt decoy correspondence",
-    "A37 per-length-bin callability/junction/intron-count/gene-length tables",
-    "S12 P2 alternative recall and retained-match counts; A7 MAPQ10/placement sensitivities",
-    "C0 accession aliases, clone/library conflicts, source-molecule provenance, S12d completeness",
-]
+VALID_ROLES = ("b1_validation_only", "c2_training_eligible", "excluded", "sensitivity_set")
+PCR_LINKAGE_MODES = ("strict_clique", "connected_component")
+VALID_5P_CODES = ("5C", "5I")
+VALID_3P_CODES = ("3C", "3I")
+VALID_INTERNAL_CODES = ("IC", "IP", "IM", "IX")
+COMPLETENESS_POPULATIONS = ("train_track", "valid_track", "eval_input", "score")
+GENE_LENGTH_BINS = (
+    ("lt_1kb", 0, 999),
+    ("1kb_3kb", 1000, 2999),
+    ("3kb_10kb", 3000, 9999),
+    ("ge_10kb", 10000, None),
+)
+INCOMPLETE_WORK = []
 CIGAR = re.compile(r"(\d+)([MIDNSHP=X])")
 CS = re.compile(r"(:\d+|=[A-Za-z]+|\*[A-Za-z]{2}|[+-][A-Za-z]+|~[A-Za-z]{2}\d+[A-Za-z]{2})")
 
@@ -269,7 +277,7 @@ def call_junctions(aln, genome, strand, source):
     return tuple(result)
 
 
-def alignment_rejection(records, mapq=20):
+def alignment_rejection(records, mapq=20, allow_equal_best=False):
     """Inspect the whole read group before accepting its primary, irrespective of record order."""
     mapped = [r for r in records if not r.flag & 4]
     if any(r.flag & 2048 or r.tags.get("SA") for r in mapped):
@@ -282,8 +290,8 @@ def alignment_rejection(records, mapq=20):
     a = primary[0]
     if a.mapq < mapq:
         return "mapq"
-    if any(r is not a and r.tags.get("AS") is not None and
-           r.tags.get("AS") == a.tags.get("AS") for r in mapped):
+    if not allow_equal_best and any(r is not a and r.tags.get("AS") is not None and
+                                    r.tags.get("AS") == a.tags.get("AS") for r in mapped):
         return "equal_best_placement"
     return None
 
@@ -356,6 +364,10 @@ class Observation:
     junctions: tuple
     molecule: str = ""
     metadata: dict = field(default_factory=dict)
+    complete_5p_code: str | None = None
+    complete_3p_code: str | None = None
+    read_internal_code: str | None = None
+    completeness_meta: dict = field(default_factory=dict)
 
     @property
     def chain(self):
@@ -464,26 +476,78 @@ def pcr_diagnostics(observations, additions, specs):
                 counting_rule="Global same-library candidates; counted once per run containing a member and once per same-strand overlapping addition. Counts across runs/additions are not additive.")
 
 
-def assign_molecules(observations):
-    """A11/A16 units; refuse a non-transitive PCR component instead of picking a linkage."""
+def resolve_accession_aliases(observations):
+    """Map C0 accession aliases to a canonical stem and fail closed on conflicting alias definitions."""
+    alias_to_canon = {}
+    for o in observations:
+        if o.source not in ("EST", "FL-cDNA"):
+            continue
+        m = o.metadata
+        acc = m.get("canonical_accession") or m.get("accession", o.alignment.read)
+        match = re.fullmatch(r"(.+?)(?:\.(\d+))?", acc)
+        require(match is not None, f"{o.alignment.read}: malformed accession {acc!r}")
+        canon_stem = match[1]
+        aliases = list(m.get("accession_aliases") or [])
+        raw_acc = m.get("accession", o.alignment.read)
+        if raw_acc != acc:
+            aliases.append(raw_acc)
+        for alias in aliases:
+            am = re.fullmatch(r"(.+?)(?:\.(\d+))?", alias)
+            require(am is not None, f"{o.alignment.read}: malformed accession alias {alias!r}")
+            akey = (o.species, o.source, am[1])
+            prev = alias_to_canon.get(akey)
+            if prev is not None and prev != canon_stem:
+                raise EvidenceError(f"C0 accession alias conflict for {akey}: {prev} vs {canon_stem}")
+            alias_to_canon[akey] = canon_stem
+    return alias_to_canon
+
+
+def validate_clone_library_provenance(observations):
+    """Refuse conflicting clone->library or library->BioProject mappings across observations."""
+    clone_libs = {}
+    lib_bps = {}
+    for o in observations:
+        if o.source in ("EST", "FL-cDNA"):
+            clone = normalize_clone(o.metadata.get("clone", ""))
+            if clone:
+                ck = (o.species, o.source, clone)
+                prev = clone_libs.get(ck)
+                if prev is not None and prev != o.library:
+                    raise EvidenceError(f"C0 clone/library conflict for {ck}: {prev} vs {o.library}")
+                clone_libs[ck] = o.library
+        if o.bioproject and o.bioproject != "unknown":
+            lk = (o.species, o.source, o.library)
+            prev_bp = lib_bps.get(lk)
+            if prev_bp is not None and prev_bp != o.bioproject:
+                raise EvidenceError(f"C0 library/BioProject conflict for {lk}: {prev_bp} vs {o.bioproject}")
+            lib_bps[lk] = o.bioproject
+
+
+def assign_molecules(observations, pcr_linkage="strict_clique"):
+    """A11/A16 units; supports strict clique stop or explicit A16 connected-component linkage."""
+    require(pcr_linkage in PCR_LINKAGE_MODES, f"unknown pcr_linkage mode: {pcr_linkage}")
+    alias_to_canon = resolve_accession_aliases(observations)
     newest = {}
     for o in observations:
         if o.source in ("EST", "FL-cDNA"):
-            accession = o.metadata.get("accession", o.alignment.read)
+            accession = o.metadata.get("canonical_accession") or o.metadata.get("accession", o.alignment.read)
             match = re.fullmatch(r"(.+?)(?:\.(\d+))?", accession)
-            stem, version = match[1], int(match[2] or 0)
+            stem = alias_to_canon.get((o.species, o.source, match[1]), match[1])
+            version = int(match[2] or 0)
             key = (o.species, o.source, o.library, o.metadata.get("arm", "primary"), stem)
             newest[key] = max(newest.get(key, -1), version)
     retained = []
     for o in observations:
         if o.source in ("EST", "FL-cDNA"):
-            accession = o.metadata.get("accession", o.alignment.read)
+            accession = o.metadata.get("canonical_accession") or o.metadata.get("accession", o.alignment.read)
             match = re.fullmatch(r"(.+?)(?:\.(\d+))?", accession)
-            key = (o.species, o.source, o.library, o.metadata.get("arm", "primary"), match[1])
+            stem = alias_to_canon.get((o.species, o.source, match[1]), match[1])
+            key = (o.species, o.source, o.library, o.metadata.get("arm", "primary"), stem)
             if int(match[2] or 0) < newest[key]:
                 continue
         retained.append(o)
     observations = retained
+    validate_clone_library_provenance(observations)
     pcr = defaultdict(list)
     for o in observations:
         m, a = o.metadata, o.alignment
@@ -496,8 +560,13 @@ def assign_molecules(observations):
             else:
                 key = base + ("signature", a.contig, o.strand, a.blocks)
         elif o.source == "PacBio":
-            require(m.get("source_molecule"), f"{a.read}: missing source FLNC/ZMW molecule; clusters are not units")
-            key = base + ("source_molecule", m["source_molecule"])
+            src_mol = m.get("source_molecule")
+            require(src_mol, f"{a.read}: missing source FLNC/ZMW molecule; clusters are not units")
+            require(m.get("is_cluster_consensus") is not True
+                    and m.get("source_molecule_origin") not in ("polished_cluster", "subread")
+                    and not re.match(r"^(?:cluster[_-]|transcript/\d+$|polished[_-])", str(src_mol), re.I),
+                    f"{a.read}: PacBio polished cluster/subread {src_mol!r} is not an independent source molecule")
+            key = base + ("source_molecule", src_mol)
         elif m.get("umi_status") == "present":
             require(all(m.get(k) for k in ("sample", "umi", "locus")), f"{a.read}: incomplete UMI metadata")
             key = base + ("umi", m["sample"], m["umi"], m["locus"], o.strand)
@@ -510,13 +579,15 @@ def assign_molecules(observations):
             continue
         o.molecule = hashlib.sha256(repr(key).encode()).hexdigest()
     for key, group, clique in pcr_components(pcr):
-        if not clique:
+        if not clique and pcr_linkage == "strict_clique":
             raise RuleUnresolved("A16 non-transitive 10-nt PCR equivalence: " +
                                  ", ".join(o.alignment.read for o in group))
         ends = sorted((o.alignment.start, o.alignment.end) for o in group)
         unit = hashlib.sha256(repr((key, ends[0])).encode()).hexdigest()
         for o in group:
             o.molecule = unit
+            o.metadata["pcr_component_clique"] = clique
+            o.metadata["pcr_component_size"] = len(group)
     return observations
 
 
@@ -539,8 +610,218 @@ def support_counts(observations):
                 units >= (5 if source == "ONT" else 3))}
 
 
+def gene_length_bin(gene_length):
+    """Map genomic locus length (nt) to frozen A37 length bin."""
+    for label, lo, hi in GENE_LENGTH_BINS:
+        if gene_length >= lo and (hi is None or gene_length <= hi):
+            return label
+    return GENE_LENGTH_BINS[-1][0]
+
+
+class DiskReadIndex:
+    """SQLite disk-backed index for production-scale SAM grouping and locus overlap queries."""
+
+    def __init__(self, db_path):
+        self.db_path = Path(db_path)
+        self.con = sqlite3.connect(str(self.db_path))
+        self.con.execute("PRAGMA journal_mode=MEMORY")
+        self.con.execute("PRAGMA synchronous=OFF")
+        self.con.execute(
+            "CREATE TABLE IF NOT EXISTS sam_records ("
+            "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+            "run_key TEXT NOT NULL, read_name TEXT NOT NULL, flag INTEGER NOT NULL, "
+            "contig TEXT NOT NULL, start_pos INTEGER NOT NULL, end_pos INTEGER NOT NULL, "
+            "mapq INTEGER NOT NULL, cigar TEXT NOT NULL, tags_json TEXT NOT NULL, "
+            "query_length INTEGER NOT NULL, aligned_query INTEGER NOT NULL, "
+            "blocks_json TEXT NOT NULL, introns_json TEXT NOT NULL)"
+        )
+        self.con.execute(
+            "CREATE INDEX IF NOT EXISTS idx_sam_run_read ON sam_records(run_key, read_name, id)"
+        )
+        self.con.execute(
+            "CREATE TABLE IF NOT EXISTS observations ("
+            "obs_id INTEGER PRIMARY KEY AUTOINCREMENT, "
+            "species TEXT NOT NULL, assembly TEXT NOT NULL, contig TEXT NOT NULL, "
+            "start_pos INTEGER NOT NULL, end_pos INTEGER NOT NULL, strand TEXT, "
+            "source TEXT NOT NULL, dataset TEXT NOT NULL, run TEXT NOT NULL, "
+            "payload_json TEXT NOT NULL)"
+        )
+        self.con.execute(
+            "CREATE INDEX IF NOT EXISTS idx_obs_locus ON observations(species, assembly, contig, start_pos, end_pos)"
+        )
+        self.con.commit()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.close()
+
+    def close(self):
+        if self.con is not None:
+            self.con.close()
+            self.con = None
+
+    def ingest_sam(self, run_key, alignment_path, samtools="samtools", batch_size=2048):
+        """Stream SAM/BAM lines onto disk without holding the alignment file in memory."""
+        batch = []
+        for line in sam_lines(alignment_path, samtools):
+            aln = parse_sam(line)
+            if aln is None:
+                continue
+            batch.append((
+                run_key, aln.read, aln.flag, aln.contig, aln.start, aln.end,
+                aln.mapq, aln.cigar, json.dumps(aln.tags, sort_keys=True),
+                aln.query_length, aln.aligned_query,
+                json.dumps(aln.blocks), json.dumps(aln.introns),
+            ))
+            if len(batch) >= batch_size:
+                self.con.executemany(
+                    "INSERT INTO sam_records (run_key, read_name, flag, contig, start_pos, end_pos, "
+                    "mapq, cigar, tags_json, query_length, aligned_query, blocks_json, introns_json) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    batch,
+                )
+                batch.clear()
+        if batch:
+            self.con.executemany(
+                "INSERT INTO sam_records (run_key, read_name, flag, contig, start_pos, end_pos, "
+                "mapq, cigar, tags_json, query_length, aligned_query, blocks_json, introns_json) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                batch,
+            )
+        self.con.commit()
+
+    @staticmethod
+    def _row_to_aln(row):
+        return Alignment(
+            read=row[0], flag=row[1], contig=row[2], start=row[3], mapq=row[4],
+            cigar=row[5], tags=json.loads(row[6]), end=row[7],
+            query_length=row[8], aligned_query=row[9],
+            blocks=tuple(tuple(b) for b in json.loads(row[10])),
+            introns=tuple(tuple(i) for i in json.loads(row[11])),
+        )
+
+    def iter_read_groups(self, run_key):
+        """Yield (read_name, [Alignment, ...]) in sorted read order directly from SQLite."""
+        cur = self.con.cursor()
+        cur.execute(
+            "SELECT read_name, flag, contig, start_pos, mapq, cigar, tags_json, end_pos, "
+            "query_length, aligned_query, blocks_json, introns_json "
+            "FROM sam_records WHERE run_key = ? ORDER BY read_name, id",
+            (run_key,),
+        )
+        current_read = None
+        group = []
+        for row in cur:
+            read_name = row[0]
+            aln = self._row_to_aln(row)
+            if current_read is not None and read_name != current_read:
+                yield current_read, group
+                group = []
+            current_read = read_name
+            group.append(aln)
+        if current_read is not None:
+            yield current_read, group
+
+    def count_sam_records(self, run_key=None):
+        if run_key is None:
+            return self.con.execute("SELECT COUNT(*) FROM sam_records").fetchone()[0]
+        return self.con.execute("SELECT COUNT(*) FROM sam_records WHERE run_key = ?", (run_key,)).fetchone()[0]
+
+    @staticmethod
+    def _serialize_obs(obs):
+        return json.dumps(asdict(obs), sort_keys=True)
+
+    @staticmethod
+    def _deserialize_obs(payload_json):
+        d = json.loads(payload_json)
+        a = d["alignment"]
+        aln = Alignment(
+            read=a["read"], flag=a["flag"], contig=a["contig"], start=a["start"],
+            mapq=a["mapq"], cigar=a["cigar"], tags=a["tags"], end=a["end"],
+            query_length=a["query_length"], aligned_query=a["aligned_query"],
+            blocks=tuple(tuple(b) for b in a["blocks"]),
+            introns=tuple(tuple(i) for i in a["introns"]),
+        )
+        juncs = tuple(
+            Junction(
+                raw=tuple(j["raw"]),
+                corrected=tuple(j["corrected"]) if j["corrected"] is not None else None,
+                status=j["status"],
+                accepted=bool(j["accepted"]),
+                canonical=bool(j["canonical"]),
+            )
+            for j in d["junctions"]
+        )
+        return Observation(
+            alignment=aln,
+            species=d["species"],
+            assembly=d["assembly"],
+            source=d["source"],
+            dataset=d["dataset"],
+            run=d["run"],
+            library=d["library"],
+            bioproject=d["bioproject"],
+            genotype_stratum=d["genotype_stratum"],
+            annotation_independence=d["annotation_independence"],
+            model_independent=bool(d["model_independent"]),
+            strand=d["strand"],
+            junctions=juncs,
+            molecule=d.get("molecule", ""),
+            metadata=d.get("metadata", {}),
+            complete_5p_code=d.get("complete_5p_code"),
+            complete_3p_code=d.get("complete_3p_code"),
+            read_internal_code=d.get("read_internal_code"),
+            completeness_meta=d.get("completeness_meta", {}),
+        )
+
+    def insert_observations(self, observations, replace=False, batch_size=2048):
+        if replace:
+            self.con.execute("DELETE FROM observations")
+        batch = []
+        for obs in observations:
+            a = obs.alignment
+            batch.append((
+                obs.species, obs.assembly, a.contig, a.start, a.end, obs.strand,
+                obs.source, obs.dataset, obs.run, self._serialize_obs(obs),
+            ))
+            if len(batch) >= batch_size:
+                self.con.executemany(
+                    "INSERT INTO observations (species, assembly, contig, start_pos, end_pos, "
+                    "strand, source, dataset, run, payload_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    batch,
+                )
+                batch.clear()
+        if batch:
+            self.con.executemany(
+                "INSERT INTO observations (species, assembly, contig, start_pos, end_pos, "
+                "strand, source, dataset, run, payload_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                batch,
+            )
+        self.con.commit()
+
+    def query_overlaps(self, addition):
+        rows = self.con.execute(
+            "SELECT payload_json FROM observations "
+            "WHERE species = ? AND assembly = ? AND contig = ? AND start_pos <= ? AND end_pos >= ? "
+            "ORDER BY obs_id",
+            (addition.species, addition.assembly, addition.contig, addition.locus_end, addition.locus_start),
+        ).fetchall()
+        return [self._deserialize_obs(r[0]) for r in rows]
+
+    def iter_observations(self):
+        cur = self.con.cursor()
+        cur.execute("SELECT payload_json FROM observations ORDER BY obs_id")
+        for row in cur:
+            yield self._deserialize_obs(row[0])
+
+
 def score_addition(addition, observations):
-    observations = [o for o in observations if overlaps(o, addition)]
+    if isinstance(observations, DiskReadIndex):
+        observations = observations.query_overlaps(addition)
+    else:
+        observations = [o for o in observations if overlaps(o, addition)]
     row = asdict(addition)
     row.update(callable_dimensions(addition, observations))
     same = [o for o in observations if o.strand == addition.strand]
@@ -633,12 +914,14 @@ def table_inputs(rows):
 
 def score_scopes(additions, observations, run_specs):
     rows = []
+    use_index = isinstance(observations, DiskReadIndex)
     for addition in additions:
+        pool = observations.query_overlaps(addition) if use_index else observations
         specs = [s for s in run_specs if s["species"] == addition.species]
         sources = sorted({s["source"] for s in specs})
         has_est = any(s in ("EST", "FL-cDNA") for s in sources)
         for arm in (("primary", "min121") if has_est else ("primary",)):
-            base = [o for o in observations if o.species == addition.species and
+            base = [o for o in pool if o.species == addition.species and
                     (o.source not in ("EST", "FL-cDNA") or o.metadata["arm"] == arm)]
             scopes = [(s, lambda o, s=s: o.source == s) for s in sources]
             scopes += [("tier1_union", lambda o: o.source in ("ONT", "PacBio")), ("union", lambda o: True)]
@@ -660,6 +943,48 @@ def score_scopes(additions, observations, run_specs):
                                length_bin="all")
                     rows.append(row)
     return rows
+
+
+def a37_length_bin_tables(rows):
+    """A37 per-length-bin callability, junction support, supported-chain intron counts, and gene-length distribution."""
+    binned = [dict(r, length_bin=gene_length_bin(r["gene_length"])) for r in rows]
+    tables = table_inputs(binned)
+    dimensions = ("species", "assembly", "arm", "genotype", "scope", "control", "length_bin", "chain_reading", "chain_reading_label")
+    grouped = defaultdict(list)
+    for r in binned:
+        for reading, label in CHAIN_READINGS.items():
+            paired = dict(r, chain_reading=reading, chain_reading_label=label)
+            grouped[tuple(paired[k] for k in dimensions)].append(paired)
+    stats_map = {}
+    for key, group in grouped.items():
+        for filtered in (False, True):
+            selected = [r for r in group if not filtered or r["filter_pass"]]
+            for metric, eligible, callable_key, success in (
+                ("chain", selected, "chain_callable", lambda r: r[r["chain_reading"]] == "complete"),
+                ("novel_junction", [r for r in selected if r["novelty"] == "junction-novel"],
+                 "junction_callable", lambda r: r["novel_junction_support"] == "all"),
+                ("exact_CDS", selected, None, lambda r: r["exact_cds_match"]),
+            ):
+                for denominator in (("all", "callable") if callable_key else ("all",)):
+                    cohort = [r for r in eligible if denominator == "all" or r[callable_key]]
+                    lengths = [r["gene_length"] for r in cohort]
+                    sup_introns = [r["intron_count"] for r in cohort if r[r["chain_reading"]] == "complete"]
+                    stats_map[(key, filtered, metric, denominator)] = {
+                        "mean_gene_length": (sum(lengths) / len(lengths)) if lengths else None,
+                        "median_gene_length": median(lengths) if lengths else None,
+                        "min_gene_length": min(lengths) if lengths else None,
+                        "max_gene_length": max(lengths) if lengths else None,
+                        "supported_chain_count": len(sup_introns),
+                        "mean_intron_count_supported": (sum(sup_introns) / len(sup_introns)) if sup_introns else None,
+                        "median_intron_count_supported": median(sup_introns) if sup_introns else None,
+                        "callable_count": sum(1 for r in eligible if callable_key and r[callable_key]) if callable_key else None,
+                    }
+    enriched = []
+    for t in tables:
+        key = tuple(t[k] for k in dimensions)
+        extra = stats_map[(key, t["filtered"], t["metric"], t["denominator"])]
+        enriched.append({**t, **extra})
+    return enriched
 
 
 def load_genome(path):
@@ -685,17 +1010,56 @@ def read_roles(paths):
     roles = {}
     for path in paths:
         with open(path) as f:
-            for row in csv.DictReader(f, delimiter="\t"):
+            reader = csv.DictReader(f, delimiter="\t")
+            fields = set(reader.fieldnames or [])
+            require({"dataset", "run", "species", "role"} <= fields,
+                    f"{path}: role manifest missing required columns")
+            for row in reader:
                 key = (row["dataset"], row["run"])
                 require(key not in roles, f"duplicate dataset/run role: {key}")
-                require(row["role"] in ("b1_validation_only", "c2_training_eligible", "excluded", "sensitivity_set"),
-                        f"unknown role: {key}")
+                require(row["role"] in VALID_ROLES, f"unknown role: {key}")
+                if "validation_only" in fields and row["validation_only"] != "":
+                    val_str = row["validation_only"].lower()
+                    require(val_str in ("true", "false"),
+                            f"{key}: invalid validation_only flag {row['validation_only']!r}")
+                    if row["role"] == "b1_validation_only":
+                        require(val_str == "true", f"{key}: b1_validation_only cannot have validation_only=false")
+                    elif row["role"] == "c2_training_eligible":
+                        require(val_str == "false", f"{key}: c2_training_eligible cannot have validation_only=true")
+                if "b6_score" in fields and row["b6_score"] != "":
+                    score_str = row["b6_score"].lower()
+                    require(score_str in ("true", "false"), f"{key}: invalid b6_score flag")
+                    if score_str == "true":
+                        require(row["role"] != "c2_training_eligible",
+                                f"{key}: b6_score=true conflicts with c2_training_eligible")
                 roles[key] = row
     return roles
 
 
-def observation_from_records(records, spec, metadata, genome, role):
-    rejection = alignment_rejection(records)
+def require_training_eligible(role, metadata=None, population=None):
+    """Fail closed if validation_only, b6_score, excluded, or held-out evidence enters training."""
+    rname = role["role"] if isinstance(role, dict) else role
+    require(rname != "b1_validation_only",
+            f"validation_only evidence refused for training: {role}")
+    require(rname == "c2_training_eligible",
+            f"non-training role {rname!r} refused for training: {role}")
+    if isinstance(role, dict):
+        require(str(role.get("validation_only", "false")).lower() != "true",
+                f"validation_only=true refused for training: {role}")
+        require(str(role.get("b6_score", "false")).lower() != "true",
+                f"b6_score=true refused for training: {role}")
+    if metadata is not None:
+        require(metadata.get("validation_only") is not True,
+                "observation with validation_only=True refused for training")
+        require(metadata.get("molecule_state") not in ("never", "excluded_heldout"),
+                f"observation with molecule_state={metadata.get('molecule_state')!r} refused for training")
+    if population is not None:
+        require(population in ("train_track", "valid_track"),
+                f"completeness population {population!r} refused for training")
+
+
+def observation_from_records(records, spec, metadata, genome, role, *, mapq=20, allow_equal_best=False):
+    rejection = alignment_rejection(records, mapq=mapq, allow_equal_best=allow_equal_best)
     if rejection:
         return None, rejection
     aln = next(r for r in records if not r.flag & (4 | 0x900))
@@ -708,7 +1072,7 @@ def observation_from_records(records, spec, metadata, genome, role):
     if not meta["ingestion_qc_pass"]:
         require(meta.get("ingestion_qc_reason"), f"{aln.read}: QC failure needs a reason")
         return None, "ingestion:" + meta["ingestion_qc_reason"]
-    if meta["mapping_ambiguous"]:
+    if meta["mapping_ambiguous"] and not allow_equal_best:
         return None, "mapping_ambiguous_family_only"
     edits = parse_cs(aln)
     matches = sum(e.length for e in edits if e.op in ":=")
@@ -747,6 +1111,10 @@ def observation_from_records(records, spec, metadata, genome, role):
     if training:
         calls = tuple(Junction(j.raw, j.corrected, j.status if j.canonical else "training_noncanonical",
                                j.accepted and j.canonical, j.canonical) for j in calls)
+    if role["role"] == "b1_validation_only" or str(role.get("validation_only", "")).lower() == "true":
+        meta["validation_only"] = True
+    if role.get("set_label") and "set_label" not in meta:
+        meta["set_label"] = role["set_label"]
     meta.update(arm=spec.get("arm", "primary"), aligned_fraction=aligned_fraction, identity=identity)
     return Observation(aln, spec["species"], spec["assembly"], source, spec["dataset"], spec["run"],
                        meta["library"], meta["bioproject"], meta["genotype_stratum"],
@@ -754,23 +1122,495 @@ def observation_from_records(records, spec, metadata, genome, role):
                        metadata=meta), None
 
 
-def load_run(spec, metadata, genome, role, samtools="samtools"):
+def load_run(spec, metadata, genome, role, samtools="samtools", *, index=None, mapq=20, allow_equal_best=False):
     # Name grouping must precede the primary-only filter, or a later supplementary
     # record cannot invalidate a primary already counted. No SAM is written to disk.
-    groups = defaultdict(list)
-    for line in sam_lines(spec["alignment"], samtools):
-        aln = parse_sam(line)
-        if aln is not None:
-            groups[aln.read].append(aln)
     observations, rejected = [], Counter()
-    for read in sorted(groups):
-        observation, reason = observation_from_records(groups[read], spec, metadata, genome, role)
-        if reason:
-            rejected[reason] += 1
-        else:
-            observations.append(observation)
-    return observations, {"raw_reads": len(groups), "accepted_reads": len(observations),
+    if index is not None:
+        run_key = f"{spec['dataset']}:{spec['run']}:{spec.get('arm', 'primary')}"
+        if index.count_sam_records(run_key) == 0:
+            index.ingest_sam(run_key, spec["alignment"], samtools)
+        raw_reads = 0
+        for _read, recs in index.iter_read_groups(run_key):
+            raw_reads += 1
+            observation, reason = observation_from_records(
+                recs, spec, metadata, genome, role, mapq=mapq, allow_equal_best=allow_equal_best)
+            if reason:
+                rejected[reason] += 1
+            else:
+                observations.append(observation)
+    else:
+        groups = defaultdict(list)
+        for line in sam_lines(spec["alignment"], samtools):
+            aln = parse_sam(line)
+            if aln is not None:
+                groups[aln.read].append(aln)
+        raw_reads = len(groups)
+        for read in sorted(groups):
+            observation, reason = observation_from_records(
+                groups[read], spec, metadata, genome, role, mapq=mapq, allow_equal_best=allow_equal_best)
+            if reason:
+                rejected[reason] += 1
+            else:
+                observations.append(observation)
+    return observations, {"raw_reads": raw_reads, "accepted_reads": len(observations),
                           "rejections": dict(sorted(rejected.items()))}
+
+
+def _validate_completeness_record(rec):
+    if rec.get("assumed_from_reference") in (True, "true", "True", 1, "1"):
+        raise EvidenceError("assumed_from_reference completeness rows cannot be pooled with read completeness")
+    c5 = rec.get("complete_5p_code")
+    c3 = rec.get("complete_3p_code")
+    ci = rec.get("read_internal_code")
+    require(c5 in VALID_5P_CODES, f"invalid complete_5p_code {c5!r}; expected {VALID_5P_CODES}")
+    require(c3 in VALID_3P_CODES, f"invalid complete_3p_code {c3!r}; expected {VALID_3P_CODES}")
+    require(ci in VALID_INTERNAL_CODES, f"invalid read_internal_code {ci!r}; expected {VALID_INTERNAL_CODES}")
+    return {
+        "population": rec.get("population"),
+        "species": rec.get("species"),
+        "source": (rec.get("source") or "").lower(),
+        "alignment_id": rec.get("alignment_id"),
+        "read_name": rec.get("read_name"),
+        "molecule_id": rec.get("molecule_id"),
+        "dataset": rec.get("dataset"),
+        "run": rec.get("run"),
+        "complete_5p_code": c5,
+        "complete_3p_code": c3,
+        "read_internal_code": ci,
+        "five_basis": rec.get("five_basis"),
+        "three_basis": rec.get("three_basis"),
+        "internal_basis": rec.get("internal_basis"),
+        "internal_priming_suspect": bool(rec.get("internal_priming_suspect", False))
+        if isinstance(rec.get("internal_priming_suspect"), bool)
+        else str(rec.get("internal_priming_suspect", "false")).lower() == "true",
+        "tss_cluster_id": rec.get("tss_cluster_id"),
+        "tes_cluster_id": rec.get("tes_cluster_id"),
+    }
+
+
+def _index_completeness_records(records, cluster_counts=None):
+    by_key = {}
+    for raw in records:
+        rec = _validate_completeness_record(raw)
+        ds, run = rec.get("dataset"), rec.get("run")
+        sp, src = rec.get("species"), rec.get("source")
+        src_aliases = [src] + (["fl-cdna"] if src == "est" else [])
+        for ident in (rec.get("alignment_id"), rec.get("read_name")):
+            if not ident:
+                continue
+            if ds and run:
+                by_key[("run", ds, run, ident)] = rec
+            if sp and src:
+                for sa in src_aliases:
+                    by_key[("sp", sp, sa, ident)] = rec
+    return {"by_key": by_key, "cluster_counts": cluster_counts or {}}
+
+
+def load_completeness_codes(path, population="score"):
+    """Load C0 completeness codes (5C/5I, 3C/3I, IC/IP/IM/IX) from b6_completeness DuckDB or JSON/TSV."""
+    require(population in COMPLETENESS_POPULATIONS,
+            f"completeness population {population!r} must be one of {COMPLETENESS_POPULATIONS}")
+    path = Path(path)
+    if str(path).endswith((".db", ".duckdb")):
+        import duckdb
+
+        con = duckdb.connect(str(path), read_only=True)
+        try:
+            tables = {r[0] for r in con.execute(
+                "SELECT table_name FROM information_schema.tables").fetchall()}
+            require("completeness" in tables, f"{path}: missing completeness table")
+            if "completeness_meta" in tables:
+                meta = dict(con.execute("SELECT key, value FROM completeness_meta").fetchall())
+                if "policy" in meta:
+                    pol = meta["policy"]
+                    try:
+                        pol = json.loads(pol)
+                    except (TypeError, ValueError):
+                        pass
+                    require(pol == "computed_post_c0_v1",
+                            f"{path}: unexpected completeness policy {pol!r}")
+            cols = {r[0] for r in con.execute(
+                "SELECT column_name FROM information_schema.columns WHERE table_name = 'completeness'").fetchall()}
+            select_cols = [
+                "population", "species", "source", "alignment_id", "molecule_id",
+                "dataset", "run", "complete_5p_code", "complete_3p_code", "read_internal_code",
+                "five_basis", "three_basis", "internal_basis", "internal_priming_suspect",
+                "tss_cluster_id", "tes_cluster_id",
+            ]
+            for opt in ("read_name", "assumed_from_reference"):
+                if opt in cols:
+                    select_cols.append(opt)
+            rows = con.execute(
+                f"SELECT {', '.join(select_cols)} FROM completeness WHERE population = ? ORDER BY alignment_id",
+                [population],
+            ).fetchall()
+            records = [dict(zip(select_cols, row)) for row in rows]
+            cluster_counts = {}
+            if "tss_cluster" in tables:
+                for sp, n in con.execute(
+                        "SELECT species, COUNT(*) FROM tss_cluster WHERE population = ? GROUP BY species",
+                        [population]).fetchall():
+                    cluster_counts.setdefault(sp, {})["tss"] = int(n)
+            if "tes_cluster" in tables:
+                for sp, n in con.execute(
+                        "SELECT species, COUNT(*) FROM tes_cluster WHERE population = ? GROUP BY species",
+                        [population]).fetchall():
+                    cluster_counts.setdefault(sp, {})["tes"] = int(n)
+        finally:
+            con.close()
+        return _index_completeness_records(records, cluster_counts)
+    if str(path).endswith(".tsv"):
+        with open(path, newline="") as fh:
+            raw_records = list(csv.DictReader(fh, delimiter="\t"))
+        filtered = []
+        for rec in raw_records:
+            if rec.get("population"):
+                if rec["population"] != population:
+                    continue
+            filtered.append(rec)
+        return _index_completeness_records(filtered)
+    if str(path).endswith(".jsonl"):
+        raw_records = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    else:
+        payload = json.loads(path.read_text())
+        if isinstance(payload, dict):
+            if "population" in payload:
+                require(payload["population"] == population,
+                        f"{path}: completeness population {payload['population']!r} != {population!r}")
+            raw_records = payload.get("records", [])
+            cluster_counts = payload.get("cluster_counts", {})
+        else:
+            raw_records = payload
+            cluster_counts = {}
+        filtered = [r for r in raw_records if not r.get("population") or r.get("population") == population]
+        return _index_completeness_records(filtered, cluster_counts)
+    filtered = [r for r in raw_records if not r.get("population") or r.get("population") == population]
+    return _index_completeness_records(filtered)
+
+
+def attach_completeness_codes(observations, completeness_data=None, *, require_all=False):
+    """Attach and validate C0 completeness codes (5C/5I, 3C/3I, IC/IP/IM/IX) on observations."""
+    by_key = completeness_data["by_key"] if completeness_data else {}
+    for o in observations:
+        rec = None
+        if by_key:
+            aid = o.metadata.get("alignment_id")
+            src = o.source.lower()
+            candidates = []
+            if aid:
+                candidates.append(("run", o.dataset, o.run, aid))
+            candidates.append(("run", o.dataset, o.run, o.alignment.read))
+            if aid:
+                candidates.append(("sp", o.species, src, aid))
+            candidates.append(("sp", o.species, src, o.alignment.read))
+            for k in candidates:
+                if k in by_key:
+                    rec = by_key[k]
+                    break
+        elif any(k in o.metadata for k in ("complete_5p_code", "complete_3p_code", "read_internal_code")):
+            rec = _validate_completeness_record({
+                "species": o.species,
+                "source": o.source.lower(),
+                "dataset": o.dataset,
+                "run": o.run,
+                "alignment_id": o.metadata.get("alignment_id", o.alignment.read),
+                **o.metadata,
+            })
+        if rec is None:
+            if require_all:
+                raise EvidenceError(f"{o.dataset}/{o.run}/{o.alignment.read}: missing C0 completeness code")
+            continue
+        if o.metadata.get("set_label") == "A-CCS23" or rec.get("three_basis") == "a_ccs23_never_3prime":
+            require(rec["complete_3p_code"] == "3I",
+                    f"{o.alignment.read}: A-CCS23 cannot carry 3C completeness code")
+        o.complete_5p_code = rec["complete_5p_code"]
+        o.complete_3p_code = rec["complete_3p_code"]
+        o.read_internal_code = rec["read_internal_code"]
+        o.completeness_meta = {
+            "five_basis": rec.get("five_basis"),
+            "three_basis": rec.get("three_basis"),
+            "internal_basis": rec.get("internal_basis"),
+            "internal_priming_suspect": rec.get("internal_priming_suspect", False),
+            "tss_cluster_id": rec.get("tss_cluster_id"),
+            "tes_cluster_id": rec.get("tes_cluster_id"),
+        }
+    return observations
+
+
+def s12d_completeness_table(observations, qc=None, cluster_counts=None):
+    """Table S12d: per species x source x protocol x library completeness QC (never pooled across protocols)."""
+    grouped = defaultdict(list)
+    for o in observations:
+        if o.complete_5p_code is None:
+            continue
+        proto = o.metadata.get("protocol", "unknown")
+        grouped[(o.species, o.source, proto, o.library)].append(o)
+    rows = []
+    for (species, source, protocol, library), group in sorted(grouped.items()):
+        n = len(group)
+        units = len({o.molecule for o in group if o.molecule}) or n
+        c5c = sum(o.complete_5p_code == "5C" for o in group)
+        c3c = sum(o.complete_3p_code == "3C" for o in group)
+        tail_pos = sum(o.completeness_meta.get("three_basis") == "polya" for o in group)
+        ip_susp = sum(bool(o.completeness_meta.get("internal_priming_suspect")) for o in group)
+        tss_ids = {o.completeness_meta.get("tss_cluster_id") for o in group if o.completeness_meta.get("tss_cluster_id")}
+        tes_ids = {o.completeness_meta.get("tes_cluster_id") for o in group if o.completeness_meta.get("tes_cluster_id")}
+        aligned_fracs = [o.metadata["aligned_fraction"] for o in group if "aligned_fraction" in o.metadata]
+        rows.append({
+            "species": species,
+            "source": source,
+            "protocol": protocol,
+            "library": library,
+            "runs": sorted({f"{o.dataset}:{o.run}" for o in group}),
+            "accepted_reads": n,
+            "molecule_units": units,
+            "pcr_compression_ratio": n / units if units else None,
+            "count_5C": c5c,
+            "count_5I": n - c5c,
+            "count_3C": c3c,
+            "count_3I": n - c3c,
+            "count_IC": sum(o.read_internal_code == "IC" for o in group),
+            "count_IP": sum(o.read_internal_code == "IP" for o in group),
+            "count_IM": sum(o.read_internal_code == "IM" for o in group),
+            "count_IX": sum(o.read_internal_code == "IX" for o in group),
+            "tail_positive_fraction": tail_pos / n if n else None,
+            "internal_priming_suspect_fraction": ip_susp / n if n else None,
+            "tss_cluster_count": len(tss_ids) if tss_ids else (cluster_counts or {}).get(species, {}).get("tss", 0),
+            "tes_cluster_count": len(tes_ids) if tes_ids else (cluster_counts or {}).get(species, {}).get("tes", 0),
+            "median_aligned_fraction": median(aligned_fracs) if aligned_fracs else None,
+            "a_ccs23_tes_excluded": any(o.metadata.get("set_label") == "A-CCS23" for o in group),
+        })
+    return rows
+
+
+def p2_summary_table(additions, config=None, checked_fn=None):
+    """P2 out-of-sample filter summary: exact-CDS precision before/after F, retained matches, and alt recall."""
+    real_adds = [a for a in additions if a.control == "addition"]
+    if not real_adds:
+        return []
+    alt_totals = {}
+    if config and "p2_reference_alternatives" in config:
+        entry = config["p2_reference_alternatives"]
+        if isinstance(entry, dict) and {"path", "sha256"} <= set(entry) and checked_fn is not None:
+            alt_totals = json.loads(checked_fn(entry).read_text())
+        elif isinstance(entry, dict):
+            alt_totals = entry
+    rows = []
+    by_sp = defaultdict(list)
+    for a in real_adds:
+        by_sp[a.species].append(a)
+    for sp, group in sorted(by_sp.items()):
+        total_before = len(group)
+        filtered = [a for a in group if a.filter_pass]
+        total_after = len(filtered)
+        matches_before = sum(a.exact_cds_match for a in group)
+        matches_after = sum(a.exact_cds_match for a in filtered)
+        prec_before, p_lo_b, p_hi_b = wilson(matches_before, total_before)
+        prec_after, p_lo_a, p_hi_a = wilson(matches_after, total_after)
+        ref_alt_total = alt_totals.get(sp)
+        if isinstance(ref_alt_total, int) and ref_alt_total > 0:
+            rec_before, _, _ = wilson(matches_before, ref_alt_total)
+            rec_after, _, _ = wilson(matches_after, ref_alt_total)
+            rec_delta = rec_after - rec_before
+        else:
+            rec_before = rec_after = rec_delta = None
+        rows.append({
+            "species": sp,
+            "additions_unfiltered": total_before,
+            "additions_filtered": total_after,
+            "matches_before_filter": matches_before,
+            "matches_after_filter": matches_after,
+            "retained_match_fraction": (matches_after / matches_before) if matches_before else None,
+            "precision_before": prec_before,
+            "precision_before_ci_low": p_lo_b,
+            "precision_before_ci_high": p_hi_b,
+            "precision_after": prec_after,
+            "precision_after_ci_low": p_lo_a,
+            "precision_after_ci_high": p_hi_a,
+            "total_reference_alternatives": ref_alt_total if isinstance(ref_alt_total, int) else None,
+            "recall_before": rec_before,
+            "recall_after": rec_after,
+            "recall_delta": rec_delta,
+        })
+    return rows
+
+
+def score_a7_sensitivities(additions, specs, metadata_by_run, genome, roles,
+                          samtools="samtools", index=None, pcr_linkage="strict_clique"):
+    """A7 MAPQ>=10 and equal-best placement sensitivity summaries (never replace primary outcomes)."""
+    real_adds = [a for a in additions if a.control == "addition"]
+    if not real_adds:
+        return []
+    out = []
+    for arm_name, mapq_val, allow_eb in (("mapq10", 10, False), ("equal_best_placement", 20, True)):
+        sens_obs = []
+        run_stats = []
+        for spec in specs:
+            key = (spec["dataset"], spec["run"])
+            run_key = (spec["dataset"], spec["run"], spec.get("arm", "primary"))
+            got, stats = load_run(
+                spec, metadata_by_run[run_key], genome, roles[key], samtools,
+                index=index, mapq=mapq_val, allow_equal_best=allow_eb,
+            )
+            sens_obs.extend(got)
+            run_stats.append((spec, stats))
+        try:
+            sens_obs = assign_molecules(sens_obs, pcr_linkage=pcr_linkage)
+            pcr_stopped = False
+        except RuleUnresolved:
+            pcr_stopped = True
+        for spec, stats in run_stats:
+            run_obs = [o for o in sens_obs if o.dataset == spec["dataset"] and o.run == spec["run"]
+                       and o.metadata.get("arm") == spec.get("arm", "primary")]
+            complete_hits = 0
+            if not pcr_stopped:
+                for add in real_adds:
+                    if add.species == spec["species"] and any(chain_witness(add, o) for o in run_obs):
+                        complete_hits += 1
+            out.append({
+                "sensitivity_arm": arm_name,
+                "species": spec["species"],
+                "dataset": spec["dataset"],
+                "run": spec["run"],
+                "source": spec["source"],
+                "arm": spec.get("arm", "primary"),
+                "raw_reads": stats["raw_reads"],
+                "accepted_reads": stats["accepted_reads"],
+                "additions_single_read_complete": complete_hits if not pcr_stopped else None,
+                "pcr_non_clique_stopped": pcr_stopped,
+            })
+    return out
+
+
+def reconcile_manifest(roles, specs, additions, config):
+    """Verify every b1_validation_only run for active species is declared or explicitly excluded."""
+    active_species = sorted({a.species for a in additions} | {s["species"] for s in specs})
+    run_keys = {(s["dataset"], s["run"]) for s in specs}
+    excluded_cfg = config.get("excluded_runs", [])
+    excluded_map = {}
+    for item in excluded_cfg:
+        require(isinstance(item, dict) and item.get("dataset") and item.get("run") and item.get("reason"),
+                "each excluded_runs entry requires dataset, run, and non-empty reason")
+        ekey = (item["dataset"], item["run"])
+        require(ekey in roles, f"excluded_runs entry not in role manifest: {ekey}")
+        require(ekey not in run_keys, f"run {ekey} listed in both runs and excluded_runs")
+        require(ekey not in excluded_map, f"duplicate excluded_runs entry: {ekey}")
+        excluded_map[ekey] = item["reason"]
+    unaccounted = []
+    for key, r in sorted(roles.items()):
+        if r["species"] in active_species and r["role"] == "b1_validation_only":
+            if key not in run_keys and key not in excluded_map:
+                unaccounted.append(key)
+    require(not unaccounted, f"manifest reconciliation failed: unaccounted b1_validation_only run(s): {unaccounted}")
+    for spec in specs:
+        role = roles[(spec["dataset"], spec["run"])]
+        if role.get("source"):
+            require(role["source"] == spec["source"], f"manifest source mismatch: {(spec['dataset'], spec['run'])}")
+        if role.get("genotype_stratum"):
+            require(role["genotype_stratum"] == spec["genotype_stratum"],
+                    f"manifest genotype_stratum mismatch: {(spec['dataset'], spec['run'])}")
+    return {"active_species": active_species, "declared_runs": len(run_keys),
+            "excluded_runs": [{"dataset": k[0], "run": k[1], "reason": v} for k, v in sorted(excluded_map.items())]}
+
+
+def verify_reference_binding(config, genome, genome_path, additions):
+    """Verify frozen-reference MD5/SHA256 identity binding, assembly, and contig availability."""
+    genome_entry = config["genome"]
+    expected_md5 = genome_entry.get("md5")
+    binding = config.get("reference_binding")
+    if binding is not None:
+        require(isinstance(binding, dict), "reference_binding must be a mapping")
+        require(binding.get("assembly") == config["assembly"], "reference_binding assembly mismatch")
+        if binding.get("fasta_md5"):
+            if expected_md5 is not None:
+                require(expected_md5 == binding["fasta_md5"], "genome md5 vs reference_binding mismatch")
+            expected_md5 = binding["fasta_md5"]
+        if binding.get("fasta_sha256"):
+            require(genome_entry["sha256"] == binding["fasta_sha256"], "genome sha256 vs reference_binding mismatch")
+        if "expected_contigs" in binding:
+            missing = set(binding["expected_contigs"]) - set(genome)
+            require(not missing, f"reference FASTA missing expected contigs: {sorted(missing)}")
+        if "contig_aliases" in binding:
+            for alias, target in binding["contig_aliases"].items():
+                require(target in genome, f"contig alias {alias!r} -> {target!r} missing from FASTA")
+    require(bool(expected_md5), "B1 frozen-reference binding requires genome md5")
+    actual_md5 = digest(genome_path, "md5")
+    require(actual_md5 == expected_md5, f"frozen reference MD5 mismatch: {actual_md5} != {expected_md5}")
+    missing_contigs = sorted({a.contig for a in additions if a.contig not in genome})
+    require(not missing_contigs, f"genome missing addition contigs: {missing_contigs}")
+    return {"assembly": config["assembly"], "fasta_md5": actual_md5,
+            "fasta_sha256": genome_entry["sha256"], "contigs": len(genome)}
+
+
+def verify_a4_attestations(gate, additions):
+    """Require per-species A4 QC gate attestation (>=95% agreement, 2000 loci, seed 123, exclusions)."""
+    species_needed = sorted({a.species for a in additions})
+    per_species = gate.get("per_species")
+    if per_species is None:
+        require(len(species_needed) == 1 and gate.get("species") == species_needed[0],
+                f"A4 QC gate missing per-species attestation for {species_needed}")
+        per_species = {species_needed[0]: gate}
+    attested = {}
+    for sp in species_needed:
+        require(sp in per_species, f"A4 QC gate missing attestation for species {sp}")
+        att = per_species[sp]
+        require(att.get("passed") is True, f"A4 pre-addition QC gate is not passed for {sp}")
+        require(att.get("seed") == 123 and att.get("loci") == 2000,
+                f"A4 QC gate requires 2,000 loci, seed 123 for {sp}")
+        require(att.get("agreement", 0) >= .95, f"A4 canonical EST agreement below 95% for {sp}")
+        require(att.get("excludes_addition_loci") is True,
+                f"A4 QC gate must attest exclusion of addition loci for {sp}")
+        if sp == "Athaliana":
+            require(att.get("excludes_strict_holdout") is True,
+                    "A4 QC gate must attest exclusion of strict held-out A. thaliana loci")
+        attested[sp] = {"loci": att["loci"], "seed": att["seed"], "agreement": att["agreement"]}
+    return attested
+
+
+def verify_p4_controls(additions, config, checked_fn=None):
+    """Verify P4 positive controls (>=500 distinct reference-alt controls, seed 123)."""
+    positives = [a for a in additions if a.control == "positive"]
+    require(len(positives) >= 500, "P4 requires at least 500 frozen reference alternatives")
+    require(config.get("positive_control_seed") == 123, "P4 sampling seed must be 123")
+    require(all(a.novelty == "reference-alt" for a in positives),
+            "P4 positive controls must have novelty='reference-alt'")
+    distinct = {(a.species, a.locus_id, a.contig, a.strand, a.introns) for a in positives}
+    require(len(distinct) == len(positives),
+            "P4 positive controls contain duplicate locus/intron structures")
+    if "p4_manifest" in config and checked_fn is not None:
+        manifest = json.loads(checked_fn(config["p4_manifest"]).read_text())
+        require(manifest.get("seed") == 123, "P4 manifest sampling seed must be 123")
+        require(manifest.get("n_sampled") == len(positives), "P4 manifest count mismatch")
+        if "addition_ids" in manifest:
+            require(set(manifest["addition_ids"]) == {a.addition_id for a in positives},
+                    "P4 manifest IDs do not match positive controls")
+    return {"n_positive_controls": len(positives), "seed": 123, "distinct_structures": len(distinct)}
+
+
+def verify_p5_decoys(additions, genome):
+    """Verify 1-to-1 +9-nt shifted intron correspondence between additions and P5 negative decoys."""
+    real_adds = [a for a in additions if a.control == "addition"]
+    negatives = [a for a in additions if a.control == "negative"]
+    require(real_adds, "P5 requires at least one addition")
+    require(len(negatives) == len(real_adds), "P5 requires one frozen +9-nt decoy per addition")
+    by_expected = defaultdict(list)
+    for neg in negatives:
+        by_expected[(neg.species, neg.assembly, neg.locus_id, neg.contig, neg.strand, neg.introns)].append(neg)
+    canonical_count = 0
+    for add in real_adds:
+        shifted = tuple((d + 9, ac + 9) for d, ac in add.introns)
+        key = (add.species, add.assembly, add.locus_id, add.contig, add.strand, shifted)
+        bucket = by_expected.get(key)
+        require(bucket, f"P5 +9-nt decoy missing or unshifted for addition {add.addition_id} (expected {shifted})")
+        neg = bucket.pop(0)
+        if neg.introns and all(canonical(genome, neg.contig, intr, neg.strand) for intr in neg.introns):
+            canonical_count += 1
+    return {
+        "total_decoys": len(real_adds),
+        "canonical_decoys": canonical_count,
+        "noncanonical_flagged_decoys": len(real_adds) - canonical_count,
+    }
 
 
 def write_csv(path, rows):
@@ -830,118 +1670,170 @@ def execute(config_path, output, samtools="samtools"):
     require(additions, "no frozen additions/controls")
     require(len({a.addition_id for a in additions}) == len(additions), "duplicate addition/control ID")
     purpose = config.get("purpose")
-    require(purpose in ("synthetic", "b1", "c0_diagnostic"), "explicit purpose required")
+    require(purpose in ("synthetic", "b1", "c0_diagnostic", "c2_training"), "explicit purpose required")
+    pcr_linkage = config.get("pcr_linkage", "strict_clique")
+    require(pcr_linkage in PCR_LINKAGE_MODES, f"unknown pcr_linkage: {pcr_linkage}")
+
+    ref_binding = a4_attestation = p4_info = p5_info = None
     if purpose == "b1":
         gate = json.loads(checked(config.get("qc_gate")).read_text())
-        require(gate.get("passed") is True, "A4 pre-addition QC gate is not passed")
-        require(gate.get("seed") == 123 and gate.get("loci") == 2000,
-                "A4 QC gate requires 2,000 loci, seed 123")
-        require(gate.get("agreement", 0) >= .95, "A4 canonical EST agreement below 95%")
-        require(sum(a.control == "positive" for a in additions) >= 500,
-                "P4 requires at least 500 frozen reference alternatives")
-        require(config.get("positive_control_seed") == 123, "P4 sampling seed must be 123")
-        require(sum(a.control == "negative" for a in additions) == sum(a.control == "addition" for a in additions),
-                "P5 requires one frozen +9-nt decoy per addition")
+        a4_attestation = verify_a4_attestations(gate, additions)
+        ref_binding = verify_reference_binding(config, genome, genome_path, additions)
+        p4_info = verify_p4_controls(additions, config, checked)
+        p5_info = verify_p5_decoys(additions, genome)
+
+    completeness_data = None
+    completeness_pop = config.get("completeness_population", "score" if purpose == "b1" else "train_track")
+    if purpose == "c2_training":
+        require_training_eligible("c2_training_eligible", population=completeness_pop)
+    if config.get("completeness") is not None:
+        comp_path = checked(config["completeness"])
+        completeness_data = load_completeness_codes(comp_path, population=completeness_pop)
+    elif purpose == "b1":
+        raise EvidenceError("B1 scoring requires a hashed C0 completeness input (completeness)")
+
     specs, observations, qc = [], [], []
+    metadata_by_run = {}
     seen = set()
-    for original in config["runs"]:
-        spec = dict(original)
-        key = (spec["dataset"], spec["run"])
-        require(key in roles, f"missing dataset role: {key}")
-        role = roles[key]
-        require(role["role"] != "excluded", f"excluded run requested: {key}")
-        if purpose == "b1":
-            require(role["role"] == "b1_validation_only", f"not validation-only: {key}")
-        require(role["species"] == spec["species"], f"manifest species mismatch: {key}")
-        require(spec["source"] in SOURCES, f"unknown source: {key}")
-        require(spec["assembly"] == config["assembly"], f"assembly mismatch: {key}")
-        require(type(spec["uf"]) is bool, f"uf must be an explicit boolean: {key}")
-        require(spec["annotation_independence"] in ("independent", "historically used by the reference", "unknown"),
-                f"missing annotation independence: {key}")
-        require(type(spec["model_independent"]) is bool, f"missing model independence: {key}")
-        spec.setdefault("arm", "primary")
-        require(spec["arm"] in ("primary", "min121"), f"invalid arm: {key}")
-        armkey = key + (spec["arm"],)
-        require(armkey not in seen, f"duplicate run/arm: {armkey}")
-        seen.add(armkey)
-        if spec.get("status") != "complete":
-            raise EvidenceError(f"missing/incomplete run: {key}, status={spec.get('status', 'missing')}")
-        spec["alignment"] = str(checked(spec["alignment"]))
-        if purpose != "synthetic":
-            done_path = checked(spec["done"])
-            checked(spec["provenance"])
-            done = dict(line.split("=", 1) for line in done_path.read_text().splitlines() if "=" in line)
-            require(done.get("bam_md5") == digest(spec["alignment"], "md5"), f"DONE BAM hash mismatch: {key}")
-            if spec["source"] == "ONT":
-                audit = json.loads(checked(spec.get("orientation_audit")).read_text())
-                require(done.get("uf") == ("-uf" if spec["uf"] else "none"), f"DONE uf mismatch: {key}")
-                require(audit.get("status") == done.get("audit_status"), f"audit/DONE disagreement: {key}")
-                require(spec["uf"] == (audit.get("status") == "PASS"), f"uf/audit disagreement: {key}")
-                if spec["uf"]:
-                    require(audit.get("sense_read_fraction", 0) >= .95, f"A39 orientation gate failed: {key}")
-        meta_path = checked(spec["metadata"])
-        meta = json.loads(meta_path.read_text())
-        got, stats = load_run(spec, meta, genome, role, samtools)
-        observations.extend(got)
-        stats.update(dataset=key[0], run=key[1], species=spec["species"], source=spec["source"],
-                     arm=spec["arm"], annotation_independence=spec["annotation_independence"],
-                     model_independent=spec["model_independent"], uf=spec["uf"])
-        qc.append(stats)
-        specs.append(spec)
-    require(specs, "no runs declared")
-    for spec in specs:
-        if spec["source"] in ("EST", "FL-cDNA"):
-            key = (spec["dataset"], spec["run"])
-            require(all(key + (arm,) in seen for arm in ("primary", "min121")),
-                    f"A37 missing paired EST arm: {key}")
-    require(all(a.assembly == config["assembly"] for a in additions), "addition assembly mismatch")
-    require(all(any(s["species"] == a.species for s in specs) for a in additions),
-            "species has additions but no declared evidence runs")
-    diagnostic = pcr_diagnostics(observations, additions, specs)
-    refusal = ("A16 non-transitive 10-nt PCR equivalence" if diagnostic["non_clique_groups"] else
-               "B1 incomplete implementation: " + "; ".join(INCOMPLETE_WORK) if purpose == "b1" and INCOMPLETE_WORK else None)
-    if refusal:
-        # Preserve pre-scoring diagnostics on a scientific stop, with no scores or DONE.
-        output.mkdir(parents=True)
-        write_csv(output / "PCR_diagnostic_runs.csv", diagnostic["per_run"])
-        write_csv(output / "PCR_diagnostic_additions.csv", diagnostic["per_addition"])
-        report = dict(status="scoring_refused", reason=refusal, purpose=purpose,
-                      inputs_sha256=hashes, pcr_diagnostic=diagnostic,
-                      chain_readings=CHAIN_READINGS, chain_reading_decision=CHAIN_DECISION,
-                      incomplete_work=INCOMPLETE_WORK,
-                      outputs_sha256={p.name: digest(p) for p in sorted(output.iterdir())})
-        (output / "PROVENANCE.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
-        if diagnostic["non_clique_groups"]:
-            raise RuleUnresolved(refusal)
-        raise EvidenceError(refusal)
-    observations = assign_molecules(observations)
-    # Controls are scored before additions (§10); the PCR diagnostic above is unscored.
-    controls = [a for a in additions if a.control != "addition"]
-    rows = score_scopes(controls, observations, specs)
-    rows.extend(score_scopes([a for a in additions if a.control == "addition"], observations, specs))
-    tables = table_inputs(rows)
-    # Commit output only after every run and every rule gate passes. Failed runs
-    # leave no seemingly complete table with a smaller denominator.
-    output.mkdir(parents=True)
-    write_csv(output / "per_addition.csv", rows)
-    write_csv(output / "S12_inputs.csv", tables)
-    write_csv(output / "S12c_runs.csv", qc)
-    write_csv(output / "PCR_diagnostic_runs.csv", diagnostic["per_run"])
-    write_csv(output / "PCR_diagnostic_additions.csv", diagnostic["per_addition"])
-    with open(output / "C0_observations.jsonl", "w") as f:
-        for o in observations:
-            f.write(json.dumps(asdict(o), sort_keys=True) + "\n")
-    report = {"schema": config["schema"], "purpose": purpose, "inputs_sha256": hashes,
-              "source_thresholds": THRESHOLDS,
-              "chain_readings": CHAIN_READINGS,
-              "chain_reading_decision": CHAIN_DECISION,
-              "pcr_diagnostic": diagnostic, "incomplete_work": INCOMPLETE_WORK,
-              "missing_outputs": ["P2 reference-alternative recall requires frozen reference alternative IDs/denominator",
-                                  "A3 TES/TSS, A6 rarefaction and S12d terminal completeness are separate C0 analyses",
-                                  "A7 MAPQ10/placement sensitivities are not primary outcomes"],
-              "outputs_sha256": {p.name: digest(p) for p in sorted(output.iterdir()) if p.is_file()}}
-    (output / "PROVENANCE.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
-    (output / "DONE").write_text("provenance_sha256=" + digest(output / "PROVENANCE.json") + "\n")
+    with tempfile.TemporaryDirectory(prefix="evidence_idx_") as tmpdir:
+        with DiskReadIndex(Path(tmpdir) / "read_index.sqlite") as disk_index:
+            for original in config["runs"]:
+                spec = dict(original)
+                key = (spec["dataset"], spec["run"])
+                require(key in roles, f"missing dataset role: {key}")
+                role = roles[key]
+                require(role["role"] != "excluded", f"excluded run requested: {key}")
+                if purpose == "b1":
+                    require(role["role"] == "b1_validation_only", f"not validation-only: {key}")
+                elif purpose == "c2_training":
+                    require_training_eligible(role)
+                require(role["species"] == spec["species"], f"manifest species mismatch: {key}")
+                require(spec["source"] in SOURCES, f"unknown source: {key}")
+                require(spec["assembly"] == config["assembly"], f"assembly mismatch: {key}")
+                require(type(spec["uf"]) is bool, f"uf must be an explicit boolean: {key}")
+                require(spec["annotation_independence"] in ("independent", "historically used by the reference", "unknown"),
+                        f"missing annotation independence: {key}")
+                require(type(spec["model_independent"]) is bool, f"missing model independence: {key}")
+                spec.setdefault("arm", "primary")
+                require(spec["arm"] in ("primary", "min121"), f"invalid arm: {key}")
+                armkey = key + (spec["arm"],)
+                require(armkey not in seen, f"duplicate run/arm: {armkey}")
+                seen.add(armkey)
+                if spec.get("status") != "complete":
+                    raise EvidenceError(f"missing/incomplete run: {key}, status={spec.get('status', 'missing')}")
+                spec["alignment"] = str(checked(spec["alignment"]))
+                if purpose != "synthetic":
+                    done_path = checked(spec["done"])
+                    checked(spec["provenance"])
+                    done = dict(line.split("=", 1) for line in done_path.read_text().splitlines() if "=" in line)
+                    require(done.get("bam_md5") == digest(spec["alignment"], "md5"), f"DONE BAM hash mismatch: {key}")
+                    if spec["source"] == "ONT":
+                        audit = json.loads(checked(spec.get("orientation_audit")).read_text())
+                        require(done.get("uf") == ("-uf" if spec["uf"] else "none"), f"DONE uf mismatch: {key}")
+                        require(audit.get("status") == done.get("audit_status"), f"audit/DONE disagreement: {key}")
+                        require(spec["uf"] == (audit.get("status") == "PASS"), f"uf/audit disagreement: {key}")
+                        if spec["uf"]:
+                            require(audit.get("sense_read_fraction", 0) >= .95, f"A39 orientation gate failed: {key}")
+                meta_path = checked(spec["metadata"])
+                meta = json.loads(meta_path.read_text())
+                metadata_by_run[(key[0], key[1], spec["arm"])] = meta
+                got, stats = load_run(spec, meta, genome, role, samtools, index=disk_index)
+                if purpose == "c2_training":
+                    for o in got:
+                        require_training_eligible(role, o.metadata)
+                observations.extend(got)
+                stats.update(dataset=key[0], run=key[1], species=spec["species"], source=spec["source"],
+                             arm=spec["arm"], annotation_independence=spec["annotation_independence"],
+                             model_independent=spec["model_independent"], uf=spec["uf"])
+                qc.append(stats)
+                specs.append(spec)
+            require(specs, "no runs declared")
+            for spec in specs:
+                if spec["source"] in ("EST", "FL-cDNA"):
+                    key = (spec["dataset"], spec["run"])
+                    require(all(key + (arm,) in seen for arm in ("primary", "min121")),
+                            f"A37 missing paired EST arm: {key}")
+            require(all(a.assembly == config["assembly"] for a in additions), "addition assembly mismatch")
+            require(all(any(s["species"] == a.species for s in specs) for a in additions),
+                    "species has additions but no declared evidence runs")
+            reconciliation = None
+            if purpose == "b1" or config.get("reconcile_manifest"):
+                reconciliation = reconcile_manifest(roles, specs, additions, config)
+            attach_completeness_codes(observations, completeness_data, require_all=(purpose == "b1"))
+            diagnostic = pcr_diagnostics(observations, additions, specs)
+            refusal = ("A16 non-transitive 10-nt PCR equivalence"
+                       if diagnostic["non_clique_groups"] and pcr_linkage == "strict_clique" else None)
+            if refusal:
+                # Preserve pre-scoring diagnostics on a scientific stop, with no scores or DONE.
+                output.mkdir(parents=True)
+                write_csv(output / "PCR_diagnostic_runs.csv", diagnostic["per_run"])
+                write_csv(output / "PCR_diagnostic_additions.csv", diagnostic["per_addition"])
+                report = dict(status="scoring_refused", reason=refusal, purpose=purpose,
+                              inputs_sha256=hashes, pcr_diagnostic=diagnostic,
+                              pcr_linkage=pcr_linkage,
+                              chain_readings=CHAIN_READINGS, chain_reading_decision=CHAIN_DECISION,
+                              incomplete_work=INCOMPLETE_WORK,
+                              outputs_sha256={p.name: digest(p) for p in sorted(output.iterdir())})
+                (output / "PROVENANCE.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
+                raise RuleUnresolved(refusal)
+            observations = assign_molecules(observations, pcr_linkage=pcr_linkage)
+            disk_index.insert_observations(observations, replace=True)
+            # Controls are scored before additions (§10); the PCR diagnostic above is unscored.
+            controls = [a for a in additions if a.control != "addition"]
+            rows = score_scopes(controls, disk_index, specs)
+            rows.extend(score_scopes([a for a in additions if a.control == "addition"], disk_index, specs))
+            tables = table_inputs(rows)
+            a37_bins = a37_length_bin_tables(rows)
+            s12d_rows = s12d_completeness_table(
+                observations, qc, cluster_counts=completeness_data["cluster_counts"] if completeness_data else None)
+            p2_rows = p2_summary_table(additions, config, checked) if (purpose == "b1" or "p2_reference_alternatives" in config) else []
+            a7_rows = score_a7_sensitivities(
+                additions, specs, metadata_by_run, genome, roles, samtools, index=disk_index, pcr_linkage=pcr_linkage
+            ) if (purpose == "b1" or config.get("run_a7_sensitivity")) else []
+            # Commit output only after every run and every rule gate passes. Failed runs
+            # leave no seemingly complete table with a smaller denominator.
+            output.mkdir(parents=True)
+            write_csv(output / "per_addition.csv", rows)
+            write_csv(output / "S12_inputs.csv", tables)
+            write_csv(output / "S12c_runs.csv", qc)
+            write_csv(output / "A37_length_bins.csv", a37_bins)
+            if s12d_rows:
+                write_csv(output / "S12d_completeness.csv", s12d_rows)
+            if p2_rows:
+                write_csv(output / "P2_summary.csv", p2_rows)
+            if a7_rows:
+                write_csv(output / "A7_sensitivity.csv", a7_rows)
+            write_csv(output / "PCR_diagnostic_runs.csv", diagnostic["per_run"])
+            write_csv(output / "PCR_diagnostic_additions.csv", diagnostic["per_addition"])
+            with open(output / "C0_observations.jsonl", "w") as f:
+                for o in observations:
+                    f.write(json.dumps(asdict(o), sort_keys=True) + "\n")
+            missing_outputs = []
+            if not s12d_rows:
+                missing_outputs.append("S12d_completeness.csv omitted (no C0 completeness input provided)")
+            if not p2_rows:
+                missing_outputs.append("P2_summary.csv omitted (not requested for this purpose)")
+            if not a7_rows:
+                missing_outputs.append("A7_sensitivity.csv omitted (not requested for this purpose)")
+            report = {
+                "schema": config["schema"], "purpose": purpose, "inputs_sha256": hashes,
+                "source_thresholds": THRESHOLDS,
+                "chain_readings": CHAIN_READINGS,
+                "chain_reading_decision": CHAIN_DECISION,
+                "pcr_linkage": pcr_linkage,
+                "read_index_backend": "sqlite3",
+                "pcr_diagnostic": diagnostic,
+                "incomplete_work": INCOMPLETE_WORK,
+                "manifest_reconciliation": reconciliation,
+                "reference_binding": ref_binding,
+                "a4_attestation": a4_attestation,
+                "p4_controls": p4_info,
+                "p5_decoys": p5_info,
+                "missing_outputs": missing_outputs,
+                "outputs_sha256": {p.name: digest(p) for p in sorted(output.iterdir()) if p.is_file()},
+            }
+            (output / "PROVENANCE.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
+            (output / "DONE").write_text("provenance_sha256=" + digest(output / "PROVENANCE.json") + "\n")
 
 
 if __name__ == "__main__":

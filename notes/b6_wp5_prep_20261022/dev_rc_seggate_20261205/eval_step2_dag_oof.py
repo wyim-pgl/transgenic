@@ -13,12 +13,14 @@ from __future__ import annotations
 
 import argparse
 import collections
+import dataclasses
+import hashlib
 import json
 import os
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
@@ -183,24 +185,63 @@ def _configure_offline_hf() -> None:
         os.environ["HF_HOME"] = "/home/wyim/lsativa_rerun/HFmodels"
 
 
+def file_sha256(path: Optional[Union[str, Path]]) -> Optional[str]:
+    """Return lowercase hex SHA-256 of a file, or None if missing."""
+    if not path:
+        return None
+    p = Path(path)
+    if not p.is_file():
+        return None
+    h = hashlib.sha256()
+    with open(p, "rb") as fh:
+        while chunk := fh.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _check_cache_meta(
+    meta_path: Path, expected: Dict[str, Any], overwrite: bool = False
+) -> Tuple[bool, str]:
+    """Validate cached artifact provenance against expected hashes and config."""
+    if overwrite:
+        return False, "overwrite_requested"
+    if not meta_path.is_file():
+        return True, "legacy_no_meta"
+    try:
+        stored = json.loads(meta_path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return False, "corrupt_meta"
+    for key, val in expected.items():
+        if stored.get(key) != val:
+            return False, f"stale:{key}"
+    return True, "ok"
+
+
+def _write_cache_meta(meta_path: Path, payload: Dict[str, Any]) -> None:
+    meta_path.parent.mkdir(parents=True, exist_ok=True)
+    meta_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+
+
 def score_bundle_subgroups(
     cache_root: Path,
     bundle_jsonl: Path,
     helixer_gff: Path,
-    cfg: SD.DagConfig,
+    cfg: Optional[Union[SD.DagConfig, Dict[str, SD.DagConfig]]] = None,
     benchmark_label: str = "Benchmark",
 ) -> Dict[str, Any]:
     """Compute evidence-tier (with_chains/tracks_only/no_evidence) and per-species DAG vs Helixer scores."""
+    cfg_by_mode = SD.resolve_mode_configs(cfg)
     rows = [json.loads(ln) for ln in open(bundle_jsonl) if ln.strip()]
     hel_map = AN.load_helixer_cds_structures(helixer_gff) if helixer_gff and helixer_gff.is_file() else None
     decoded_by_mode: Dict[str, List[Dict[str, Any]]] = {}
     for mode in ("de_novo", "evidence_on"):
+        mode_cfg = cfg_by_mode[mode]
         mdir = cache_root / mode
         dec = []
         for r in rows:
             rn = int(r["rn"])
             with np.load(mdir / f"rn_{rn}.npz") as npz:
-                gsf, _ = SD.decode_window_dag(r["sequence"], npz["seg_logits"], npz["bnd_logits"], cfg)
+                gsf, _ = SD.decode_window_dag(r["sequence"], npz["seg_logits"], npz["bnd_logits"], mode_cfg)
             dec.append({"rn": rn, "locus_id": r["locus_id"], "gff": r["gff"], "gsf": gsf})
         decoded_by_mode[mode] = dec
 
@@ -254,14 +295,29 @@ def score_bundle_subgroups(
     return {"groups": out_groups, "markdown": "\n".join(md) + "\n"}
 
 
-def run_holdout_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
-    """Encode dense logits (or reuse cache) on unseen holdout N=102 and run locked Step 2 DAG."""
+def run_holdout_oof(
+    args,
+    cfg: Optional[Union[SD.DagConfig, Dict[str, SD.DagConfig]]],
+    out_dir: Path,
+) -> Dict[str, Any]:
+    """Encode dense logits (or reuse cache) on unseen bundle and run locked Step 2 DAG."""
     import torch
     import step4_pipeline as P4  # noqa: E402
 
+    cfg_map = SD.resolve_mode_configs(cfg)
     out_dir.mkdir(parents=True, exist_ok=True)
     cache_dir = Path(args.holdout_cache_dir)
     rows = [json.loads(ln) for ln in open(args.holdout_jsonl) if ln.strip()]
+    overwrite = bool(getattr(args, "overwrite_cache", False))
+    base_cache_meta = {
+        "ckpt": str(args.ckpt),
+        "ckpt_sha256": file_sha256(args.ckpt),
+        "base_v2_ckpt": str(args.base_v2_ckpt),
+        "base_v2_sha256": file_sha256(args.base_v2_ckpt),
+        "bundle_jsonl_sha256": file_sha256(args.holdout_jsonl),
+        "ev_npz_sha256": file_sha256(args.holdout_ev_npz),
+        "n_rows": len(rows),
+    }
 
     _configure_offline_hf()
     model = ctx = ev_lk = ts_mod = None
@@ -276,13 +332,25 @@ def run_holdout_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
 
     def _encode_holdout_cache(target_dir: Path, is_rc: bool) -> None:
         tag = "holdout rc cache" if is_rc else "holdout cache"
+        expected_meta = {**base_cache_meta, "is_rc": bool(is_rc)}
+        meta_path = target_dir / "meta.json"
+        meta_ok, meta_reason = _check_cache_meta(meta_path, expected_meta, overwrite=overwrite)
+        if meta_reason == "legacy_no_meta" and (target_dir / "de_novo").is_dir():
+            print(
+                f"  [WARN {tag}: legacy cache lacks meta.json ({target_dir}); pass --overwrite-cache if checkpoint changed]",
+                flush=True,
+            )
+        elif not meta_ok:
+            print(f"  [{tag}: rebuilding due to {meta_reason}]", flush=True)
+        encoded_any = False
         for mode in ("de_novo", "evidence_on"):
             is_dn = (mode == "de_novo")
             mdir = target_dir / mode
             mdir.mkdir(parents=True, exist_ok=True)
-            missing = [r for r in rows if not (mdir / f"rn_{int(r['rn'])}.npz").is_file()]
+            missing = list(rows) if not meta_ok else [r for r in rows if not (mdir / f"rn_{int(r['rn'])}.npz").is_file()]
             if not missing:
                 continue
+            encoded_any = True
             _ensure()
             t0 = time.time()
             for idx, r in enumerate(missing):
@@ -304,6 +372,8 @@ def run_holdout_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
                 if (idx + 1) % 25 == 0 or idx + 1 == len(missing):
                     torch.cuda.empty_cache()
                     print(f"  [{tag} {mode}: {idx+1}/{len(missing)} t={time.time()-t0:.1f}s]", flush=True)
+        if encoded_any or not meta_path.is_file():
+            _write_cache_meta(meta_path, expected_meta)
 
     _encode_holdout_cache(cache_dir, is_rc=False)
     eval_cache_dir = cache_dir
@@ -319,20 +389,35 @@ def run_holdout_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
             cache_dir.parent / f"{bname}_ens_w{int(round(args.w_rc * 100)):02d}_mb{int(round(args.max_bnd_boost * 100)):02d}_cache"
         )
         ens_dir = Path(ens_dir_str)
+        ens_expected = {
+            **base_cache_meta,
+            "w_rc": float(args.w_rc),
+            "max_bnd_boost": float(args.max_bnd_boost),
+            "fwd_cache_meta_sha256": file_sha256(cache_dir / "meta.json"),
+            "rc_cache_meta_sha256": file_sha256(rc_cache_dir / "meta.json"),
+        }
+        ens_meta_path = ens_dir / "meta.json"
+        ens_ok, ens_reason = _check_cache_meta(ens_meta_path, ens_expected, overwrite=overwrite)
+        if not ens_ok:
+            print(f"  [ens cache: rebuilding due to {ens_reason}]", flush=True)
+        built_ens = False
         for mode in ("de_novo", "evidence_on"):
             emdir = ens_dir / mode
             emdir.mkdir(parents=True, exist_ok=True)
             for r in rows:
                 rn = int(r["rn"])
                 out_p = emdir / f"rn_{rn}.npz"
-                if out_p.is_file():
+                if ens_ok and out_p.is_file():
                     continue
+                built_ens = True
                 with np.load(cache_dir / mode / f"rn_{rn}.npz") as fz, np.load(rc_cache_dir / mode / f"rn_{rn}.npz") as rz:
                     sl_e, bl_e = RE.ensemble_fwd_rc_logits(
                         fz["seg_logits"], fz["bnd_logits"], rz["seg_logits"], rz["bnd_logits"],
                         w_rc=args.w_rc, max_bnd_boost=args.max_bnd_boost,
                     )
                 np.savez(out_p, seg_logits=sl_e.astype(np.float16), bnd_logits=bl_e.astype(np.float16))
+        if built_ens or not ens_meta_path.is_file():
+            _write_cache_meta(ens_meta_path, ens_expected)
         eval_cache_dir = ens_dir
 
     if ev_lk is not None:
@@ -343,11 +428,11 @@ def run_holdout_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
 
     rep = SD.eval_dag_on_dev(
         eval_cache_dir, Path(args.holdout_jsonl), Path(args.helixer_holdout_gff),
-        out_json, cfg, benchmark_label=bench_lbl,
+        out_json, cfg_map, benchmark_label=bench_lbl,
     )
     if args.score_subgroups:
         sub_rep = score_bundle_subgroups(
-            eval_cache_dir, Path(args.holdout_jsonl), Path(args.helixer_holdout_gff), cfg, benchmark_label=bench_lbl
+            eval_cache_dir, Path(args.holdout_jsonl), Path(args.helixer_holdout_gff), cfg_map, benchmark_label=bench_lbl
         )
         rep["subgroups"] = sub_rep["groups"]
         out_json.write_text(json.dumps(rep, indent=1) + "\n")
@@ -355,11 +440,17 @@ def run_holdout_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
     return rep
 
 
-def run_chr4_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
+def run_chr4_oof(
+    args,
+    cfg: Optional[Union[SD.DagConfig, Dict[str, SD.DagConfig]]],
+    out_dir: Path,
+) -> Dict[str, Any]:
     """Encode dense logits on Chr4 61,440-bp tiles, decode via locked Step 2 DAG, and reconcile."""
     import torch
     import step4_pipeline as P4  # noqa: E402
 
+    cfg_map = SD.resolve_mode_configs(cfg)
+    overwrite = bool(getattr(args, "overwrite_cache", False))
     out_dir.mkdir(parents=True, exist_ok=True)
     seq = S4.read_fasta(Path(args.fasta), chroms=[args.chrom])[args.chrom]
     clen = len(seq)
@@ -390,23 +481,51 @@ def run_chr4_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
         "tile_len": args.tile_len,
         "stride": args.stride,
         "n_tiles": len(tiles),
-        "n_test_ref_mrna": n_test_ref_mrna,
         "use_rc_ensemble": bool(args.use_rc_ensemble),
         "w_rc": float(args.w_rc) if args.use_rc_ensemble else 0.0,
         "max_bnd_boost": float(args.max_bnd_boost) if args.use_rc_ensemble else 0.0,
+        "configs": {m: dataclasses.asdict(c) for m, c in cfg_map.items()},
+        "n_test_ref_mrna": n_test_ref_mrna,
         "modes": {},
+    }
+
+    base_tile_meta = {
+        "ckpt": str(args.ckpt),
+        "ckpt_sha256": file_sha256(args.ckpt),
+        "base_v2_ckpt": str(args.base_v2_ckpt),
+        "base_v2_sha256": file_sha256(args.base_v2_ckpt),
+        "chrom": args.chrom,
+        "tile_len": int(args.tile_len),
+        "stride": int(args.stride),
+        "n_tiles": len(tiles),
+        "use_rc_ensemble": bool(args.use_rc_ensemble),
+        "w_rc": float(args.w_rc) if args.use_rc_ensemble else 0.0,
+        "max_bnd_boost": float(args.max_bnd_boost) if args.use_rc_ensemble else 0.0,
     }
 
     for mode in modes:
         is_dn = (mode == "de_novo")
+        mode_cfg = cfg_map[mode]
         arm_key = f"dag_{mode}"
         tiles_jsonl = out_dir / f"tiles_{arm_key}.jsonl"
+        tiles_meta_path = out_dir / f"tiles_{arm_key}.meta.json"
+        expected_tile_meta = {
+            **base_tile_meta,
+            "mode": mode,
+            "genome_ev_sha256": None if is_dn else file_sha256(args.genome_ev),
+            "config": dataclasses.asdict(mode_cfg),
+        }
+        tile_meta_ok, tile_meta_reason = _check_cache_meta(tiles_meta_path, expected_tile_meta, overwrite=overwrite)
         scored_rows: List[Dict[str, Any]] = []
-        if tiles_jsonl.is_file() and sum(1 for _ in open(tiles_jsonl)) == len(tiles):
+        if tile_meta_ok and tiles_jsonl.is_file() and sum(1 for _ in open(tiles_jsonl)) == len(tiles):
             scored_rows = [json.loads(ln) for ln in open(tiles_jsonl) if ln.strip()]
             scored_rows.sort(key=lambda r: int(r["tile_idx"]))
-            print(f"  [reusing existing {tiles_jsonl} ({len(scored_rows)} tiles)]", flush=True)
+            print(f"  [reusing existing {tiles_jsonl} ({len(scored_rows)} tiles, {tile_meta_reason})]", flush=True)
+            if not tiles_meta_path.is_file():
+                _write_cache_meta(tiles_meta_path, expected_tile_meta)
         else:
+            if not tile_meta_ok:
+                print(f"  [Chr4 {mode}: rebuilding {tiles_jsonl} ({tile_meta_reason})]", flush=True)
             _ensure()
             t0 = time.time()
             tmp_rows: List[Dict[str, Any]] = []
@@ -433,7 +552,7 @@ def run_chr4_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
                     bl = feats["bnd_logits"][0, : L_tile + 1].float().cpu().numpy().astype(np.float16)
                     del feats
 
-                gsf, gf = SD.decode_window_dag(seq[ws:we], sl, bl, cfg)
+                gsf, gf = SD.decode_window_dag(seq[ws:we], sl, bl, mode_cfg)
                 st_str = "non-empty-valid" if (gsf and gsf != rb.EMPTY) else "empty"
                 tmp_rows.append({
                     "tile_idx": tidx,
@@ -447,6 +566,7 @@ def run_chr4_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
             with open(tiles_jsonl, "w") as fh:
                 for row in tmp_rows:
                     fh.write(json.dumps(row) + "\n")
+            _write_cache_meta(tiles_meta_path, expected_tile_meta)
             scored_rows = tmp_rows
 
         arm_dir = out_dir / arm_key
@@ -456,7 +576,7 @@ def run_chr4_oof(args, cfg: SD.DagConfig, out_dir: Path) -> Dict[str, Any]:
             chrom=args.chrom,
             clen=clen,
             arm_key=arm_key,
-            min_p_cds_same=cfg.min_p_cds_same,
+            min_p_cds_same=mode_cfg.min_p_cds_same,
             edge_margin=args.edge_margin,
             ref_cds=ref_cds,
             helixer_gff=hel_p,
@@ -544,18 +664,30 @@ def main() -> None:
     ap.add_argument("--stride", type=int, default=30720)
     ap.add_argument("--edge-margin", type=int, default=1000)
     ap.add_argument("--chr4-modes", default="de_novo,evidence_on")
+    ap.add_argument("--dag-config-json", default="", help="Optional JSON overriding per-mode or shared DagConfig fields")
+    ap.add_argument("--shared-cfg", action="store_true", help="Use identical de_novo DagConfig for both modes")
+    ap.add_argument("--overwrite-cache", action="store_true", help="Ignore existing caches/tiles_jsonl even without meta mismatch")
     ap.add_argument("--out-dir", required=True)
     args = ap.parse_args()
 
-    cfg = SD.DagConfig()  # Exact dev-locked configuration; zero tuning on holdout/Chr4!
+    cfg_map = SD.resolve_mode_configs(SD.default_dag_config("de_novo") if args.shared_cfg else None)
+    if args.dag_config_json:
+        raw_cfg = json.loads(Path(args.dag_config_json).read_text())
+        if any(k in raw_cfg for k in ("de_novo", "evidence_on")):
+            for m, sub in raw_cfg.items():
+                if m in cfg_map and isinstance(sub, dict):
+                    cfg_map[m] = dataclasses.replace(cfg_map[m], **sub)
+        else:
+            cfg_map = {m: dataclasses.replace(c, **raw_cfg) for m, c in cfg_map.items()}
+
     out_dir = Path(args.out_dir)
     bname = args.bench_name
     holdout_sub = f"{bname}_oof_rc" if args.use_rc_ensemble else f"{bname}_oof"
     chr4_sub = "chr4_oof_rc" if args.use_rc_ensemble else "chr4_oof"
     if args.run_holdout:
-        run_holdout_oof(args, cfg, out_dir / holdout_sub)
+        run_holdout_oof(args, cfg_map, out_dir / holdout_sub)
     if args.run_chr4:
-        run_chr4_oof(args, cfg, out_dir / chr4_sub)
+        run_chr4_oof(args, cfg_map, out_dir / chr4_sub)
     print("OOF_DAG_ALL_DONE", str(out_dir), flush=True)
 
 

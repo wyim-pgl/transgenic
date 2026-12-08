@@ -45,10 +45,11 @@ import os
 import sys
 import zlib
 import duckdb
-import torch
+import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
+from ..utils.gsf_contract import SEG_CLASSES
 from ..utils.sequence import loadGenome, reverseComplement, validateCDS
 from ..utils.gsf import reverseComplement_gffString
 
@@ -184,16 +185,18 @@ def genome2SegmentationDataset(genome_file, gff_file, organism, db):
 		)
 
 
-def genome2PreprocessedSegmentationDt(db, genome, gff, table, window_size, step_size):
+def genome2PreprocessedSegmentationDt(db, genome, gff, table, window_size, step_size, num_classes=14):
 	"""
 	Create a pre-processed segmentation dataset with sliding windows.
 
 	Converts genome + GFF3 into a TSV file where each row is a fixed-size
-	genomic window with a 14-class binary label tensor (zlib-compressed).
-	This pre-computes the nucleotide-level labels once instead of doing it
-	on-the-fly during training, dramatically improving dataloading speed.
+	genomic window with a ``num_classes``-class (default 14) binary label
+	tensor (zlib-compressed float32). GFF3 1-based inclusive coordinates
+	``[start1, end1]`` are converted to 0-based half-open ``[start1 - 1, end1)``
+	positions to match ``gsf_contract.segmentation_labels`` and on-demand
+	``segmentationDataset``.
 
-	The 14 segmentation classes are:
+	The 14 segmentation classes (``gsf_contract.SEG_CLASSES``) are:
 	    [0]  protein_coding_gene      [7]  3UTR
 	    [1]  lncRNA                   [8]  CTCF-bound
 	    [2]  exon                     [9]  polyA_signal
@@ -209,22 +212,14 @@ def genome2PreprocessedSegmentationDt(db, genome, gff, table, window_size, step_
 		table (str):       Organism/dataset label for the TSV rows.
 		window_size (int): Size of each sliding window (bp).
 		step_size (int):   Step between consecutive windows (bp).
+		num_classes (int): Number of segmentation classes from ``SEG_CLASSES``
+		                   to emit (default 14; supports <= 14 for legacy parity).
 	"""
-	# 14 nucleotide-level segmentation classes for multi-label prediction
-	classes = ['protein_coding_gene',
-				'lncRNA',
-				'exon',
-				'intron',
-				'splice_donor',
-				'splice_acceptor',
-				'5UTR',
-				'3UTR',
-				'CTCF-bound',
-				'polyA_signal',
-				'enhancer_Tissue_specific',
-				'enhancer_Tissue_invariant',
-				'promoter_Tissue_specific',
-				'promoter_Tissue_invariant']
+	if isinstance(num_classes, bool) or not isinstance(num_classes, int) or not (1 <= num_classes <= len(SEG_CLASSES)):
+		raise ValueError(f"num_classes must be an integer in [1, {len(SEG_CLASSES)}], got {num_classes!r}")
+
+	# Nucleotide-level segmentation classes for multi-label prediction (single source of truth)
+	classes = list(SEG_CLASSES[:num_classes])
 
 	# Map GFF3 feature types to segmentation class names
 	gffClassMap = {'gene': 'protein_coding_gene',
@@ -237,22 +232,26 @@ def genome2PreprocessedSegmentationDt(db, genome, gff, table, window_size, step_
 
 	# Read genome sequence and GFF3 annotation into memory
 	genome = loadGenome(genome)
-	gff = pd.read_csv(gff, sep='\t', header=None, comment='#')
-	gff.columns = ['chromosome', 'source', 'feature', 'start', 'fin', 'score', 'strand', 'frame', 'attributes']
-
+	gff_cols = ['chromosome', 'source', 'feature', 'start', 'fin', 'score', 'strand', 'frame', 'attributes']
+	try:
+		gff = pd.read_csv(gff, sep='\t', header=None, comment='#')
+		gff.columns = gff_cols
+	except pd.errors.EmptyDataError:
+		gff = pd.DataFrame(columns=gff_cols)
 
 	for chr in genome:
 		# Build a per-nucleotide binary class tensor for this chromosome
 		sequence = genome[chr]
 		chr_gff = gff[gff['chromosome'] == chr].reset_index(drop=True)
-		# Shape: (chromosome_length, 14) -- one-hot per nucleotide per class
-		class_tensor = torch.zeros((len(sequence), len(classes)), dtype=torch.float32)
+		# Shape: (chromosome_length, num_classes) -- one-hot per nucleotide per class
+		class_tensor = np.zeros((len(sequence), len(classes)), dtype=np.float32)
 
 		print(f"Processing chr {chr}...", file=sys.stderr)
 		skip = False
 		for i, row in tqdm(chr_gff.iterrows()):
-			start = row['start']
-			end = row['fin']
+			# GFF3 coordinates are 1-based inclusive [start1, end1]; convert to 0-based half-open [start1 - 1, end1)
+			start = max(0, int(row['start']) - 1)
+			end = min(len(sequence), int(row['fin']))
 			feature = row['feature']
 			# Look ahead to detect lncRNA genes (skip their children)
 			nextfeature = chr_gff.loc[i+1, 'feature'] if i+1 < len(chr_gff) else None
@@ -261,10 +260,11 @@ def genome2PreprocessedSegmentationDt(db, genome, gff, table, window_size, step_
 			if nextfeature == 'lncRNA':
 				skip = True
 			if not skip:
-				if feature in gffClassMap:
-					# Set the binary label for this class across the feature's span
-					class_idx = classes.index(gffClassMap[feature])
-					class_tensor[start:end, class_idx] = 1
+				mapped = gffClassMap.get(feature)
+				if mapped in classes and start < end:
+					# Set the binary label for this class across the feature's 0-based half-open span
+					class_idx = classes.index(mapped)
+					class_tensor[start:end, class_idx] = 1.0
 
 		# Slide a fixed-size window across the chromosome and output each window
 		print(f"Adding {chr} windows...", file=sys.stderr)
@@ -274,9 +274,9 @@ def genome2PreprocessedSegmentationDt(db, genome, gff, table, window_size, step_
 			if end > len(sequence):
 				end = len(sequence)
 			window_seq = sequence[start:end]
-			window_class = class_tensor[start:end]
+			window_class = np.ascontiguousarray(class_tensor[start:end], dtype=np.float32)
 			# Compress the label tensor with zlib to reduce file size
-			window_class = zlib.compress(window_class.numpy().tobytes())
+			window_class = zlib.compress(window_class.tobytes())
 			# Append as tab-separated: sequence, compressed_labels, organism, chr, start, end
 			with open(db, 'a') as f:
 				f.write(f"{window_seq}\t{window_class}\t{table}\t{chr}\t{start}\t{end}\n")

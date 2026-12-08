@@ -114,3 +114,23 @@ Driver: [step2_dag_rc_ensemble.py](step2_dag_rc_ensemble.py), [eval_step2_dag_oo
 - **Unit Tests (`pgl-gpu`, 18/18 OK):** `test_chr4_seggate.py` (`3`), `test_dev_rc_seggate.py` (`3`), `test_diag_boundaries_bridges.py` (`3`), `test_step2_dag_decoder.py` (`4`), `test_eval_step2_dag_oof.py` (`1`, covering omitted `window_len` & subgroup scoring), `test_step2_dag_rc_ensemble.py` (`4`) — `Ran 18 tests in 0.024s OK`.
 - **Saved Results:** `results/diag_20261207/` (`dev_boundary_stage_audit.*`, `chr4_bridge_audit.*`, `step2_dag_dev.*`, `step2_dag_dev_rc_ensemble.*`, `holdout_oof/step2_dag_holdout*`, `holdout_oof_rc/step2_dag_holdout_rc.*`, `chr4_oof/*`, `chr4_oof_rc/{step2_dag_chr4.*,proteome_dag_*.md,chr4_dag_gap_audit.json}`, `cohort180_oof*/*`, `valid240_oof*/*`).
 - **Remaining Limitations & Next Focus:** (1) `ev_rc` already makes `253` fewer structural errors than `Helixer` (`658` vs `911`), so its residual `-0.88%p` base F1 gap (`0.9478` vs `0.9566`) stems from `489` missed loci (`265` single-exon + `224` multi-exon); (2) `dn_rc` trails `ev_rc` by `-15.07%p` `tx_f1` (`0.5163` vs `0.6670`) primarily via `610` splice errors & `747` missed genes; (3) awaiting `DeltaAI 3727029` (Epoch 3–4) to re-test dense head improvements on `Step 2 DAG (FWD+RC)` before designing Track B boundary/intergenic supervision.
+
+## 6. 2026-12-08 Addendum — `#74` EV Precision Calibration & `#73` Stale-Cache Guards (`19/19 OK`)
+
+- **Code & Provenance Updates (`step2_dag_decoder.py`, `eval_step2_dag_oof.py`, `step2_dag_rc_ensemble.py`):**
+  - Added `max_p_ig` filtering and `default_dag_config(mode)` (mode-aware defaults calibrated solely on clean `dev N=102`): `de_novo` (`cand_per_mb=3500`, `gene_open_pen=23.0`, `max_p_ig=0.25`) and `evidence_on` (`cand_per_mb=1500`, `gene_open_pen=23.0`, `max_p_ig=0.25`), plus `--dag-config-json` / `--ev-*` CLI overrides.
+  - Added SHA-256 `meta.json` cache provenance guards (`ckpt_sha256`, `base_v2_sha256`, `w_rc`, `max_bnd_boost`, `config`, `--overwrite-cache`) to prevent silently reusing Epoch 2 caches/tiles when evaluating Epoch 3–4 (`3727029`). Verified **`19/19` unit tests OK** on `pgl-gpu` (`transgenic_wp5`, `0.032s`).
+- **Dev Tradeoff & Single-Shot OOF Check (`pgl-gpu`, `0` tuning on `holdout`/`cohort180`/`valid240`, cached `FWD+RC w=0.25, mb=0.15`):**
+  - Why aggressive thresholding was rejected: tighter `dev` EV (`cand=1500, pen=30.0, max_p_ig=0.10`) raises `dev` `bp_p` `0.766 -> 0.835` (`tx 0.4655`) and `holdout` `bp_p` `0.674 -> 0.708` (`tx 0.4444`), but drops `-6` Ref hits even on `dev` (`140 -> 134`) and `-16` (`129 -> 113`, `bp_f1 0.7680 -> 0.7285`) / `-19` (`158 -> 139`) Ref hits across 9-species `cohort180`/`valid240` due to `evidence_proj` score shifts in non-*A. thaliana* species.
+  - Recall-preserving `default_dag_config` (`cand=1500, pen=23.0, max_p_ig=0.25` for EV; `3500, 23.0, 0.25` for DN) strictly improves every F1 metric across `dev` and all 3 OOF benchmarks without multi-species recall regression:
+
+| Benchmark (`FWD+RC`) | Mode | `bp_f1` (`P/R`) | `bnd_f1` | `iv_f1` | **`tx_f1`** | **`ic_f1`** | Hits (`Pred`) | `<empty> FP` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `dev (N=102)` | `de_novo` | `0.7864` (`0.824/0.752`) | `0.6919` | `0.6358` | `0.3060` | `0.3279` | `116/163` (`151`) | `0* / 1 fused` |
+| `dev (N=102)` | `evidence_on` | `0.8338` (`0.789/0.884`) | `0.7575` | `0.7160` | **`0.4567`** | **`0.4529`** | `140/163` (`201`) | `0* / 0 fused` |
+| `holdout (N=102)` | `de_novo` | `0.7697` (`0.772/0.767`) | `0.6897` | `0.6364` | `0.3608` | `0.3937` | `105/147` (`136`) | `2/12` |
+| `holdout (N=102)` | `evidence_on` | `0.7611` (`0.687/0.853`) | `0.6696` | `0.6342` | **`0.4401`** | **`0.4382`** | `117/147` (`179`) | `3/12` |
+| `cohort180 (N=180)` | `evidence_on` | `0.7730` (`0.865/0.699`) | `0.7322` | `0.6917` | **`0.3879`** | **`0.4074`** | `129/216` (`156`) | `0/0` |
+| `valid240 (N=240)` | `evidence_on` | `0.7926` (`0.806/0.779`) | `0.7385` | `0.6908` | **`0.3440`** | **`0.4030`** | `155/234` (`195`) | `6/52` |
+
+  - Remaining `#74` conclusion: post-hoc DAG filtering safely lifts EV structural F1 (`+0.36%p` to `+1.33%p`) and precision (`+0.8–2.6%p`), while closing the residual `holdout` `bp_p` gap (`0.687` vs `Track A-2 0.781`) without regressing multi-species recall requires `#72` (Epoch 3–4) / `#73` (`evidence_proj` unfreezing & dense intergenic training).

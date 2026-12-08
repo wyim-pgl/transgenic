@@ -557,13 +557,15 @@ The general outline of an inference workflow is:
 
 TransGenic supports three generation modes for producing annotations:
 
-| Mode | Description | Command |
-|---|---|---|
-| **de novo** | The decoder generates the complete GSF string conditioned only on the encoded DNA. | `python src/run_genome_annotation.py genome.fa genes.gff3 -o output.gff3 --device cuda` |
-| **reference-prompted** | The features of the first transcript in the reference GFF3 are supplied as a GSF prefix, and the decoder completes additional isoforms. | `python examples/prompt_mode.py --genome genome.fa --gff reference.sorted.gff3 --output completion.gff --batch-size 96` |
-| **self-prompted (two-stage)** | The model's own de novo output is supplied as the prompt GFF3, so the first predicted transcript seeds completion of additional isoforms. | `python src/run_genome_annotation.py genome.fa genes.gff3 -o denovo.gff3 --device cuda` followed by `python examples/prompt_mode.py --genome genome.fa --gff denovo.gff3 --output self_prompted.gff --batch-size 96` |
+| Mode | Benchmark Variant | Description | Command |
+|---|---|---|---|
+| **de novo** | `transgenicXXXM` | The decoder generates the complete GSF string conditioned only on the encoded DNA. | `python src/run_genome_annotation.py genome.fa genes.gff3 -o output.gff3 --device cuda` |
+| **reference-prompted** | `transgenicXXXMprompt` | The features of the first transcript in the reference GFF3 are supplied as a GSF prefix, and the decoder completes additional isoforms. | `python examples/prompt_mode.py --genome genome.fa --gff reference.sorted.gff3 --output completion.gff --batch-size 1` |
+| **self-prompted (two-stage)** | `transgenicXXXM_prompt_denovo` | The model's own de novo output is supplied as the prompt GFF3, so the first predicted transcript seeds completion of additional isoforms (also packaged in `examples/run_self_prompted.sh`). | `python src/run_genome_annotation.py genome.fa genes.gff3 -o denovo.gff3 --device cuda` followed by `python examples/prompt_mode.py --genome genome.fa --gff denovo.gff3 --output self_prompted.gff --batch-size 1` |
 
-The self-prompted mode yields a fully ab initio isoform-completion pipeline, but it typically produces more transcripts with lower structural consistency than reference-prompted mode.
+> **Warning (`--batch-size 1` required for prompted completion):** `examples/prompt_mode.py` (both **reference-prompted** and **self-prompted** modes) **requires `--batch-size 1`**. First-transcript GSF prompt prefixes vary in length across loci, so `batch_size > 1` right-pads shorter prefixes in `decoder_input_ids`, injecting pad tokens before generated continuation tokens and corrupting or silently emptying the output (`prompt_mode.py` rejects `--batch-size != 1`).
+
+The self-prompted mode yields a fully *ab initio* isoform-completion pipeline (or run directly via `bash examples/run_self_prompted.sh GENOME.fa GENES.gff3 OUTPUT_PREFIX [MODEL]`), though it typically produces more transcripts with lower structural consistency than reference-prompted mode. See [`examples/README.md`](examples/README.md) for runnable Chromosome 4 examples.
 
 ### Example Notebooks
 

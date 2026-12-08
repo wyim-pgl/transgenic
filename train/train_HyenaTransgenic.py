@@ -61,6 +61,95 @@ def _count_parameters(model: torch.nn.Module) -> int:
     return sum(p.numel() for p in model.parameters())
 
 
+EARLY_LOG_STEPS = 300
+
+
+def _collect_runtime_versions() -> dict:
+    """Collect Python, PyTorch, CUDA, Transformers, Accelerate, and container env metadata."""
+    import platform
+    import transformers
+    import accelerate
+
+    container_keys = (
+        "APPTAINER_CONTAINER",
+        "APPTAINER_NAME",
+        "SINGULARITY_CONTAINER",
+        "SINGULARITY_NAME",
+        "CONTAINER_IMAGE",
+        "SLURM_JOB_ID",
+    )
+    container = {k: os.environ[k] for k in container_keys if os.environ.get(k)}
+    return {
+        "python": platform.python_version(),
+        "torch": str(torch.__version__),
+        "cuda": torch.version.cuda,
+        "transformers": str(getattr(transformers, "__version__", "unknown")),
+        "accelerate": str(getattr(accelerate, "__version__", "unknown")),
+        "container": container,
+    }
+
+
+def _check_finite_loss(loss: torch.Tensor | None, *, epoch: int, step: int, global_step: int) -> torch.Tensor:
+    """Detach loss as float32 and fail closed if non-finite or missing."""
+    if loss is None:
+        raise RuntimeError(f"missing loss at epoch {epoch} step {step} global_step {global_step}; aborting fail-closed")
+    loss_f = loss.detach().float()
+    if not torch.isfinite(loss_f).all():
+        raise RuntimeError(
+            f"non-finite loss ({float(loss_f.item())!r}) at epoch {epoch} step {step} "
+            f"global_step {global_step}; aborting fail-closed"
+        )
+    return loss_f
+
+
+def _check_finite_grads(model: torch.nn.Module, *, epoch: int, step: int, global_step: int) -> None:
+    """Fail closed if any parameter holds a non-finite gradient."""
+    bad = []
+    for name, param in model.named_parameters():
+        if param.grad is not None and not torch.isfinite(param.grad).all():
+            bad.append(name)
+            if len(bad) >= 5:
+                break
+    if bad:
+        raise RuntimeError(
+            f"non-finite gradients at epoch {epoch} step {step} global_step {global_step} "
+            f"in parameters {bad}; aborting fail-closed"
+        )
+
+
+def _global_grad_norm(model: torch.nn.Module) -> float:
+    """Return global L2 norm across all present parameter gradients."""
+    norms = [param.grad.detach().float().norm(2) for param in model.parameters() if param.grad is not None]
+    if not norms:
+        return 0.0
+    return float(torch.stack(norms).norm(2).item())
+
+
+def _clip_and_check_grads(
+    model: torch.nn.Module,
+    max_grad_norm: float,
+    *,
+    epoch: int,
+    step: int,
+    global_step: int,
+) -> tuple[float, float]:
+    """Validate parameter gradients, clip global norm, and return (pre_clip_norm, post_clip_norm)."""
+    _check_finite_grads(model, epoch=epoch, step=step, global_step=global_step)
+    pre_clip_norm = float(clip_grad_norm_(model.parameters(), max_grad_norm))
+    if not math.isfinite(pre_clip_norm):
+        raise RuntimeError(
+            f"non-finite pre_clip_norm ({pre_clip_norm!r}) at epoch {epoch} step {step} "
+            f"global_step {global_step}; aborting fail-closed"
+        )
+    post_clip_norm = _global_grad_norm(model)
+    if not math.isfinite(post_clip_norm):
+        raise RuntimeError(
+            f"non-finite post_clip_norm ({post_clip_norm!r}) at epoch {epoch} step {step} "
+            f"global_step {global_step}; aborting fail-closed"
+        )
+    return pre_clip_norm, post_clip_norm
+
+
 def _write_json(path: str, obj: dict):
     """Write a dict to a JSON file atomically (used for checkpoint metadata and run_config.json).
 
@@ -526,8 +615,13 @@ def train(
                     # Forward pass: encoder processes DNA, decoder generates GSF tokens
                     outputs = model(input_ids=ii, attention_mask=am, labels=lab, return_dict=True)
 
-                    # Detach loss from computation graph for logging (saves memory)
-                    total_loss += outputs.loss.detach().float()
+                    # Fail closed on non-finite loss before accumulating or running backward
+                    try:
+                        step_loss = _check_finite_loss(outputs.loss, epoch=epoch, step=step, global_step=global_step)
+                    except RuntimeError:
+                        optimizer.zero_grad(set_to_none=True)
+                        raise
+                    total_loss += step_loss
 
                     # Gradient accumulation: divide loss by number of accumulation steps
                     # so that gradients are averaged across the effective batch.
@@ -541,13 +635,28 @@ def train(
                     epoch_micro += 1
                     if micro_done % accumulation_steps == 0:
                         global_step += 1
-                        # Clip gradients to prevent explosion (common in transformer training)
-                        clip_grad_norm_(model.parameters(), max_grad_norm)
+                        # Validate gradient finiteness and clip gradients to prevent explosion
+                        try:
+                            pre_clip_norm, post_clip_norm = _clip_and_check_grads(
+                                model, max_grad_norm, epoch=epoch, step=step, global_step=global_step
+                            )
+                        except RuntimeError:
+                            optimizer.zero_grad(set_to_none=True)
+                            raise
 
                         optimizer.step()                        # Update model weights
 
                         if lr_scheduler is not None:
                             lr_scheduler.step()                 # Advance learning rate schedule
+
+                        mean_loss = total_loss / max(1, epoch_micro)
+                        if global_step <= EARLY_LOG_STEPS and is_main:
+                            print(
+                                f"[early_step] epoch={epoch} step={step} global_step={global_step} "
+                                f"loss={float(step_loss.item()):.6f} mean_loss={float(mean_loss.item()):.6f} "
+                                f"pre_clip_norm={pre_clip_norm:.6f} post_clip_norm={post_clip_norm:.6f}",
+                                file=sys.stderr,
+                            )
 
                         # --- Logging to wandb ---
                         if log_wandb:
@@ -555,8 +664,10 @@ def train(
                                 "epoch": epoch,
                                 "step": step,
                                 "global_step": global_step,
-                                "loss": outputs.loss.detach().float() * accumulation_steps,  # Undo the division
-                                "mean_loss": total_loss / (step + 1),  # Running average loss
+                                "loss": step_loss * accumulation_steps,  # Undo the division
+                                "mean_loss": mean_loss,                  # Running average loss
+                                "pre_clip_norm": pre_clip_norm,
+                                "post_clip_norm": post_clip_norm,
                             }
                             if lr_scheduler is not None:
                                 wandb_log["lr"] = lr_scheduler.get_last_lr()[0]  # Current learning rate
@@ -582,10 +693,10 @@ def train(
                             _bench_t0, _bench_tokens = now, 0
                             if len(_bench_sec) >= benchmark_steps:
                                 peak = torch.cuda.max_memory_allocated() / 1e9 if torch.cuda.is_available() else None
-                                summary = benchmark_summary(_bench_sec, _bench_tok, len(train_data),
+                                summary = benchmark_summary(_bench_sec, _bench_tok, len(train_ds),
                                                             batch_size * accumulation_steps * world_size, peak_mem_gb=peak)
                                 summary.update({"window_nt": int(ii.shape[1]), "batch_size": batch_size,
-                                                "accumulation_steps": accumulation_steps, "world_size": world_size, "rows_in_split": len(train_data),
+                                                "accumulation_steps": accumulation_steps, "world_size": world_size, "rows_in_split": len(train_ds),
                                                 "device": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"})
                                 print(json.dumps(summary), flush=True)
                                 return summary
@@ -764,9 +875,17 @@ if __name__ == '__main__':
         train_data = isoformDataHyena(args.db, mode="train", encoder_model=cfg["encoder_model"], global_attention=False, split="train", gff_vocab_version=vv, window_len=wl, strict=True)
         eval_data = isoformDataHyena(args.db, mode="train", encoder_model=cfg["encoder_model"], global_attention=False, split="valid", gff_vocab_version=vv, window_len=wl, strict=True)
         print(f"B5 split sizes: train={len(train_data)} valid={len(eval_data)} seed={args.seed} acc={acc} max_epochs={max_epochs} patience={patience}", file=sys.stderr)
+        versions = _collect_runtime_versions()
+        print(
+            "Runtime versions: "
+            f"python={versions['python']} torch={versions['torch']} cuda={versions['cuda']} "
+            f"transformers={versions['transformers']} accelerate={versions['accelerate']}"
+            + (f" container={json.dumps(versions['container'], sort_keys=True)}" if versions["container"] else ""),
+            file=sys.stderr,
+        )
         layout = CheckpointLayout(args.output_dir)
         run_cfg = {"config": args.config, "recipe": cfg, "db": os.path.abspath(args.db), "seed": args.seed, "batch_size": args.batch_size,
-                   "accumulation_steps": acc, "max_epochs": max_epochs, "patience": patience}
+                   "accumulation_steps": acc, "max_epochs": max_epochs, "patience": patience, "versions": versions}
         layout.check_run_config(run_cfg)          # A28: the chain never changes recipe/db/seed silently
         resume_ckpt = layout.resume_dir(args.resume)
         if args.resume and resume_ckpt:

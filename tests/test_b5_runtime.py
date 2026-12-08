@@ -217,3 +217,76 @@ def test_accumulation_accounting_uses_completed_microbatches():
     assert "(step + 1) % accumulation_steps" not in src, "optimizer steps must key off completed micro-batches"
     assert "micro_done" in src
     assert "total_loss / len(train_dl)" not in src, "the epoch loss must divide by the batches actually seen"
+
+
+def test_benchmark_uses_train_ds_not_train_data():
+    """#51 / #53: benchmark summary inside train() must reference train_ds parameter, never __main__'s train_data."""
+    src = (ROOT / "train" / "train_HyenaTransgenic.py").read_text()
+    tree = ast.parse(src)
+    train_fn = next(
+        n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "train"
+    )
+    bad_names = [n for n in ast.walk(train_fn) if isinstance(n, ast.Name) and n.id == "train_data"]
+    assert not bad_names, "train() must not reference global train_data"
+    fn_src = ast.get_source_segment(src, train_fn)
+    assert "len(train_ds)" in fn_src
+    assert '"rows_in_split": len(train_ds)' in fn_src
+
+
+def test_trainer_checks_finiteness_logs_early_norm_and_records_versions(rt, tmp_path):
+    """#53: finite loss/grad guards, pre/post clip norm logging for early steps (<=300), and versions in run_cfg."""
+    src = (ROOT / "train" / "train_HyenaTransgenic.py").read_text()
+    assert "torch.isfinite(" in src
+    assert "pre_clip_norm = float(clip_grad_norm_(" in src
+    assert "post_clip_norm" in src
+    assert "EARLY_LOG_STEPS = 300" in src
+    assert "global_step <= EARLY_LOG_STEPS" in src
+    assert "_collect_runtime_versions" in src
+    assert '"versions": versions' in src
+    assert "Runtime versions:" in src
+
+    # Ensure adding `versions` to run_config.json stays compatible with CheckpointLayout.check_run_config.
+    lay = rt.CheckpointLayout(str(tmp_path / "run"))
+    cfg = {
+        "recipe": {"name": "b5"}, "db": "/a.db", "seed": 123, "batch_size": 1,
+        "accumulation_steps": 96, "max_epochs": 22, "patience": 3,
+        "versions": {"python": "3.10", "torch": "2.6.0", "cuda": "12.4", "transformers": "4.46.3", "accelerate": "1.0", "container": {}},
+    }
+    (tmp_path / "run" / "run_config.json").write_text(json.dumps(cfg))
+    lay.check_run_config(cfg)
+
+
+def test_grad_finiteness_clipping_and_version_helpers(monkeypatch):
+    """#53: live exercise of loss/grad finiteness guards, pre/post clip norms, and version collection."""
+    import importlib.util
+
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("transformers")
+    pytest.importorskip("accelerate")
+
+    spec = importlib.util.spec_from_file_location("train_hyena_mod", ROOT / "train" / "train_HyenaTransgenic.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    assert float(mod._check_finite_loss(torch.tensor(1.5), epoch=0, step=0, global_step=1)) == pytest.approx(1.5)
+    for bad in (None, torch.tensor(float("nan")), torch.tensor(float("inf"))):
+        with pytest.raises(RuntimeError):
+            mod._check_finite_loss(bad, epoch=0, step=0, global_step=1)
+
+    m = torch.nn.Linear(4, 2)
+    m.weight.grad = torch.full_like(m.weight, 3.0)
+    m.bias.grad = torch.full_like(m.bias, 4.0)
+    pre, post = mod._clip_and_check_grads(m, max_grad_norm=1.0, epoch=0, step=0, global_step=1)
+    assert pre > 1.0
+    assert post == pytest.approx(1.0, rel=1e-5, abs=1e-5)
+
+    m.weight.grad[0, 0] = float("nan")
+    with pytest.raises(RuntimeError, match="weight"):
+        mod._clip_and_check_grads(m, max_grad_norm=1.0, epoch=0, step=0, global_step=2)
+
+    monkeypatch.setenv("APPTAINER_CONTAINER", "/opt/test.sif")
+    monkeypatch.setenv("SLURM_JOB_ID", "99999")
+    vers = mod._collect_runtime_versions()
+    assert set(vers) == {"python", "torch", "cuda", "transformers", "accelerate", "container"}
+    assert vers["container"]["APPTAINER_CONTAINER"] == "/opt/test.sif"
+    assert vers["container"]["SLURM_JOB_ID"] == "99999"

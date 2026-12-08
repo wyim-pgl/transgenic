@@ -19,7 +19,7 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
@@ -77,7 +77,31 @@ class DagConfig:
     min_cds_bp: int = 120
     min_multi_exon_cds_bp: int = 180
     min_p_cds_same: float = 0.55
+    max_p_ig: float = 1.0
     resolve_opposite_strand_ov: float = 0.50
+
+
+def default_dag_config(mode: str = "de_novo") -> DagConfig:
+    """Return dev-locked (N=102) DagConfig preset for `de_novo` or `evidence_on`."""
+    if mode == "de_novo":
+        return DagConfig(cand_per_mb=3500, gene_open_pen=23.0, max_p_ig=0.25)
+    if mode == "evidence_on":
+        return DagConfig(cand_per_mb=1500, gene_open_pen=23.0, max_p_ig=0.25)
+    raise ValueError(f"Unsupported mode for default_dag_config: {mode}")
+
+
+def resolve_mode_configs(
+    cfg: Optional[Union[DagConfig, Dict[str, DagConfig]]] = None,
+) -> Dict[str, DagConfig]:
+    """Resolve optional single or per-mode DagConfig into {'de_novo': ..., 'evidence_on': ...}."""
+    if cfg is None:
+        return {m: default_dag_config(m) for m in ("de_novo", "evidence_on")}
+    if isinstance(cfg, DagConfig):
+        return {"de_novo": cfg, "evidence_on": cfg}
+    return {
+        "de_novo": cfg.get("de_novo", default_dag_config("de_novo")),
+        "evidence_on": cfg.get("evidence_on", default_dag_config("evidence_on")),
+    }
 
 
 def _logsumexp_1d(arr: np.ndarray, axis: int = -1) -> np.ndarray:
@@ -420,6 +444,8 @@ def decode_window_dag(
             if p_cds_same < cfg.min_p_cds_same:
                 continue
             p_ig = float(seg_p_raw[cds_idx, 0].mean())
+            if p_ig > cfg.max_p_ig:
+                continue
             raw_genes.append((gain_sc, st, gen_ivs, p_cds_same, p_ig, int(len(cds_idx))))
 
     # Resolve heavy opposite-strand CDS overlaps if any (> resolve_opposite_strand_ov)
@@ -471,9 +497,11 @@ def decode_window_dag(
             "strand": st,
             "start0": ivs[0][0],
             "end0": ivs[-1][1],
+            "n_exons": len(ivs),
             "cds_bp": cds_bp,
             "p_cds_same": round(p_cds, 5),
             "p_ig": round(p_ig, 5),
+            "gain_sc": round(float(gain_sc), 4),
         })
     return "<gene>".join(blocks), g_feats
 
@@ -483,10 +511,11 @@ def eval_dag_on_dev(
     dev_jsonl: Path,
     helixer_gff: Path,
     out_json: Path,
-    cfg: DagConfig,
+    cfg: Optional[Union[DagConfig, Dict[str, DagConfig]]] = None,
     benchmark_label: str = "Clean Dev",
 ) -> Dict[str, Any]:
-    """Run Semi-Markov DAG decoder across cached N=102 windows (both DN and EV) and score against Helixer."""
+    """Run Semi-Markov DAG decoder across cached windows (both DN and EV) and score against Helixer."""
+    cfg_by_mode = resolve_mode_configs(cfg)
     rows = [json.loads(ln) for ln in open(dev_jsonl) if ln.strip()]
     hel_map = AN.load_helixer_cds_structures(helixer_gff) if helixer_gff.is_file() else None
     tiers = [("all", list(range(len(rows))))] + [
@@ -494,9 +523,13 @@ def eval_dag_on_dev(
         for L in sorted({int(r.get("window_len", len(r["sequence"]))) for r in rows})
     ]
 
-    report: Dict[str, Any] = {"config": dataclasses.asdict(cfg), "modes": {}}
+    report: Dict[str, Any] = {
+        "config": {m: dataclasses.asdict(c) for m, c in cfg_by_mode.items()},
+        "modes": {},
+    }
     lines = [f"# Step 2 Semi-Markov DAG Decoder Benchmark on {benchmark_label} (`N={len(rows)}`, `0` Retraining)", ""]
     for mode in ("de_novo", "evidence_on"):
+        mode_cfg = cfg_by_mode[mode]
         mdir = cache_root / mode
         t0 = time.time()
         decoded_rows = []
@@ -504,7 +537,7 @@ def eval_dag_on_dev(
         for r in rows:
             rn = int(r["rn"])
             npz = np.load(mdir / f"rn_{rn}.npz")
-            gsf, gf = decode_window_dag(r["sequence"], npz["seg_logits"], npz["bnd_logits"], cfg)
+            gsf, gf = decode_window_dag(r["sequence"], npz["seg_logits"], npz["bnd_logits"], mode_cfg)
             oa = DG.count_window_orf_and_fusions(r["sequence"], r["gff"], gsf)
             for k in orf_tot:
                 orf_tot[k] += oa[k]
@@ -566,10 +599,15 @@ def main() -> None:
     ap.add_argument("--min-cds-bp", type=int, default=120)
     ap.add_argument("--min-multi-exon-cds-bp", type=int, default=180)
     ap.add_argument("--min-p-cds-same", type=float, default=0.55)
+    ap.add_argument("--max-p-ig", type=float, default=0.25)
     ap.add_argument("--cand-per-mb", type=int, default=3500)
+    ap.add_argument("--ev-cand-per-mb", type=int, default=1500)
+    ap.add_argument("--ev-gene-open-pen", type=float, default=23.0)
+    ap.add_argument("--ev-max-p-ig", type=float, default=0.25)
+    ap.add_argument("--shared-cfg", action="store_true", help="Apply identical base flags to both modes instead of EV-calibrated defaults")
     args = ap.parse_args()
 
-    cfg = DagConfig(
+    dn_cfg = DagConfig(
         debias_seg_alpha=args.debias_seg_alpha,
         debias_bnd_alpha=args.debias_bnd_alpha,
         bnd_score_mode=args.bnd_score_mode,
@@ -581,9 +619,22 @@ def main() -> None:
         min_cds_bp=args.min_cds_bp,
         min_multi_exon_cds_bp=args.min_multi_exon_cds_bp,
         min_p_cds_same=args.min_p_cds_same,
+        max_p_ig=args.max_p_ig,
         cand_per_mb=args.cand_per_mb,
     )
-    eval_dag_on_dev(Path(args.cache_root), Path(args.dev_jsonl), Path(args.helixer_gff), Path(args.out_json), cfg)
+    ev_cfg = dn_cfg if args.shared_cfg else dataclasses.replace(
+        dn_cfg,
+        cand_per_mb=args.ev_cand_per_mb,
+        gene_open_pen=args.ev_gene_open_pen,
+        max_p_ig=args.ev_max_p_ig,
+    )
+    eval_dag_on_dev(
+        Path(args.cache_root),
+        Path(args.dev_jsonl),
+        Path(args.helixer_gff),
+        Path(args.out_json),
+        {"de_novo": dn_cfg, "evidence_on": ev_cfg},
+    )
     print("STEP2_DAG_DECODER_DONE", args.out_json, flush=True)
 
 

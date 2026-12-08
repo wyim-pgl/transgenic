@@ -36,11 +36,15 @@ python "$ROOT_DIR/src/run_genome_annotation.py" \
     --device cuda
 
 echo "=== Stage 2: self-prompted isoform completion ==="
+# WARNING: Completion mode MUST use --batch-size 1. First-transcript GSF prompt
+# prefixes vary in length across loci, so batch_size > 1 right-pads shorter
+# prefixes in decoder_input_ids and corrupts or silently empties generated output.
+echo "Note: running prompt_mode.py with --batch-size 1 (required for completion mode)." >&2
 python "$SCRIPT_DIR/prompt_mode.py" \
     --genome "$GENOME" \
     --gff "$DENOVO_GFF" \
     --output "$SELF_GFF" \
     --model "$MODEL" \
-    --batch-size 96
+    --batch-size 1
 
 echo "Done: $SELF_GFF"

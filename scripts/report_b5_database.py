@@ -199,6 +199,242 @@ def labelled_gene_checks(con):
             "AND g.gene_id = w.window_id AND g.is_rc = w.is_rc WHERE g.gene_id IS NULL").fetchone()[0] == 0,
     }
 
+
+def _tile_schema_capabilities(con):
+    tables = {r[0] for r in con.sql("SHOW TABLES").fetchall()}
+    gl_cols = {r[0] for r in con.sql("DESCRIBE geneList").fetchall()}
+    return {
+        "has_tile_blocks": "tile_blocks" in tables and {"chromosome", "start", "fin"}.issubset(gl_cols),
+        "has_tile_coords": {"chromosome", "start", "fin"}.issubset(gl_cols),
+    }
+
+
+def t1_overhang_audit(con):
+    """Audit ISSUE T1 (#76): flag cross-block overhangs and cross-split train genes in valid/test tiles."""
+    caps = _tile_schema_capabilities(con)
+    tile_rows = con.sql(
+        "SELECT species_id, gene_id, split FROM geneList WHERE NOT is_rc AND split IN ('valid', 'test')"
+    ).fetchall()
+    tiles_by_split = collections.Counter(sp for _, _, sp in tile_rows)
+
+    overhang_meta = {}
+    t1a_train_overlap = set()
+    if caps["has_tile_blocks"]:
+        for sp, wid, tsplit, over_train, over_other, blk_splits in con.sql(
+            "SELECT g.species_id, g.gene_id, g.split, "
+            "bool_or(tb.split = 'train'), "
+            "bool_or(tb.split IS DISTINCT FROM g.split), "
+            "list(DISTINCT tb.split ORDER BY tb.split) "
+            "FROM geneList g "
+            "JOIN tile_blocks tb "
+            "  ON tb.species_id = g.species_id AND tb.chromosome = g.chromosome "
+            " AND tb.start0 < g.fin AND tb.end0 > g.start "
+            "WHERE NOT g.is_rc AND g.split IN ('valid', 'test') "
+            "GROUP BY 1, 2, 3"
+        ).fetchall():
+            overhang_meta[(sp, wid)] = {
+                "tile_split": tsplit,
+                "overhangs_train_block": bool(over_train),
+                "overhangs_other_block": bool(over_other),
+                "block_splits": list(blk_splits),
+            }
+    if caps["has_tile_coords"]:
+        t1a_train_overlap = set(con.sql(
+            "SELECT DISTINCT g.species_id, g.gene_id "
+            "FROM geneList g "
+            "JOIN geneList tr "
+            "  ON tr.species_id = g.species_id AND tr.chromosome = g.chromosome "
+            " AND NOT tr.is_rc AND tr.split = 'train' "
+            " AND tr.start < g.fin AND g.start < tr.fin "
+            "WHERE NOT g.is_rc AND g.split IN ('valid', 'test')"
+        ).fetchall())
+
+    memberships = con.sql(
+        "SELECT g.species_id, g.gene_id, g.split, w.gene_id, gs.split "
+        "FROM geneList g "
+        "JOIN window_genes w "
+        "  ON w.species_id = g.species_id AND w.window_id = g.gene_id AND w.is_rc = g.is_rc "
+        "JOIN gene_split gs "
+        "  ON gs.species_id = w.species_id AND gs.gene_id = w.gene_id "
+        "WHERE NOT g.is_rc AND g.split IN ('valid', 'test') "
+        "ORDER BY 1, 2, 4"
+    ).fetchall()
+
+    tile_cross = collections.defaultdict(lambda: {"train": [], "other": [], "tile_split": None})
+    by_split = {}
+    for eval_sp in ("valid", "test"):
+        sp_tiles = [(sp, wid) for sp, wid, ts in tile_rows if ts == eval_sp]
+        sp_members = [m for m in memberships if m[2] == eval_sp]
+        train_members = [m for m in sp_members if m[4] == "train"]
+        cross_members = [m for m in sp_members if m[4] != eval_sp]
+        overhang_tiles = {k for k in sp_tiles if overhang_meta.get(k, {}).get("overhangs_other_block")}
+        overhang_train_block_tiles = {k for k in sp_tiles if overhang_meta.get(k, {}).get("overhangs_train_block")}
+        overhang_train_members = [m for m in train_members if (m[0], m[1]) in overhang_tiles]
+        overhang_cross_members = [m for m in cross_members if (m[0], m[1]) in overhang_tiles]
+        by_split[eval_sp] = {
+            "forward_tiles": tiles_by_split[eval_sp],
+            "overhang_cross_block_tiles": len(overhang_tiles) if caps["has_tile_blocks"] else None,
+            "overhang_train_block_tiles": len(overhang_train_block_tiles) if caps["has_tile_blocks"] else None,
+            "t1a_overlapping_train_tile_rows": sum(1 for k in sp_tiles if k in t1a_train_overlap) if caps["has_tile_coords"] else None,
+            "labelled_train_gene_instances": len(train_members),
+            "labelled_train_unique_genes": len({(m[0], m[3]) for m in train_members}),
+            "tiles_with_labelled_train_gene": len({(m[0], m[1]) for m in train_members}),
+            "labelled_cross_split_gene_instances": len(cross_members),
+            "tiles_with_labelled_cross_split_gene": len({(m[0], m[1]) for m in cross_members}),
+            "overhang_tiles_with_labelled_train_gene": len({(m[0], m[1]) for m in overhang_train_members}) if caps["has_tile_blocks"] else None,
+            "overhang_labelled_train_gene_instances": len(overhang_train_members) if caps["has_tile_blocks"] else None,
+            "overhang_labelled_train_unique_genes": len({(m[0], m[3]) for m in overhang_train_members}) if caps["has_tile_blocks"] else None,
+            "overhang_tiles_with_cross_split_gene": len({(m[0], m[1]) for m in overhang_cross_members}) if caps["has_tile_blocks"] else None,
+            "overhang_labelled_cross_split_instances": len(overhang_cross_members) if caps["has_tile_blocks"] else None,
+        }
+
+    for sp, wid, tsplit, gid, gsplit in memberships:
+        if gsplit != tsplit:
+            entry = tile_cross[(sp, wid)]
+            entry["tile_split"] = tsplit
+            if gsplit == "train":
+                entry["train"].append(gid)
+            else:
+                entry["other"].append((gid, gsplit))
+
+    flagged_overhang_tiles = []
+    for (sp, wid), info in sorted(tile_cross.items()):
+        meta = overhang_meta.get((sp, wid))
+        if caps["has_tile_blocks"]:
+            if not meta or not meta["overhangs_other_block"]:
+                continue
+        flagged_overhang_tiles.append({
+            "species_id": sp,
+            "window_id": wid,
+            "tile_split": info["tile_split"],
+            "overhangs_train_block": meta["overhangs_train_block"] if meta else None,
+            "block_splits": meta["block_splits"] if meta else None,
+            "labelled_train_gene_ids": sorted(set(info["train"])),
+            "other_cross_split_genes": sorted(set(info["other"])),
+        })
+
+    if caps["has_tile_blocks"]:
+        has_leak = any(
+            by_split[s]["overhang_labelled_cross_split_instances"] > 0 for s in ("valid", "test")
+        )
+    else:
+        has_leak = any(
+            by_split[s]["labelled_train_gene_instances"] > 0 for s in ("valid", "test")
+        )
+
+    return {
+        "tile_blocks_available": caps["has_tile_blocks"],
+        "tile_coords_available": caps["has_tile_coords"],
+        "has_overhang_leak": has_leak,
+        "by_tile_split": by_split,
+        "flagged_overhang_tiles": flagged_overhang_tiles,
+        "note": (
+            "Flags forward valid/test tiles overhanging non-matching tile_blocks and any labelled "
+            "gene_split='train' (or cross-split) genes inside valid/test tiles."
+        ),
+    }
+
+
+def eval_split_gated(con):
+    """Score valid/test evaluation populations both ungated and split-gated (`gene_split == tile_split`)."""
+    caps = _tile_schema_capabilities(con)
+    assigned_by_sp_split = collections.Counter()
+    assigned_by_split = collections.Counter()
+    for sp, split, n in con.sql(
+        "SELECT species_id, split, count(*) FROM gene_split WHERE split IN ('valid', 'test') GROUP BY 1, 2"
+    ).fetchall():
+        assigned_by_sp_split[(sp, split)] = int(n)
+        assigned_by_split[split] += int(n)
+
+    tile_rows = con.sql(
+        "SELECT species_id, gene_id, split FROM geneList WHERE NOT is_rc AND split IN ('valid', 'test')"
+    ).fetchall()
+    non_overhang_tiles = set()
+    if caps["has_tile_blocks"]:
+        non_overhang_tiles = set(con.sql(
+            "SELECT g.species_id, g.gene_id "
+            "FROM geneList g "
+            "JOIN tile_blocks tb "
+            "  ON tb.species_id = g.species_id AND tb.chromosome = g.chromosome "
+            " AND tb.start0 < g.fin AND tb.end0 > g.start "
+            "WHERE NOT g.is_rc AND g.split IN ('valid', 'test') "
+            "GROUP BY 1, 2, g.split "
+            "HAVING count(*) >= 1 AND count(*) FILTER (WHERE tb.split IS DISTINCT FROM g.split) = 0"
+        ).fetchall())
+
+    memberships = con.sql(
+        "SELECT g.species_id, g.gene_id, g.split, w.gene_id, gs.split "
+        "FROM geneList g "
+        "JOIN window_genes w "
+        "  ON w.species_id = g.species_id AND w.window_id = g.gene_id AND w.is_rc = g.is_rc "
+        "JOIN gene_split gs "
+        "  ON gs.species_id = w.species_id AND gs.gene_id = w.gene_id "
+        "WHERE NOT g.is_rc AND g.split IN ('valid', 'test')"
+    ).fetchall()
+
+    tiles_with_cross = {(m[0], m[1]) for m in memberships if m[4] != m[2]}
+
+    def _summarize(eval_sp, tiles_sub, mem_sub, assigned_n):
+        ungated_genes = {(m[0], m[3]) for m in mem_sub}
+        by_gs_inst = collections.Counter(m[4] for m in mem_sub)
+        by_gs_uniq = {
+            gs_val: len({(m[0], m[3]) for m in mem_sub if m[4] == gs_val})
+            for gs_val in sorted({m[4] for m in mem_sub})
+        }
+        gated_mem = [m for m in mem_sub if m[4] == eval_sp]
+        gated_genes = {(m[0], m[3]) for m in gated_mem}
+        gated_tiles = {(m[0], m[1]) for m in gated_mem}
+        out = {
+            "assigned_genes": assigned_n,
+            "forward_tiles": len(tiles_sub),
+            "ungated": {
+                "labelled_instances": len(mem_sub),
+                "unique_genes": len(ungated_genes),
+                "by_gene_split_instances": dict(sorted(by_gs_inst.items())),
+                "by_gene_split_unique": by_gs_uniq,
+            },
+            "gated_matching_split": {
+                "labelled_instances": len(gated_mem),
+                "unique_genes": len(gated_genes),
+                "pct_of_assigned": round(100.0 * len(gated_genes) / assigned_n, 3) if assigned_n else None,
+                "tiles_with_matching_gene": len(gated_tiles),
+                "excluded_cross_split_instances": len(mem_sub) - len(gated_mem),
+                "excluded_train_instances": by_gs_inst.get("train", 0),
+                "excluded_train_unique_genes": by_gs_uniq.get("train", 0),
+            },
+        }
+        if caps["has_tile_blocks"]:
+            t1_tiles = {(sp, wid) for sp, wid in tiles_sub if (sp, wid) in non_overhang_tiles and (sp, wid) not in tiles_with_cross}
+            t1_mem = [m for m in gated_mem if (m[0], m[1]) in t1_tiles]
+            t1_genes = {(m[0], m[3]) for m in t1_mem}
+            out["t1_clean"] = {
+                "forward_tiles": len(t1_tiles),
+                "gated_instances": len(t1_mem),
+                "gated_unique_genes": len(t1_genes),
+                "pct_of_assigned": round(100.0 * len(t1_genes) / assigned_n, 3) if assigned_n else None,
+            }
+        return out
+
+    by_split = {}
+    by_species = collections.defaultdict(dict)
+    species_set = sorted({sp for sp, _ in assigned_by_sp_split} | {r[0] for r in tile_rows})
+    for eval_sp in ("valid", "test"):
+        sp_tiles = [(r[0], r[1]) for r in tile_rows if r[2] == eval_sp]
+        sp_mem = [m for m in memberships if m[2] == eval_sp]
+        by_split[eval_sp] = _summarize(eval_sp, sp_tiles, sp_mem, assigned_by_split[eval_sp])
+        for sp in species_set:
+            s_tiles = [t for t in sp_tiles if t[0] == sp]
+            s_mem = [m for m in sp_mem if m[0] == sp]
+            s_assigned = assigned_by_sp_split[(sp, eval_sp)]
+            if s_tiles or s_mem or s_assigned:
+                by_species[sp][eval_sp] = _summarize(eval_sp, s_tiles, s_mem, s_assigned)
+
+    return {
+        "definition": "Separate split-gated scoring (`gene_split == tile_split`) vs ungated tile memberships for ISSUE T1 (#76).",
+        "by_tile_split": by_split,
+        "by_species": dict(sorted(by_species.items())),
+    }
+
 def export_population_tables(report, out_dir):
     """Render supplementary tables from the same report, avoiding hand-copied counts."""
     os.makedirs(out_dir, exist_ok=True)
@@ -307,6 +543,8 @@ def main():
         "database_access": "read_only=True; temporary relations only; frozen file never updated",
         "canonical_order_audit": canonical_order_audit(con),
         "evaluation_population": evaluation_population(con, a.reference_distributions),
+        "t1_overhang_audit": t1_overhang_audit(con),
+        "eval_split_gated": eval_split_gated(con),
         "checks": checks,
         "labelled_coverage_by_species": labelled_coverage,
         "rn_ranges": {k: {"min": v[0], "max": v[1], "rows": v[2]} for k, v in rn_ranges.items()},

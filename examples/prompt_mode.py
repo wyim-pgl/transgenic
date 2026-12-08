@@ -8,10 +8,15 @@ then provides features of the first transcript as input to the decoder to comple
 the annotation with additional isoforms.
 
 Usage:
-    python prompt_mode.py --genome GENOME.fas --gff ANNOTATION.gff3 --output OUTPUT.gff
+    python prompt_mode.py --genome GENOME.fas --gff ANNOTATION.gff3 --output OUTPUT.gff --batch-size 1
+
+Note:
+    Completion mode MUST run with --batch-size 1 because GSF first-transcript prompt
+    prefixes vary in length across loci; batching > 1 right-pads decoder_input_ids
+    and corrupts or silently empties generated outputs.
 
 Example:
-    python prompt_mode.py --genome ATH_Chr4.fas --gff ATH_Chr4.sorted.gff3 --output ath_chr4_completion.gff
+    python prompt_mode.py --genome ATH_Chr4.fas --gff ATH_Chr4.sorted.gff3 --output ath_chr4_completion.gff --batch-size 1
 """
 
 import argparse
@@ -87,7 +92,7 @@ def parse_args():
         "--batch-size",
         type=int,
         default=1,
-        help="Batch size for inference (default: 32)"
+        help="Batch size for inference (default: 1; completion mode requires 1)"
     )
     parser.add_argument(
         "--max-length",
@@ -124,6 +129,16 @@ def parse_args():
         help="Suppress parsing error messages"
     )
     return parser.parse_args()
+
+
+def validate_batch_size(batch_size: int) -> None:
+    """Reject batch_size != 1 in completion mode so unequally padded prefixes cannot corrupt GSF."""
+    if batch_size != 1:
+        raise ValueError(
+            f"Completion mode requires --batch-size 1 (got {batch_size}). "
+            "First-transcript GSF prompt prefixes vary in length across loci, so batching > 1 "
+            "right-pads decoder_input_ids and corrupts or silently empties generated output."
+        )
 
 
 def get_single_decoder_input_ids(labels_list: list) -> list:
@@ -166,6 +181,17 @@ def get_batch_decoder_input_ids(labels: torch.Tensor, device: torch.device, pad_
         # Prepend decoder_start_token_id so HF doesn't auto-prepend it
         ids = [decoder_start_token_id] + ids
         batch_ids.append(ids)
+
+    # Guard against unequal prefix lengths: right-padding decoder_input_ids injects pad
+    # tokens between shorter prefixes and generated tokens, corrupting GSF output.
+    if not batch_ids:
+        raise ValueError("Cannot construct decoder_input_ids for an empty batch.")
+    prefix_lengths = {len(ids) for ids in batch_ids}
+    if len(prefix_lengths) > 1:
+        raise ValueError(
+            "Completion mode cannot batch GSF prompt prefixes of unequal length "
+            f"(lengths={sorted(prefix_lengths)}); use --batch-size 1."
+        )
 
     # Pad to max length
     max_len = max(len(ids) for ids in batch_ids)
@@ -217,6 +243,7 @@ def _normalize_gff_lines(gff_lines: list) -> tuple[list, int, int]:
 
 def main():
     args = parse_args()
+    validate_batch_size(args.batch_size)
 
     # Set device
     if args.device:

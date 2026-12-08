@@ -10,6 +10,7 @@ step25_biptr_model ground-truth target extraction, and compares FWD vs RC vs FWD
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import os
 import sys
@@ -307,15 +308,16 @@ def eval_variants(args) -> Dict[str, Any]:
     rows = [json.loads(ln) for ln in open(args.dev_jsonl) if ln.strip()]
     fwd_dir = Path(args.fwd_cache_dir)
     rc_dir = Path(args.rc_cache_dir)
-    cfg = SD.DagConfig()
+    cfg_map = SD.resolve_mode_configs(SD.DagConfig() if getattr(args, "shared_cfg", False) else None)
     tiers = [("all", list(range(len(rows))))] + [
         (f"tier_{L}", [i for i, r in enumerate(rows) if int(r["window_len"]) == L])
         for L in sorted({int(r["window_len"]) for r in rows})
     ]
 
-    report: Dict[str, Any] = {"n_windows": len(rows), "modes": {}}
+    report: Dict[str, Any] = {"n_windows": len(rows), "configs": {m: dataclasses.asdict(c) for m, c in cfg_map.items()}, "modes": {}}
     md = ["# Bidirectional (`FWD + RC`) Dense Ensemble Benchmark on Clean Dev (`N=102`, `0` Retraining)", ""]
     for mode in ("de_novo", "evidence_on"):
+        mode_cfg = cfg_map[mode]
         pairs = []
         for r in rows:
             rn = int(r["rn"])
@@ -337,7 +339,7 @@ def eval_variants(args) -> Dict[str, Any]:
             for r, slf, blf, slr, blr in pairs:
                 sl, bl = fn_pair(slf, blf, slr, blr)
                 bl_list.append(bl)
-                gsf, _ = SD.decode_window_dag(r["sequence"], sl, bl, cfg)
+                gsf, _ = SD.decode_window_dag(r["sequence"], sl, bl, mode_cfg)
                 oa = DG.count_window_orf_and_fusions(r["sequence"], r["gff"], gsf)
                 for k in orf_tot:
                     orf_tot[k] += oa[k]

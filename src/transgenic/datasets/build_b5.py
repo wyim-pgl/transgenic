@@ -14,7 +14,7 @@ import random
 import re
 import sys
 import time
-from typing import Dict, Iterable, List, Optional, Set, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 import duckdb
 
@@ -485,6 +485,43 @@ def validate_b5_database(db: str, excluded_species: Iterable[str] = ("Zmays",), 
             "tier_margin_unguaranteed_recorded": margin_recorded, "rows_by_split": counts, "rows_by_species": per_species, "rows_loss_masked": masked, "ok": not violations}
 
 
+def is_cross_block_overhang(blocks: Optional[Sequence[Tuple[int, int, str]]], ws: Optional[int], we: Optional[int]) -> bool:
+    """Return True when `[ws, we)` overlaps multiple `tile_blocks` with differing splits."""
+    if not blocks or ws is None or we is None:
+        return False
+    hit_splits = {sp for a, b, sp in blocks if a < we and b > ws}
+    return len(hit_splits) > 1
+
+
+def tile_leak_ids(
+    inside: Sequence[gc.Gene],
+    gene_meta: Dict[str, Dict],
+    split: str,
+    blocks: Optional[Sequence[Tuple[int, int, str]]] = None,
+    ws: Optional[int] = None,
+    we: Optional[int] = None,
+) -> Set[str]:
+    """Return gene IDs inside `[ws, we)` that must be leak-masked for `split`.
+
+    Within a single-split block region, A29 masks genes whose orthogroup split is strictly more
+    restrictive than the tile split (`SPLIT_RANK[gene_split] > SPLIT_RANK[split]`). When a tile
+    overhangs multiple `tile_blocks` with differing splits (ISSUE T1, #76), masking is bidirectional
+    across splits: any gene with `gene_split != split` is N-masked and excluded from tile labels.
+    """
+    cross_block = is_cross_block_overhang(blocks, ws, we)
+    out: Set[str] = set()
+    for g in inside:
+        gs = gene_meta[g.gene_id]["split"]
+        if not gs:
+            continue
+        if cross_block:
+            if gs != split:
+                out.add(g.gene_id)
+        elif gc.SPLIT_RANK.get(gs, 0) > gc.SPLIT_RANK[split]:
+            out.add(g.gene_id)
+    return out
+
+
 def _tile_split(splits: List[Optional[str]], strict: bool) -> Optional[str]:
     """A window's split is the most restrictive split of the genes it contains (test > valid > train); strict held-out -> test."""
     if strict or "test" in splits:
@@ -562,9 +599,9 @@ def _build_species_tiles(con, species_id, fasta, gff, split_rows, split_sha, rc,
                 if not inside and rng.random() > gc.EMPTY_KEEP_PROB:
                     continue
                 split = gc.tile_split(blocks, ws, we)
-                # A29 leakage masking: a gene whose orthogroup split is more restrictive than the tile split is
-                # N-masked in the sequence and left out of the label (train tile must never label a test/valid gene)
-                leak = {g.gene_id for g in inside if gene_meta[g.gene_id]["split"] and gc.SPLIT_RANK.get(gene_meta[g.gene_id]["split"], 0) > gc.SPLIT_RANK[split]}
+                # A29 + ISSUE T1 (#76) leakage masking: unidirectional within single-split regions,
+                # bidirectional (`gene_split != split`) when a tile overhangs differing tile_blocks.
+                leak = tile_leak_ids(inside, gene_meta, split, blocks=blocks, ws=ws, we=we)
                 # A32: a hard-flagged gene (A22/A30) is masked at gene level like a leaking gene, not by zeroing the tile.
                 hard = {g.gene_id for g in inside if g.gene_id not in leak and gene_meta[g.gene_id]["weight"] == 0}
                 # A33.3: decoy masks weaken the association "N-run => an annotated gene was here"; train tiles only,

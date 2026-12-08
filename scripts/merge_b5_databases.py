@@ -12,6 +12,7 @@ import glob
 import hashlib
 import json
 import os
+from pathlib import Path
 import sys
 import time
 import types
@@ -182,49 +183,126 @@ def md5(path):
     return h.hexdigest()
 
 
+REQUIRED_STATUS_RECORD_FIELDS = (
+    "species",
+    "exit_status",
+    "completion_ok",
+    "command",
+    "manifest",
+    "rejection_json",
+    "rejection_sha256",
+)
+
+
+def _safe_sha256(path, label):
+    """Compute file sha256 or raise a contextual SystemExit on read error."""
+    try:
+        return sha256(path)
+    except OSError as exc:
+        raise SystemExit(f"{label}: failed to hash {path}: {exc}") from exc
+
+
+def _load_json_evidence(path, label):
+    """Read sidecar bytes once, compute sha256, and decode/parse JSON with contextual SystemExit."""
+    try:
+        raw = Path(path).read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        data = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"{label}: failed to read/parse {path}: {exc}") from exc
+    return data, digest
+
+
+def _validate_status_records(records, expected):
+    """Validate build-status species list schema and return a species-keyed mapping."""
+    if not isinstance(records, list):
+        raise SystemExit(f"build status 'species' must be a list, got {type(records).__name__}")
+    for idx, r in enumerate(records):
+        if not isinstance(r, dict):
+            raise SystemExit(f"build status species[{idx}] must be an object, got {type(r).__name__}")
+        sp_label = r.get("species") if isinstance(r.get("species"), str) and r.get("species") else f"species[{idx}]"
+        missing = [k for k in REQUIRED_STATUS_RECORD_FIELDS if k not in r]
+        if missing:
+            raise SystemExit(f"{sp_label}: build status record missing required field(s): {', '.join(missing)}")
+        if not isinstance(r["species"], str) or not r["species"]:
+            raise SystemExit(f"build status species[{idx}]: 'species' must be a non-empty string")
+    if len(records) != len(expected) or {r["species"] for r in records} != expected:
+        raise SystemExit("build status species set is missing, duplicated, or unexpected")
+    by_species = {r["species"]: r for r in records}
+    for sp, r in by_species.items():
+        cmd = r["command"]
+        if not isinstance(cmd, list) or not all(isinstance(arg, str) for arg in cmd):
+            raise SystemExit(f"{sp}: build status 'command' must be a list of strings")
+        for field in ("manifest", "rejection_json", "rejection_sha256"):
+            if not isinstance(r[field], str) or not r[field]:
+                raise SystemExit(f"{sp}: build status '{field}' must be a non-empty string")
+    return by_species
+
+
 def completion_from_status(sources, status_path):
     """Use build evidence and fresh validation; never infer completion from existence."""
-    with open(status_path) as fh:
-        status = json.load(fh)
+    status, status_sha = _load_json_evidence(status_path, "build status")
+    if not isinstance(status, dict):
+        raise SystemExit(f"build status root must be an object, got {type(status).__name__}")
     if status.get("status") != "SUCCESS" or type(status.get("exit_status")) is not int or status["exit_status"] != 0:
         raise SystemExit("build status is not clean")
-    records = status.get("species", [])
+    if "species" not in status:
+        raise SystemExit("build status missing required 'species' list")
     expected = {os.path.basename(p)[:-3] for p in sources}
-    if len(records) != len(expected) or {r.get("species") for r in records} != expected:
-        raise SystemExit("build status species set is missing, duplicated, or unexpected")
-    evidence = {"path": os.path.abspath(status_path), "sha256": sha256(status_path), "species": {}}
-    by_species = {r["species"]: r for r in records}
+    by_species = _validate_status_records(status["species"], expected)
+    evidence = {"path": os.path.abspath(status_path), "sha256": status_sha, "species": {}}
     for path in sources:
         sp = os.path.basename(path)[:-3]
         r = by_species[sp]
-        if type(r.get("exit_status")) is not int or r["exit_status"] != 0 or r.get("completion_ok") is not True:
+        if type(r["exit_status"]) is not int or r["exit_status"] != 0 or r["completion_ok"] is not True:
             raise SystemExit(f"{sp}: build is not clean and complete")
-        cmd = r.get("command", [])
+        cmd = r["command"]
         if cmd.count("--db") != 1 or cmd.index("--db") + 1 >= len(cmd) or os.path.realpath(cmd[cmd.index("--db") + 1]) != os.path.realpath(path):
             raise SystemExit(f"{sp}: status names a different database")
         rejection = path + ".rejected.json"
-        if os.path.realpath(r.get("rejection_json", "")) != os.path.realpath(rejection) or sha256(rejection) != r.get("rejection_sha256"):
-            raise SystemExit(f"{sp}: rejection evidence changed")
-        with open(r["manifest"]) as fh:
-            recorded_manifest = json.load(fh)
-        con = duckdb.connect(path, read_only=True)
-        cur = con.execute("SELECT * FROM build_manifest")
-        cols = [c[0] for c in cur.description]
-        manifests = [dict(zip(cols, row)) for row in cur.fetchall()]
-        con.close()
+        if os.path.realpath(r["rejection_json"]) != os.path.realpath(rejection):
+            raise SystemExit(f"{sp}: rejection evidence changed (unexpected path {r['rejection_json']})")
+        _, rej_sha = _load_json_evidence(r["rejection_json"], f"{sp}: rejection_json")
+        if rej_sha != r["rejection_sha256"]:
+            raise SystemExit(f"{sp}: rejection evidence changed (sha256 {rej_sha} != {r['rejection_sha256']})")
+        recorded_manifest, man_sha = _load_json_evidence(r["manifest"], f"{sp}: manifest")
+        if not isinstance(recorded_manifest, dict):
+            raise SystemExit(f"{sp}: manifest {r['manifest']} must be an object, got {type(recorded_manifest).__name__}")
+        try:
+            con = duckdb.connect(path, read_only=True)
+            try:
+                cur = con.execute("SELECT * FROM build_manifest")
+                cols = [c[0] for c in cur.description]
+                manifests = [dict(zip(cols, row)) for row in cur.fetchall()]
+            finally:
+                con.close()
+        except (duckdb.Error, OSError) as exc:
+            raise SystemExit(f"{sp}: failed to inspect build_manifest in {path}: {exc}") from exc
         if manifests != [recorded_manifest] or recorded_manifest.get("species_id") != sp:
             raise SystemExit(f"{sp}: build manifest evidence differs from database")
-        before = sha256(path)
+        before = _safe_sha256(path, f"{sp}: database")
         validation = _b5.validate_b5_database(path)
-        if validation.get("ok") is not True or validation.get("violations") != [] or set(validation.get("rows_by_species", {})) != {sp}:
+        if not isinstance(validation, dict):
+            raise SystemExit(f"{sp}: fresh species validation returned {type(validation).__name__}, expected dict")
+        rows_by_sp = validation.get("rows_by_species")
+        if validation.get("ok") is not True or validation.get("violations") != [] or not isinstance(rows_by_sp, dict) or set(rows_by_sp) != {sp}:
             raise SystemExit(f"{sp}: fresh species validation failed: {validation}")
-        if sha256(path) != before:
+        if _safe_sha256(path, f"{sp}: database") != before:
             raise SystemExit(f"{sp}: database changed during validation")
-        evidence["species"][sp] = {"database_sha256": before, "exit_status": r["exit_status"],
-                                   "completion_ok": r["completion_ok"], "validation": validation,
-                                   "manifest_sha256": sha256(r["manifest"]), "rejection_sha256": sha256(rejection)}
+        if _safe_sha256(r["manifest"], f"{sp}: manifest") != man_sha:
+            raise SystemExit(f"{sp}: manifest changed during validation")
+        if os.path.realpath(r["rejection_json"]) != os.path.realpath(rejection) or _safe_sha256(r["rejection_json"], f"{sp}: rejection_json") != rej_sha:
+            raise SystemExit(f"{sp}: rejection evidence changed during validation")
+        evidence["species"][sp] = {
+            "database_sha256": before,
+            "exit_status": r["exit_status"],
+            "completion_ok": r["completion_ok"],
+            "validation": validation,
+            "manifest_sha256": man_sha,
+            "rejection_sha256": rej_sha,
+        }
         print(f"[{sp}] completion evidence and fresh validation PASS", flush=True)
-    if sha256(status_path) != evidence["sha256"]:
+    if _safe_sha256(status_path, "build status") != status_sha:
         raise SystemExit("build status changed during validation")
     return evidence
 
@@ -232,9 +310,14 @@ def completion_from_status(sources, status_path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--src-dir", required=True, help="directory holding <species>.db and <species>.DONE")
-    ap.add_argument("--build-status", help="A40 completion JSON; requires fresh per-species validation instead of legacy markers")
+    ap.add_argument("--build-status", help="A40 completion JSON; required unless --allow-done-markers is explicitly passed")
+    ap.add_argument("--allow-done-markers", action="store_true",
+                    help="legacy opt-out: accept <species>.DONE markers instead of --build-status evidence")
+    ap.add_argument("--allow-legacy-manifest", action="store_true",
+                    help="with --allow-done-markers, permit writing --manifest tagged as unverified legacy completion")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--manifest", required=True, help="freeze manifest JSON")
+    ap.add_argument("--manifest", default=None,
+                    help="freeze manifest JSON (required with --build-status; requires --allow-legacy-manifest with --allow-done-markers)")
     ap.add_argument("--split-table", default=None, help="data/splits/b5_orthogroup_split_v1.tsv, hashed into the manifest")
     ap.add_argument("--qc-flags", nargs="*", default=[],
                     help="every flag TSV the builds consumed — GeenuFF (A22) AND Swiss-Prot (A30) — md5'd into the manifest")
@@ -243,6 +326,16 @@ def main():
     ap.add_argument("--excluded-manifest", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
                                                                 "data", "manifests", "b5_excluded_species_v1.tsv"))
     a = ap.parse_args()
+    if a.build_status is not None and a.allow_done_markers:
+        raise SystemExit("cannot pass both --build-status and --allow-done-markers")
+    if not a.build_status and not a.allow_done_markers:
+        raise SystemExit("--build-status is required unless --allow-done-markers is explicitly passed")
+    if a.allow_legacy_manifest and not a.allow_done_markers:
+        raise SystemExit("--allow-legacy-manifest requires --allow-done-markers")
+    if a.allow_done_markers and a.manifest is not None and not a.allow_legacy_manifest:
+        raise SystemExit("--allow-done-markers refuses to write --manifest without --allow-legacy-manifest")
+    if not a.allow_done_markers and not a.manifest:
+        raise SystemExit("--manifest is required unless --allow-done-markers is explicitly passed")
     sources = sorted(glob.glob(os.path.join(a.src_dir, "*.db")))
     if len(sources) != a.expect_species:
         raise SystemExit(f"found {len(sources)} databases in {a.src_dir}, expected {a.expect_species}")
@@ -256,13 +349,18 @@ def main():
     print(json.dumps({"frozen_inputs": frozen, "git_commits": commits}, indent=1), flush=True)
     if completion:
         for p in sources:
-            if sha256(p) != completion["species"][os.path.basename(p)[:-3]]["database_sha256"]:
+            sp = os.path.basename(p)[:-3]
+            if _safe_sha256(p, f"{sp}: database") != completion["species"][sp]["database_sha256"]:
                 raise SystemExit(f"{p}: database changed after completion validation")
     manifest = merge(a.out, sources, frozen, commits, split_hash, a.split_table, a.qc_flags, a.species_manifest)
-    if completion:
-        manifest["completion_evidence"] = completion
-    with open(a.manifest, "w") as fh:
-        json.dump(manifest, fh, indent=1, sort_keys=True)
+    manifest["completion_evidence"] = (
+        completion
+        if completion is not None
+        else {"mode": "legacy_done_markers", "allow_done_markers": True, "verified": False}
+    )
+    if a.manifest:
+        with open(a.manifest, "w") as fh:
+            json.dump(manifest, fh, indent=1, sort_keys=True)
     print(json.dumps({k: v for k, v in manifest.items() if k not in ("sources", "source_md5")}, indent=1))
 
 

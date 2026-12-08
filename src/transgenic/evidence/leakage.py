@@ -269,13 +269,13 @@ class TileMask:
     flanks: list            # the seeded per-gene flank of each masked gene (A33.3)
 
 
-def tile_masks(prep, *, seed, species, chrom, ws, we, split):
+def tile_masks(prep, *, seed, species, chrom, ws, we, split, blocks=None):
     """Replay the build's per-tile masking with its own code path and seed strings (exact order of RNG draws)."""
-    gc = load_build_b5().gc
+    b5 = load_build_b5()
+    gc = b5.gc
     gene_meta = prep.gene_meta
     inside, partial = gc.genes_in_window(prep.by_chrom.get(chrom, []), ws, we)
-    leak = {g.gene_id for g in inside if gene_meta[g.gene_id]["split"]
-            and gc.SPLIT_RANK.get(gene_meta[g.gene_id]["split"], 0) > gc.SPLIT_RANK[split]}
+    leak = b5.tile_leak_ids(inside, gene_meta, split, blocks=blocks, ws=ws, we=we)
     hard = {g.gene_id for g in inside if g.gene_id not in leak and gene_meta[g.gene_id]["weight"] == 0}
     decoy = set()
     if split == "train" and prep.decoy_rate > 0:
@@ -543,7 +543,8 @@ def build_leakage_model(*, corpus_db, species, splits_path, flags_path, build_fl
                             f"(overlaps a tile_block: {explicit}; genes inside: {len(inside)}); refusing")
                     qc["tiles_split_null_resolved"] += 1
                 require(split in (expected_split, None), f"tile {rn}: stored split {split} != recomputed {expected_split}")
-                tm = tile_masks(prep, seed=seed, species=species, chrom=chrom, ws=ws, we=we, split=expected_split)
+                tm = tile_masks(prep, seed=seed, species=species, chrom=chrom, ws=ws, we=we,
+                                split=expected_split, blocks=blocks[chrom])
                 leak, hard, decoy, masked_ids, masked, flanks = (tm.leak, tm.hard, tm.decoy, tm.masked_ids, tm.masked,
                                                                  tm.flanks)
                 if verify_tiles:
