@@ -199,4 +199,27 @@ Driver: [step2_dag_rc_ensemble.py](step2_dag_rc_ensemble.py), [eval_step2_dag_oo
 - **`Chr4` Ep4 Residual Error Audit (`chr4_dag_gap_audit.json`, `4,128` Ref, all `Int *=0`):**
   - `dag_evidence_on`: Exact **`2,982`** (`+61` vs Ep2 `2,921`, `+111` vs `Helixer 2,871`), Inexact **`624`** (`-34` vs Ep2 `658`, `-291` vs `Helixer 915`; `splice 284` vs `336`, `trunc 149`, `term 89`, `single 71`, `split 31`), Fused **`20`** (`-67%` vs Ep2 `60`, vs `Helixer 22`), Missed **`502`** (`single=257, multi=245, <180bp=91`); **`ev_rc` uniquely exact where `Helixer` fails = `387`** (vs `Helixer`-unique `276`, `ev_rc missed ∩ Helixer exact = 113`).
   - `dag_de_novo`: Exact **`2,278`** (`+105` vs Ep2 `2,173`), Inexact **`1,066`** (`splice 520` vs `552`, `trunc 258`, `term 158`, `single 102`, `split 28`), Fused **`65`** (`-43%` vs Ep2 `115`), Missed **`719`** (`-28` vs Ep2 `747`; `single=348, multi=371, <180bp=91`).
-  - Note: Phase B (`run_ep4_phase_b.sh`: fixed `B2/D2 + seg>=0.50` comparisons across `holdout`, `Chr5 test`, `cohort180`, `valid240`, `dev`, `Chr4`) is currently running on `pgl-gpu`.
+
+## 9. 2026-12-09 Addendum — Phase B1 Fixed `B2 / D2 + seg>=0.50` & Stage 1 Autoregressive Re-Evaluation (`results/ep4_3727029_phase_b_20261209/`)
+
+Controls keeping autoregressive decoding fixed (`B2 eos>=0.5 + seg>=0.50` and `Chr5 D2 adaptive eos>=0.5 + seg>=0.50`) confirm that Epoch 4 training (`3727029`) also substantially lifts the pre-DAG baseline, while `Step 2 DAG (FWD+RC)` retains a large structural lead:
+
+- **`dev (N=102)` Stage 1 Autoregressive Boundary Recall (`±0 bp`, Ep2 → Ep4):**
+  - `DN eos00_seg050`: `start 0.360→0.417` (`+5.7%p`), `stop 0.414→0.414`, `donor 0.542→0.588` (`+4.6%p`), `acceptor 0.523→0.571` (`+4.8%p`), internal `*` `48→35`.
+  - `DN eos05_b2_seg050`: `start 0.371→0.429` (`+5.8%p`), `stop 0.431→0.437`, **`donor 0.557→0.651` (`+9.4%p`)**, **`acceptor 0.538→0.630` (`+9.2%p`)**, internal `*` `55→55`.
+  - `EV eos05_b2_seg050`: `start 0.509→0.526`, `stop 0.644→0.632`, `donor 0.766→0.780`, `acceptor 0.742→0.758`, internal `*` `46→31` (`-33%`).
+
+| Benchmark (`B2/D2 + seg>=0.50`) | Mode / Arm | Ep2 Baseline `tx / ic` (`bp_f1`) | **Ep4 `bp_f1` (`P/R`)** | **Ep4 `bnd / iv`** | **Ep4 `tx_f1`** | **Ep4 `ic_f1`** | Hits (`Pred`) | `<empty> FP` | Ep4 `DAG` `tx / ic` |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| `dev (N=102)` | `DN B2+seg050` | `0.2102 / 0.2384` (`0.7219`) | **`0.7632`** (`0.815/0.717`) | `0.6446 / 0.5711` | `0.2366` | `0.2556` | `109/163` (`133`) | `3/12` | `0.3090 / 0.3367` |
+| `dev (N=102)` | `EV B2+seg050` | `0.3108 / 0.2943` (`0.8195`) | **`0.8253`** (`0.824/0.827`) | `0.7422 / 0.6875` | `0.3557` | `0.3457` | `125/163` (`162`) | `4/12` | `0.4352 / 0.4464` |
+| `holdout (N=102)` | `DN B2+seg050` | `0.2549 / 0.3077` (`0.7608`) | **`0.7745`** (`0.812/0.741`) | `0.6335 / 0.5621` | `0.2642` | `0.3035` | `98/147` (`126`) | `3/12` | **`0.4038 / 0.4314`** |
+| `holdout (N=102)` | `EV B2+seg050` | `0.3680 / 0.3895` (`0.7709 FAIL`) | **`0.8043`** (`0.770/0.841`) | `0.7084 / 0.6613` | `0.3891` | `0.4154` | `110/147` (`141`) | **`2/12`** | **`0.4589 / 0.4626`** |
+| `holdout` `129k` (`n=34`) | `EV B2+seg050` | `0.3654 / —` (`0.6880`) | **`0.7330`** (`0.670/0.809`) | `0.6545 / 0.6237` | **`0.4231`** | **`0.4211`** | `31/45` (`42`) | `1/4` | (`Helixer 0.7321 / 0.4186`) |
+| `cohort180 (N=180)` | `DN B2+seg050` | `0.2110 / 0.2235` (`0.6828*`) | `0.7417` (`0.836/0.666`) | `0.6285 / 0.5440` | `0.2207` | `0.2560` | `133/216` (`156`) | `0/0` | **`0.3645 / 0.3836`** |
+| `cohort180 (N=180)` | `EV B2+seg050` | `0.2394 / 0.2521` (`0.7025*`) | `0.7409` (`0.816/0.678`) | `0.6406 / 0.5683` | `0.2444` | `0.2698` | `135/216` (`161`) | `0/0` | **`0.3981 / 0.4237`** |
+| `valid240 (N=240)` | `DN B2+seg050` | `0.1398 / 0.1749` (`0.6096*`) | `0.7033` (`0.721/0.687`) | `0.6221 / 0.5389` | `0.1586` | `0.1836` | `139/234` (`191`) | `8/52` | **`0.3258 / 0.3969`** |
+| `valid240 (N=240)` | `EV B2+seg050` | `0.2214 / 0.2581` (`0.6850*`) | `0.7476` (`0.762/0.734`) | `0.6722 / 0.6016` | `0.2324` | `0.2619` | `150/234` (`198`) | `8/52` | **`0.3636 / 0.4361`** |
+| `Chr5 4.13-Mb test` (`1,027`) | `DN D2+seg050` | `0.2595 / 0.2749` (`0.8829`) | **`0.8945`** (`Sn 86.3/Sp 92.8`) | `0.7948 / 0.7041` | **`0.3161`** | **`0.3182`** | Exact **`345`** (`*=308`, fused `101[112]`) | `6/32` (`2,943 bp`) | **`0.5738 / 0.6166`** (`599`, `*=0`, `1/32`) |
+
+(*`cohort180`/`valid240` Ep2 baseline column shows Stage 2 `beam=2+v2s` from `step4_step3_v2_20261204`. Whole-`Chr4` `EV B2+seg050` & `DN D2+seg050` Phase B2 is currently running on `pgl-gpu`.)

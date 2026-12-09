@@ -15,6 +15,8 @@ PY=/home/wyim/micromamba/envs/transgenic_wp5/bin/python
 EP4_CKPT="$A2/step3_biptr_v2_ep34_20261204/best_valid.pt"
 OUT_B="$D/out/ep4_3727029_phase_b_20261209"
 RUN_WG=${RUN_WG:-1}
+RUN_B5=${RUN_B5:-$RUN_WG}
+RUN_B6=${RUN_B6:-$RUN_WG}
 
 export S4_DIR
 export V2S_DIR="$A2/boundary_refine_20261107/frozen_v2"
@@ -108,6 +110,7 @@ out_p.write_text("".join(json.dumps(r) + "\n" for r in rows))
 print(f"Combined {len(rows)} Ep4 Chr5 DN D2 tiles -> {out_p}", flush=True)
 PYCOMB
 
+if [ ! -f "$OUT_B/cmp_chr5_unseen_4mb/ep4_chr5_unseen_4mb_summary.json" ]; then
 "$PY" "$D/eval_chr4_seggate.py" \
   --mode denovo \
   --chrom Chr5 \
@@ -185,6 +188,7 @@ for name, gff_p in arms.items():
 (out_dir / "ep4_chr5_unseen_4mb_summary.json").write_text(json.dumps(results, indent=1) + "\n")
 print("SAVED", out_dir / "ep4_chr5_unseen_4mb_summary.json", flush=True)
 PYC5
+fi
 
 # B3. cohort180 (N=180) & valid240 (N=240) B2 + seg>=0.50 (~2.1h)
 run_b2_bundle cohort180 \
@@ -197,6 +201,7 @@ run_b2_bundle valid240 \
   "$BUNDLES/helixer_valid_clean_240.gff3"
 
 # B4. dev (N=102) eos=0 + eos=0.5 + complete Stage 1 boundary/ORF/fusion audit (~1.8h)
+if [ ! -f "$OUT_B/dev_boundary_stage/dev_audit/dev_boundary_stage_audit.json" ]; then
 echo "=== Clean dev (N=102) eos=0 & eos>=0.5 + diag_dev_boundaries ==="
 "$PY" "$D/eval_dev_rc_seggate.py" \
   --ckpt "$EP4_CKPT" \
@@ -218,8 +223,9 @@ run_b2_bundle dev \
   --dev-base-records "$OUT_B/dev_base/records.jsonl" \
   --dev-b2-records "$OUT_B/dev_b2_eos05/records.jsonl" \
   --out-dir "$OUT_B/dev_boundary_stage"
+fi
 
-if [ "$RUN_WG" = "1" ]; then
+if [ "$RUN_B5" = "1" ]; then
   # B5. Whole Chr4 EV B2 (eos>=0.5) + seg>=0.50 + Proteome (~5.5h)
   echo "=== Chr4 Whole-Genome EV B2 eos>=0.5 + seg>=0.50 ==="
   if [ ! -f "$OUT_B/chr4_ev_b2/summary.json" ]; then
@@ -231,24 +237,28 @@ if [ "$RUN_WG" = "1" ]; then
       --eos-min-prob 0.5 \
       --out-dir "$OUT_B/chr4_ev_b2"
   fi
-  "$PY" "$D/eval_chr4_seggate.py" \
-    --mode ev \
-    --ckpt "$EP4_CKPT" \
-    --repo-dir "$A2/src_head" \
-    --config "$A2/src_head/configs/b6_400m_win_v3.json" \
-    --b2-tiles "$OUT_B/chr4_ev_b2/tiles.jsonl" \
-    --b2-expected-summary "$OUT_B/chr4_ev_b2/summary.json" \
-    --base-tiles "" \
-    --base-expected-summary "" \
-    --out-dir "$OUT_B/chr4_ev_seggate"
-  "$PY" "$S4_DIR/step4_proteome_eval.py" \
-    --fasta "$FA" \
-    --chroms Chr4 \
-    --ref-gff3 "$REF" \
-    --tg-gff3 "$OUT_B/chr4_ev_seggate/ev_b2_seg050/pred.cds_only.gff3" \
-    --helixer-gff3 "$A2/step4_step3_v2_20261204/whole_genome/helixer_subset.cds_only.gff3" \
-    --omark-taxid 3702 \
-    --out-dir "$OUT_B/chr4_ev_seggate/proteome_ev_b2_seg050"
+  if [ ! -f "$OUT_B/chr4_ev_seggate/chr4_seggate_summary.json" ]; then
+    "$PY" "$D/eval_chr4_seggate.py" \
+      --mode ev \
+      --ckpt "$EP4_CKPT" \
+      --repo-dir "$A2/src_head" \
+      --config "$A2/src_head/configs/b6_400m_win_v3.json" \
+      --b2-tiles "$OUT_B/chr4_ev_b2/tiles.jsonl" \
+      --b2-expected-summary "$OUT_B/chr4_ev_b2/summary.json" \
+      --base-tiles "" \
+      --base-expected-summary "" \
+      --out-dir "$OUT_B/chr4_ev_seggate"
+  fi
+  if [ ! -f "$OUT_B/chr4_ev_seggate/proteome_ev_b2_seg050/proteome_comparison.json" ]; then
+    "$PY" "$S4_DIR/step4_proteome_eval.py" \
+      --fasta "$FA" \
+      --chroms Chr4 \
+      --ref-gff3 "$REF" \
+      --tg-gff3 "$OUT_B/chr4_ev_seggate/ev_b2_seg050/pred.cds_only.gff3" \
+      --helixer-gff3 "$A2/step4_step3_v2_20261204/whole_genome/helixer_subset.cds_only.gff3" \
+      --omark-taxid 3702 \
+      --out-dir "$OUT_B/chr4_ev_seggate/proteome_ev_b2_seg050"
+  fi
   "$PY" "$D/audit_ep4_phase_a.py" premerge \
     --tiles-jsonl "$OUT_B/chr4_ev_b2/tiles.jsonl" \
     --ref-cds-gff "$OUT_B/chr4_ev_seggate/ref.cds_only.gff3" \
@@ -256,7 +266,9 @@ if [ "$RUN_WG" = "1" ]; then
     --chrom Chr4 \
     --arm-key ev_b2 \
     --out-json "$OUT_B/chr4_ev_seggate/premerge_ev_b2.json"
+fi
 
+if [ "$RUN_B6" = "1" ]; then
   # B6. Whole Chr4 DN D2 (adaptive eos>=0.5) + seg>=0.50 + Proteome (~10.5h)
   echo "=== Chr4 Whole-Genome DN D2 adaptive eos>=0.5 + seg>=0.50 ==="
   if [ ! -f "$OUT_B/chr4_dn_d2/whole_genome/summary.json" ]; then

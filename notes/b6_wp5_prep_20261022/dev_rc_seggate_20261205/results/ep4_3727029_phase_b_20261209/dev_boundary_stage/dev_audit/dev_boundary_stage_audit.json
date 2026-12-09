@@ -1,0 +1,3638 @@
+{
+ "n_windows": 102,
+ "total_mb": 7.5203,
+ "modes": {
+  "de_novo": {
+   "dense_bnd_logits": {
+    "nms_0": {
+     "50_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 98,
+        "pred": 376,
+        "ref": 175,
+        "recall": 0.56,
+        "precision": 0.2606
+       },
+       "tol_3": {
+        "tp": 98,
+        "pred": 376,
+        "ref": 175,
+        "recall": 0.56,
+        "precision": 0.2606
+       },
+       "tol_50": {
+        "tp": 101,
+        "pred": 376,
+        "ref": 175,
+        "recall": 0.5771,
+        "precision": 0.2686
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 94,
+        "pred": 376,
+        "ref": 174,
+        "recall": 0.5402,
+        "precision": 0.25
+       },
+       "tol_3": {
+        "tp": 94,
+        "pred": 376,
+        "ref": 174,
+        "recall": 0.5402,
+        "precision": 0.25
+       },
+       "tol_50": {
+        "tp": 103,
+        "pred": 376,
+        "ref": 174,
+        "recall": 0.592,
+        "precision": 0.2739
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 304,
+        "pred": 376,
+        "ref": 696,
+        "recall": 0.4368,
+        "precision": 0.8085
+       },
+       "tol_3": {
+        "tp": 304,
+        "pred": 376,
+        "ref": 696,
+        "recall": 0.4368,
+        "precision": 0.8085
+       },
+       "tol_50": {
+        "tp": 307,
+        "pred": 376,
+        "ref": 696,
+        "recall": 0.4411,
+        "precision": 0.8165
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 272,
+        "pred": 376,
+        "ref": 708,
+        "recall": 0.3842,
+        "precision": 0.7234
+       },
+       "tol_3": {
+        "tp": 272,
+        "pred": 376,
+        "ref": 708,
+        "recall": 0.3842,
+        "precision": 0.7234
+       },
+       "tol_50": {
+        "tp": 276,
+        "pred": 376,
+        "ref": 708,
+        "recall": 0.3898,
+        "precision": 0.734
+       }
+      }
+     },
+     "100_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 113,
+        "pred": 752,
+        "ref": 175,
+        "recall": 0.6457,
+        "precision": 0.1503
+       },
+       "tol_3": {
+        "tp": 113,
+        "pred": 752,
+        "ref": 175,
+        "recall": 0.6457,
+        "precision": 0.1503
+       },
+       "tol_50": {
+        "tp": 115,
+        "pred": 752,
+        "ref": 175,
+        "recall": 0.6571,
+        "precision": 0.1529
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 112,
+        "pred": 752,
+        "ref": 174,
+        "recall": 0.6437,
+        "precision": 0.1489
+       },
+       "tol_3": {
+        "tp": 112,
+        "pred": 752,
+        "ref": 174,
+        "recall": 0.6437,
+        "precision": 0.1489
+       },
+       "tol_50": {
+        "tp": 123,
+        "pred": 752,
+        "ref": 174,
+        "recall": 0.7069,
+        "precision": 0.1636
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 490,
+        "pred": 752,
+        "ref": 696,
+        "recall": 0.704,
+        "precision": 0.6516
+       },
+       "tol_3": {
+        "tp": 490,
+        "pred": 752,
+        "ref": 696,
+        "recall": 0.704,
+        "precision": 0.6516
+       },
+       "tol_50": {
+        "tp": 493,
+        "pred": 752,
+        "ref": 696,
+        "recall": 0.7083,
+        "precision": 0.6556
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 457,
+        "pred": 752,
+        "ref": 708,
+        "recall": 0.6455,
+        "precision": 0.6077
+       },
+       "tol_3": {
+        "tp": 457,
+        "pred": 752,
+        "ref": 708,
+        "recall": 0.6455,
+        "precision": 0.6077
+       },
+       "tol_50": {
+        "tp": 465,
+        "pred": 752,
+        "ref": 708,
+        "recall": 0.6568,
+        "precision": 0.6184
+       }
+      }
+     },
+     "200_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 131,
+        "pred": 1504,
+        "ref": 175,
+        "recall": 0.7486,
+        "precision": 0.0871
+       },
+       "tol_3": {
+        "tp": 131,
+        "pred": 1504,
+        "ref": 175,
+        "recall": 0.7486,
+        "precision": 0.0871
+       },
+       "tol_50": {
+        "tp": 136,
+        "pred": 1504,
+        "ref": 175,
+        "recall": 0.7771,
+        "precision": 0.0904
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 125,
+        "pred": 1504,
+        "ref": 174,
+        "recall": 0.7184,
+        "precision": 0.0831
+       },
+       "tol_3": {
+        "tp": 125,
+        "pred": 1504,
+        "ref": 174,
+        "recall": 0.7184,
+        "precision": 0.0831
+       },
+       "tol_50": {
+        "tp": 135,
+        "pred": 1504,
+        "ref": 174,
+        "recall": 0.7759,
+        "precision": 0.0898
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 603,
+        "pred": 1504,
+        "ref": 696,
+        "recall": 0.8664,
+        "precision": 0.4009
+       },
+       "tol_3": {
+        "tp": 604,
+        "pred": 1504,
+        "ref": 696,
+        "recall": 0.8678,
+        "precision": 0.4016
+       },
+       "tol_50": {
+        "tp": 607,
+        "pred": 1504,
+        "ref": 696,
+        "recall": 0.8721,
+        "precision": 0.4036
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 592,
+        "pred": 1504,
+        "ref": 708,
+        "recall": 0.8362,
+        "precision": 0.3936
+       },
+       "tol_3": {
+        "tp": 592,
+        "pred": 1504,
+        "ref": 708,
+        "recall": 0.8362,
+        "precision": 0.3936
+       },
+       "tol_50": {
+        "tp": 600,
+        "pred": 1504,
+        "ref": 708,
+        "recall": 0.8475,
+        "precision": 0.3989
+       }
+      }
+     },
+     "400_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 144,
+        "pred": 3008,
+        "ref": 175,
+        "recall": 0.8229,
+        "precision": 0.0479
+       },
+       "tol_3": {
+        "tp": 144,
+        "pred": 3008,
+        "ref": 175,
+        "recall": 0.8229,
+        "precision": 0.0479
+       },
+       "tol_50": {
+        "tp": 149,
+        "pred": 3008,
+        "ref": 175,
+        "recall": 0.8514,
+        "precision": 0.0495
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 134,
+        "pred": 3008,
+        "ref": 174,
+        "recall": 0.7701,
+        "precision": 0.0445
+       },
+       "tol_3": {
+        "tp": 134,
+        "pred": 3008,
+        "ref": 174,
+        "recall": 0.7701,
+        "precision": 0.0445
+       },
+       "tol_50": {
+        "tp": 144,
+        "pred": 3008,
+        "ref": 174,
+        "recall": 0.8276,
+        "precision": 0.0479
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 638,
+        "pred": 3008,
+        "ref": 696,
+        "recall": 0.9167,
+        "precision": 0.2121
+       },
+       "tol_3": {
+        "tp": 638,
+        "pred": 3008,
+        "ref": 696,
+        "recall": 0.9167,
+        "precision": 0.2121
+       },
+       "tol_50": {
+        "tp": 640,
+        "pred": 3008,
+        "ref": 696,
+        "recall": 0.9195,
+        "precision": 0.2128
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 634,
+        "pred": 3008,
+        "ref": 708,
+        "recall": 0.8955,
+        "precision": 0.2108
+       },
+       "tol_3": {
+        "tp": 634,
+        "pred": 3008,
+        "ref": 708,
+        "recall": 0.8955,
+        "precision": 0.2108
+       },
+       "tol_50": {
+        "tp": 642,
+        "pred": 3008,
+        "ref": 708,
+        "recall": 0.9068,
+        "precision": 0.2134
+       }
+      }
+     },
+     "800_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 150,
+        "pred": 6016,
+        "ref": 175,
+        "recall": 0.8571,
+        "precision": 0.0249
+       },
+       "tol_3": {
+        "tp": 150,
+        "pred": 6016,
+        "ref": 175,
+        "recall": 0.8571,
+        "precision": 0.0249
+       },
+       "tol_50": {
+        "tp": 157,
+        "pred": 6016,
+        "ref": 175,
+        "recall": 0.8971,
+        "precision": 0.0261
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 147,
+        "pred": 6016,
+        "ref": 174,
+        "recall": 0.8448,
+        "precision": 0.0244
+       },
+       "tol_3": {
+        "tp": 147,
+        "pred": 6016,
+        "ref": 174,
+        "recall": 0.8448,
+        "precision": 0.0244
+       },
+       "tol_50": {
+        "tp": 151,
+        "pred": 6016,
+        "ref": 174,
+        "recall": 0.8678,
+        "precision": 0.0251
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 651,
+        "pred": 6016,
+        "ref": 696,
+        "recall": 0.9353,
+        "precision": 0.1082
+       },
+       "tol_3": {
+        "tp": 651,
+        "pred": 6016,
+        "ref": 696,
+        "recall": 0.9353,
+        "precision": 0.1082
+       },
+       "tol_50": {
+        "tp": 655,
+        "pred": 6016,
+        "ref": 696,
+        "recall": 0.9411,
+        "precision": 0.1089
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 642,
+        "pred": 6016,
+        "ref": 708,
+        "recall": 0.9068,
+        "precision": 0.1067
+       },
+       "tol_3": {
+        "tp": 642,
+        "pred": 6016,
+        "ref": 708,
+        "recall": 0.9068,
+        "precision": 0.1067
+       },
+       "tol_50": {
+        "tp": 654,
+        "pred": 6016,
+        "ref": 708,
+        "recall": 0.9237,
+        "precision": 0.1087
+       }
+      }
+     },
+     "1500_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 156,
+        "pred": 11280,
+        "ref": 175,
+        "recall": 0.8914,
+        "precision": 0.0138
+       },
+       "tol_3": {
+        "tp": 156,
+        "pred": 11280,
+        "ref": 175,
+        "recall": 0.8914,
+        "precision": 0.0138
+       },
+       "tol_50": {
+        "tp": 159,
+        "pred": 11280,
+        "ref": 175,
+        "recall": 0.9086,
+        "precision": 0.0141
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 152,
+        "pred": 11280,
+        "ref": 174,
+        "recall": 0.8736,
+        "precision": 0.0135
+       },
+       "tol_3": {
+        "tp": 152,
+        "pred": 11280,
+        "ref": 174,
+        "recall": 0.8736,
+        "precision": 0.0135
+       },
+       "tol_50": {
+        "tp": 156,
+        "pred": 11280,
+        "ref": 174,
+        "recall": 0.8966,
+        "precision": 0.0138
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 656,
+        "pred": 11280,
+        "ref": 696,
+        "recall": 0.9425,
+        "precision": 0.0582
+       },
+       "tol_3": {
+        "tp": 656,
+        "pred": 11280,
+        "ref": 696,
+        "recall": 0.9425,
+        "precision": 0.0582
+       },
+       "tol_50": {
+        "tp": 661,
+        "pred": 11280,
+        "ref": 696,
+        "recall": 0.9497,
+        "precision": 0.0586
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 657,
+        "pred": 11280,
+        "ref": 708,
+        "recall": 0.928,
+        "precision": 0.0582
+       },
+       "tol_3": {
+        "tp": 657,
+        "pred": 11280,
+        "ref": 708,
+        "recall": 0.928,
+        "precision": 0.0582
+       },
+       "tol_50": {
+        "tp": 670,
+        "pred": 11280,
+        "ref": 708,
+        "recall": 0.9463,
+        "precision": 0.0594
+       }
+      }
+     }
+    },
+    "nms_3": {
+     "50_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 98,
+        "pred": 376,
+        "ref": 175,
+        "recall": 0.56,
+        "precision": 0.2606
+       },
+       "tol_3": {
+        "tp": 98,
+        "pred": 376,
+        "ref": 175,
+        "recall": 0.56,
+        "precision": 0.2606
+       },
+       "tol_50": {
+        "tp": 101,
+        "pred": 376,
+        "ref": 175,
+        "recall": 0.5771,
+        "precision": 0.2686
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 94,
+        "pred": 376,
+        "ref": 174,
+        "recall": 0.5402,
+        "precision": 0.25
+       },
+       "tol_3": {
+        "tp": 94,
+        "pred": 376,
+        "ref": 174,
+        "recall": 0.5402,
+        "precision": 0.25
+       },
+       "tol_50": {
+        "tp": 103,
+        "pred": 376,
+        "ref": 174,
+        "recall": 0.592,
+        "precision": 0.2739
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 304,
+        "pred": 376,
+        "ref": 696,
+        "recall": 0.4368,
+        "precision": 0.8085
+       },
+       "tol_3": {
+        "tp": 304,
+        "pred": 376,
+        "ref": 696,
+        "recall": 0.4368,
+        "precision": 0.8085
+       },
+       "tol_50": {
+        "tp": 307,
+        "pred": 376,
+        "ref": 696,
+        "recall": 0.4411,
+        "precision": 0.8165
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 272,
+        "pred": 376,
+        "ref": 708,
+        "recall": 0.3842,
+        "precision": 0.7234
+       },
+       "tol_3": {
+        "tp": 272,
+        "pred": 376,
+        "ref": 708,
+        "recall": 0.3842,
+        "precision": 0.7234
+       },
+       "tol_50": {
+        "tp": 276,
+        "pred": 376,
+        "ref": 708,
+        "recall": 0.3898,
+        "precision": 0.734
+       }
+      }
+     },
+     "100_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 113,
+        "pred": 752,
+        "ref": 175,
+        "recall": 0.6457,
+        "precision": 0.1503
+       },
+       "tol_3": {
+        "tp": 113,
+        "pred": 752,
+        "ref": 175,
+        "recall": 0.6457,
+        "precision": 0.1503
+       },
+       "tol_50": {
+        "tp": 116,
+        "pred": 752,
+        "ref": 175,
+        "recall": 0.6629,
+        "precision": 0.1543
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 112,
+        "pred": 752,
+        "ref": 174,
+        "recall": 0.6437,
+        "precision": 0.1489
+       },
+       "tol_3": {
+        "tp": 112,
+        "pred": 752,
+        "ref": 174,
+        "recall": 0.6437,
+        "precision": 0.1489
+       },
+       "tol_50": {
+        "tp": 123,
+        "pred": 752,
+        "ref": 174,
+        "recall": 0.7069,
+        "precision": 0.1636
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 490,
+        "pred": 752,
+        "ref": 696,
+        "recall": 0.704,
+        "precision": 0.6516
+       },
+       "tol_3": {
+        "tp": 490,
+        "pred": 752,
+        "ref": 696,
+        "recall": 0.704,
+        "precision": 0.6516
+       },
+       "tol_50": {
+        "tp": 493,
+        "pred": 752,
+        "ref": 696,
+        "recall": 0.7083,
+        "precision": 0.6556
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 456,
+        "pred": 752,
+        "ref": 708,
+        "recall": 0.6441,
+        "precision": 0.6064
+       },
+       "tol_3": {
+        "tp": 456,
+        "pred": 752,
+        "ref": 708,
+        "recall": 0.6441,
+        "precision": 0.6064
+       },
+       "tol_50": {
+        "tp": 464,
+        "pred": 752,
+        "ref": 708,
+        "recall": 0.6554,
+        "precision": 0.617
+       }
+      }
+     },
+     "200_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 131,
+        "pred": 1504,
+        "ref": 175,
+        "recall": 0.7486,
+        "precision": 0.0871
+       },
+       "tol_3": {
+        "tp": 131,
+        "pred": 1504,
+        "ref": 175,
+        "recall": 0.7486,
+        "precision": 0.0871
+       },
+       "tol_50": {
+        "tp": 136,
+        "pred": 1504,
+        "ref": 175,
+        "recall": 0.7771,
+        "precision": 0.0904
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 125,
+        "pred": 1504,
+        "ref": 174,
+        "recall": 0.7184,
+        "precision": 0.0831
+       },
+       "tol_3": {
+        "tp": 125,
+        "pred": 1504,
+        "ref": 174,
+        "recall": 0.7184,
+        "precision": 0.0831
+       },
+       "tol_50": {
+        "tp": 135,
+        "pred": 1504,
+        "ref": 174,
+        "recall": 0.7759,
+        "precision": 0.0898
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 603,
+        "pred": 1504,
+        "ref": 696,
+        "recall": 0.8664,
+        "precision": 0.4009
+       },
+       "tol_3": {
+        "tp": 604,
+        "pred": 1504,
+        "ref": 696,
+        "recall": 0.8678,
+        "precision": 0.4016
+       },
+       "tol_50": {
+        "tp": 607,
+        "pred": 1504,
+        "ref": 696,
+        "recall": 0.8721,
+        "precision": 0.4036
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 590,
+        "pred": 1504,
+        "ref": 708,
+        "recall": 0.8333,
+        "precision": 0.3923
+       },
+       "tol_3": {
+        "tp": 590,
+        "pred": 1504,
+        "ref": 708,
+        "recall": 0.8333,
+        "precision": 0.3923
+       },
+       "tol_50": {
+        "tp": 598,
+        "pred": 1504,
+        "ref": 708,
+        "recall": 0.8446,
+        "precision": 0.3976
+       }
+      }
+     },
+     "400_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 144,
+        "pred": 3008,
+        "ref": 175,
+        "recall": 0.8229,
+        "precision": 0.0479
+       },
+       "tol_3": {
+        "tp": 144,
+        "pred": 3008,
+        "ref": 175,
+        "recall": 0.8229,
+        "precision": 0.0479
+       },
+       "tol_50": {
+        "tp": 149,
+        "pred": 3008,
+        "ref": 175,
+        "recall": 0.8514,
+        "precision": 0.0495
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 134,
+        "pred": 3008,
+        "ref": 174,
+        "recall": 0.7701,
+        "precision": 0.0445
+       },
+       "tol_3": {
+        "tp": 134,
+        "pred": 3008,
+        "ref": 174,
+        "recall": 0.7701,
+        "precision": 0.0445
+       },
+       "tol_50": {
+        "tp": 144,
+        "pred": 3008,
+        "ref": 174,
+        "recall": 0.8276,
+        "precision": 0.0479
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 638,
+        "pred": 3008,
+        "ref": 696,
+        "recall": 0.9167,
+        "precision": 0.2121
+       },
+       "tol_3": {
+        "tp": 639,
+        "pred": 3008,
+        "ref": 696,
+        "recall": 0.9181,
+        "precision": 0.2124
+       },
+       "tol_50": {
+        "tp": 641,
+        "pred": 3008,
+        "ref": 696,
+        "recall": 0.921,
+        "precision": 0.2131
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 631,
+        "pred": 3008,
+        "ref": 708,
+        "recall": 0.8912,
+        "precision": 0.2098
+       },
+       "tol_3": {
+        "tp": 631,
+        "pred": 3008,
+        "ref": 708,
+        "recall": 0.8912,
+        "precision": 0.2098
+       },
+       "tol_50": {
+        "tp": 640,
+        "pred": 3008,
+        "ref": 708,
+        "recall": 0.904,
+        "precision": 0.2128
+       }
+      }
+     },
+     "800_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 150,
+        "pred": 6016,
+        "ref": 175,
+        "recall": 0.8571,
+        "precision": 0.0249
+       },
+       "tol_3": {
+        "tp": 150,
+        "pred": 6016,
+        "ref": 175,
+        "recall": 0.8571,
+        "precision": 0.0249
+       },
+       "tol_50": {
+        "tp": 157,
+        "pred": 6016,
+        "ref": 175,
+        "recall": 0.8971,
+        "precision": 0.0261
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 147,
+        "pred": 6016,
+        "ref": 174,
+        "recall": 0.8448,
+        "precision": 0.0244
+       },
+       "tol_3": {
+        "tp": 147,
+        "pred": 6016,
+        "ref": 174,
+        "recall": 0.8448,
+        "precision": 0.0244
+       },
+       "tol_50": {
+        "tp": 151,
+        "pred": 6016,
+        "ref": 174,
+        "recall": 0.8678,
+        "precision": 0.0251
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 649,
+        "pred": 6016,
+        "ref": 696,
+        "recall": 0.9325,
+        "precision": 0.1079
+       },
+       "tol_3": {
+        "tp": 650,
+        "pred": 6016,
+        "ref": 696,
+        "recall": 0.9339,
+        "precision": 0.108
+       },
+       "tol_50": {
+        "tp": 654,
+        "pred": 6016,
+        "ref": 696,
+        "recall": 0.9397,
+        "precision": 0.1087
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 641,
+        "pred": 6016,
+        "ref": 708,
+        "recall": 0.9054,
+        "precision": 0.1065
+       },
+       "tol_3": {
+        "tp": 641,
+        "pred": 6016,
+        "ref": 708,
+        "recall": 0.9054,
+        "precision": 0.1065
+       },
+       "tol_50": {
+        "tp": 653,
+        "pred": 6016,
+        "ref": 708,
+        "recall": 0.9223,
+        "precision": 0.1085
+       }
+      }
+     },
+     "1500_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 156,
+        "pred": 11280,
+        "ref": 175,
+        "recall": 0.8914,
+        "precision": 0.0138
+       },
+       "tol_3": {
+        "tp": 156,
+        "pred": 11280,
+        "ref": 175,
+        "recall": 0.8914,
+        "precision": 0.0138
+       },
+       "tol_50": {
+        "tp": 159,
+        "pred": 11280,
+        "ref": 175,
+        "recall": 0.9086,
+        "precision": 0.0141
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 152,
+        "pred": 11280,
+        "ref": 174,
+        "recall": 0.8736,
+        "precision": 0.0135
+       },
+       "tol_3": {
+        "tp": 152,
+        "pred": 11280,
+        "ref": 174,
+        "recall": 0.8736,
+        "precision": 0.0135
+       },
+       "tol_50": {
+        "tp": 156,
+        "pred": 11280,
+        "ref": 174,
+        "recall": 0.8966,
+        "precision": 0.0138
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 654,
+        "pred": 11280,
+        "ref": 696,
+        "recall": 0.9397,
+        "precision": 0.058
+       },
+       "tol_3": {
+        "tp": 655,
+        "pred": 11280,
+        "ref": 696,
+        "recall": 0.9411,
+        "precision": 0.0581
+       },
+       "tol_50": {
+        "tp": 661,
+        "pred": 11280,
+        "ref": 696,
+        "recall": 0.9497,
+        "precision": 0.0586
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 654,
+        "pred": 11280,
+        "ref": 708,
+        "recall": 0.9237,
+        "precision": 0.058
+       },
+       "tol_3": {
+        "tp": 654,
+        "pred": 11280,
+        "ref": 708,
+        "recall": 0.9237,
+        "precision": 0.058
+       },
+       "tol_50": {
+        "tp": 669,
+        "pred": 11280,
+        "ref": 708,
+        "recall": 0.9449,
+        "precision": 0.0593
+       }
+      }
+     }
+    }
+   },
+   "decoder_stages": {
+    "eos00_gsf_raw": {
+     "roles": {
+      "start": {
+       "tol_0": {
+        "tp": 70,
+        "pred": 147,
+        "pred_per_mb": 19.55,
+        "ref": 175,
+        "recall": 0.4,
+        "precision": 0.4762
+       },
+       "tol_3": {
+        "tp": 70,
+        "pred": 147,
+        "pred_per_mb": 19.55,
+        "ref": 175,
+        "recall": 0.4,
+        "precision": 0.4762
+       },
+       "tol_50": {
+        "tp": 76,
+        "pred": 147,
+        "pred_per_mb": 19.55,
+        "ref": 175,
+        "recall": 0.4343,
+        "precision": 0.517
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 60,
+        "pred": 137,
+        "pred_per_mb": 18.22,
+        "ref": 174,
+        "recall": 0.3448,
+        "precision": 0.438
+       },
+       "tol_3": {
+        "tp": 60,
+        "pred": 137,
+        "pred_per_mb": 18.22,
+        "ref": 174,
+        "recall": 0.3448,
+        "precision": 0.438
+       },
+       "tol_50": {
+        "tp": 74,
+        "pred": 137,
+        "pred_per_mb": 18.22,
+        "ref": 174,
+        "recall": 0.4253,
+        "precision": 0.5401
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 417,
+        "pred": 594,
+        "pred_per_mb": 78.99,
+        "ref": 696,
+        "recall": 0.5991,
+        "precision": 0.702
+       },
+       "tol_3": {
+        "tp": 418,
+        "pred": 594,
+        "pred_per_mb": 78.99,
+        "ref": 696,
+        "recall": 0.6006,
+        "precision": 0.7037
+       },
+       "tol_50": {
+        "tp": 429,
+        "pred": 594,
+        "pred_per_mb": 78.99,
+        "ref": 696,
+        "recall": 0.6164,
+        "precision": 0.7222
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 412,
+        "pred": 591,
+        "pred_per_mb": 78.59,
+        "ref": 708,
+        "recall": 0.5819,
+        "precision": 0.6971
+       },
+       "tol_3": {
+        "tp": 412,
+        "pred": 591,
+        "pred_per_mb": 78.59,
+        "ref": 708,
+        "recall": 0.5819,
+        "precision": 0.6971
+       },
+       "tol_50": {
+        "tp": 426,
+        "pred": 591,
+        "pred_per_mb": 78.59,
+        "ref": 708,
+        "recall": 0.6017,
+        "precision": 0.7208
+       }
+      }
+     },
+     "orf_and_fusions": {
+      "n_tx": 163,
+      "n_int_stop": 101,
+      "n_fused": 0
+     }
+    },
+    "eos00_gsf_v2s": {
+     "roles": {
+      "start": {
+       "tol_0": {
+        "tp": 73,
+        "pred": 147,
+        "pred_per_mb": 19.55,
+        "ref": 175,
+        "recall": 0.4171,
+        "precision": 0.4966
+       },
+       "tol_3": {
+        "tp": 73,
+        "pred": 147,
+        "pred_per_mb": 19.55,
+        "ref": 175,
+        "recall": 0.4171,
+        "precision": 0.4966
+       },
+       "tol_50": {
+        "tp": 76,
+        "pred": 147,
+        "pred_per_mb": 19.55,
+        "ref": 175,
+        "recall": 0.4343,
+        "precision": 0.517
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 72,
+        "pred": 137,
+        "pred_per_mb": 18.22,
+        "ref": 174,
+        "recall": 0.4138,
+        "precision": 0.5255
+       },
+       "tol_3": {
+        "tp": 72,
+        "pred": 137,
+        "pred_per_mb": 18.22,
+        "ref": 174,
+        "recall": 0.4138,
+        "precision": 0.5255
+       },
+       "tol_50": {
+        "tp": 74,
+        "pred": 137,
+        "pred_per_mb": 18.22,
+        "ref": 174,
+        "recall": 0.4253,
+        "precision": 0.5401
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 409,
+        "pred": 594,
+        "pred_per_mb": 78.99,
+        "ref": 696,
+        "recall": 0.5876,
+        "precision": 0.6886
+       },
+       "tol_3": {
+        "tp": 410,
+        "pred": 594,
+        "pred_per_mb": 78.99,
+        "ref": 696,
+        "recall": 0.5891,
+        "precision": 0.6902
+       },
+       "tol_50": {
+        "tp": 429,
+        "pred": 594,
+        "pred_per_mb": 78.99,
+        "ref": 696,
+        "recall": 0.6164,
+        "precision": 0.7222
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 404,
+        "pred": 592,
+        "pred_per_mb": 78.72,
+        "ref": 708,
+        "recall": 0.5706,
+        "precision": 0.6824
+       },
+       "tol_3": {
+        "tp": 404,
+        "pred": 592,
+        "pred_per_mb": 78.72,
+        "ref": 708,
+        "recall": 0.5706,
+        "precision": 0.6824
+       },
+       "tol_50": {
+        "tp": 427,
+        "pred": 592,
+        "pred_per_mb": 78.72,
+        "ref": 708,
+        "recall": 0.6031,
+        "precision": 0.7213
+       }
+      }
+     },
+     "orf_and_fusions": {
+      "n_tx": 163,
+      "n_int_stop": 45,
+      "n_fused": 0
+     }
+    },
+    "eos00_seg050": {
+     "roles": {
+      "start": {
+       "tol_0": {
+        "tp": 73,
+        "pred": 135,
+        "pred_per_mb": 17.95,
+        "ref": 175,
+        "recall": 0.4171,
+        "precision": 0.5407
+       },
+       "tol_3": {
+        "tp": 73,
+        "pred": 135,
+        "pred_per_mb": 17.95,
+        "ref": 175,
+        "recall": 0.4171,
+        "precision": 0.5407
+       },
+       "tol_50": {
+        "tp": 76,
+        "pred": 135,
+        "pred_per_mb": 17.95,
+        "ref": 175,
+        "recall": 0.4343,
+        "precision": 0.563
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 72,
+        "pred": 124,
+        "pred_per_mb": 16.49,
+        "ref": 174,
+        "recall": 0.4138,
+        "precision": 0.5806
+       },
+       "tol_3": {
+        "tp": 72,
+        "pred": 124,
+        "pred_per_mb": 16.49,
+        "ref": 174,
+        "recall": 0.4138,
+        "precision": 0.5806
+       },
+       "tol_50": {
+        "tp": 74,
+        "pred": 124,
+        "pred_per_mb": 16.49,
+        "ref": 174,
+        "recall": 0.4253,
+        "precision": 0.5968
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 409,
+        "pred": 564,
+        "pred_per_mb": 75.0,
+        "ref": 696,
+        "recall": 0.5876,
+        "precision": 0.7252
+       },
+       "tol_3": {
+        "tp": 410,
+        "pred": 564,
+        "pred_per_mb": 75.0,
+        "ref": 696,
+        "recall": 0.5891,
+        "precision": 0.727
+       },
+       "tol_50": {
+        "tp": 429,
+        "pred": 564,
+        "pred_per_mb": 75.0,
+        "ref": 696,
+        "recall": 0.6164,
+        "precision": 0.7606
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 404,
+        "pred": 562,
+        "pred_per_mb": 74.73,
+        "ref": 708,
+        "recall": 0.5706,
+        "precision": 0.7189
+       },
+       "tol_3": {
+        "tp": 404,
+        "pred": 562,
+        "pred_per_mb": 74.73,
+        "ref": 708,
+        "recall": 0.5706,
+        "precision": 0.7189
+       },
+       "tol_50": {
+        "tp": 427,
+        "pred": 562,
+        "pred_per_mb": 74.73,
+        "ref": 708,
+        "recall": 0.6031,
+        "precision": 0.7598
+       }
+      }
+     },
+     "orf_and_fusions": {
+      "n_tx": 147,
+      "n_int_stop": 35,
+      "n_fused": 0
+     }
+    },
+    "eos05_b2_gsf_raw": {
+     "roles": {
+      "start": {
+       "tol_0": {
+        "tp": 72,
+        "pred": 164,
+        "pred_per_mb": 21.81,
+        "ref": 175,
+        "recall": 0.4114,
+        "precision": 0.439
+       },
+       "tol_3": {
+        "tp": 72,
+        "pred": 164,
+        "pred_per_mb": 21.81,
+        "ref": 175,
+        "recall": 0.4114,
+        "precision": 0.439
+       },
+       "tol_50": {
+        "tp": 78,
+        "pred": 164,
+        "pred_per_mb": 21.81,
+        "ref": 175,
+        "recall": 0.4457,
+        "precision": 0.4756
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 63,
+        "pred": 151,
+        "pred_per_mb": 20.08,
+        "ref": 174,
+        "recall": 0.3621,
+        "precision": 0.4172
+       },
+       "tol_3": {
+        "tp": 63,
+        "pred": 151,
+        "pred_per_mb": 20.08,
+        "ref": 174,
+        "recall": 0.3621,
+        "precision": 0.4172
+       },
+       "tol_50": {
+        "tp": 79,
+        "pred": 151,
+        "pred_per_mb": 20.08,
+        "ref": 174,
+        "recall": 0.454,
+        "precision": 0.5232
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 461,
+        "pred": 650,
+        "pred_per_mb": 86.43,
+        "ref": 696,
+        "recall": 0.6624,
+        "precision": 0.7092
+       },
+       "tol_3": {
+        "tp": 462,
+        "pred": 650,
+        "pred_per_mb": 86.43,
+        "ref": 696,
+        "recall": 0.6638,
+        "precision": 0.7108
+       },
+       "tol_50": {
+        "tp": 474,
+        "pred": 650,
+        "pred_per_mb": 86.43,
+        "ref": 696,
+        "recall": 0.681,
+        "precision": 0.7292
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 455,
+        "pred": 645,
+        "pred_per_mb": 85.77,
+        "ref": 708,
+        "recall": 0.6427,
+        "precision": 0.7054
+       },
+       "tol_3": {
+        "tp": 456,
+        "pred": 645,
+        "pred_per_mb": 85.77,
+        "ref": 708,
+        "recall": 0.6441,
+        "precision": 0.707
+       },
+       "tol_50": {
+        "tp": 471,
+        "pred": 645,
+        "pred_per_mb": 85.77,
+        "ref": 708,
+        "recall": 0.6653,
+        "precision": 0.7302
+       }
+      }
+     },
+     "orf_and_fusions": {
+      "n_tx": 190,
+      "n_int_stop": 126,
+      "n_fused": 10
+     }
+    },
+    "eos05_b2_gsf_v2s": {
+     "roles": {
+      "start": {
+       "tol_0": {
+        "tp": 75,
+        "pred": 164,
+        "pred_per_mb": 21.81,
+        "ref": 175,
+        "recall": 0.4286,
+        "precision": 0.4573
+       },
+       "tol_3": {
+        "tp": 75,
+        "pred": 164,
+        "pred_per_mb": 21.81,
+        "ref": 175,
+        "recall": 0.4286,
+        "precision": 0.4573
+       },
+       "tol_50": {
+        "tp": 78,
+        "pred": 164,
+        "pred_per_mb": 21.81,
+        "ref": 175,
+        "recall": 0.4457,
+        "precision": 0.4756
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 76,
+        "pred": 151,
+        "pred_per_mb": 20.08,
+        "ref": 174,
+        "recall": 0.4368,
+        "precision": 0.5033
+       },
+       "tol_3": {
+        "tp": 76,
+        "pred": 151,
+        "pred_per_mb": 20.08,
+        "ref": 174,
+        "recall": 0.4368,
+        "precision": 0.5033
+       },
+       "tol_50": {
+        "tp": 79,
+        "pred": 151,
+        "pred_per_mb": 20.08,
+        "ref": 174,
+        "recall": 0.454,
+        "precision": 0.5232
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 453,
+        "pred": 649,
+        "pred_per_mb": 86.3,
+        "ref": 696,
+        "recall": 0.6509,
+        "precision": 0.698
+       },
+       "tol_3": {
+        "tp": 454,
+        "pred": 649,
+        "pred_per_mb": 86.3,
+        "ref": 696,
+        "recall": 0.6523,
+        "precision": 0.6995
+       },
+       "tol_50": {
+        "tp": 474,
+        "pred": 649,
+        "pred_per_mb": 86.3,
+        "ref": 696,
+        "recall": 0.681,
+        "precision": 0.7304
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 446,
+        "pred": 646,
+        "pred_per_mb": 85.9,
+        "ref": 708,
+        "recall": 0.6299,
+        "precision": 0.6904
+       },
+       "tol_3": {
+        "tp": 447,
+        "pred": 646,
+        "pred_per_mb": 85.9,
+        "ref": 708,
+        "recall": 0.6314,
+        "precision": 0.692
+       },
+       "tol_50": {
+        "tp": 472,
+        "pred": 646,
+        "pred_per_mb": 85.9,
+        "ref": 708,
+        "recall": 0.6667,
+        "precision": 0.7307
+       }
+      }
+     },
+     "orf_and_fusions": {
+      "n_tx": 190,
+      "n_int_stop": 67,
+      "n_fused": 10
+     }
+    },
+    "eos05_b2_seg050": {
+     "roles": {
+      "start": {
+       "tol_0": {
+        "tp": 75,
+        "pred": 150,
+        "pred_per_mb": 19.95,
+        "ref": 175,
+        "recall": 0.4286,
+        "precision": 0.5
+       },
+       "tol_3": {
+        "tp": 75,
+        "pred": 150,
+        "pred_per_mb": 19.95,
+        "ref": 175,
+        "recall": 0.4286,
+        "precision": 0.5
+       },
+       "tol_50": {
+        "tp": 78,
+        "pred": 150,
+        "pred_per_mb": 19.95,
+        "ref": 175,
+        "recall": 0.4457,
+        "precision": 0.52
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 76,
+        "pred": 136,
+        "pred_per_mb": 18.08,
+        "ref": 174,
+        "recall": 0.4368,
+        "precision": 0.5588
+       },
+       "tol_3": {
+        "tp": 76,
+        "pred": 136,
+        "pred_per_mb": 18.08,
+        "ref": 174,
+        "recall": 0.4368,
+        "precision": 0.5588
+       },
+       "tol_50": {
+        "tp": 79,
+        "pred": 136,
+        "pred_per_mb": 18.08,
+        "ref": 174,
+        "recall": 0.454,
+        "precision": 0.5809
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 453,
+        "pred": 619,
+        "pred_per_mb": 82.31,
+        "ref": 696,
+        "recall": 0.6509,
+        "precision": 0.7318
+       },
+       "tol_3": {
+        "tp": 454,
+        "pred": 619,
+        "pred_per_mb": 82.31,
+        "ref": 696,
+        "recall": 0.6523,
+        "precision": 0.7334
+       },
+       "tol_50": {
+        "tp": 474,
+        "pred": 619,
+        "pred_per_mb": 82.31,
+        "ref": 696,
+        "recall": 0.681,
+        "precision": 0.7658
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 446,
+        "pred": 616,
+        "pred_per_mb": 81.91,
+        "ref": 708,
+        "recall": 0.6299,
+        "precision": 0.724
+       },
+       "tol_3": {
+        "tp": 447,
+        "pred": 616,
+        "pred_per_mb": 81.91,
+        "ref": 708,
+        "recall": 0.6314,
+        "precision": 0.7256
+       },
+       "tol_50": {
+        "tp": 472,
+        "pred": 616,
+        "pred_per_mb": 81.91,
+        "ref": 708,
+        "recall": 0.6667,
+        "precision": 0.7662
+       }
+      }
+     },
+     "orf_and_fusions": {
+      "n_tx": 172,
+      "n_int_stop": 55,
+      "n_fused": 10
+     }
+    }
+   }
+  },
+  "evidence_on": {
+   "dense_bnd_logits": {
+    "nms_0": {
+     "50_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 120,
+        "pred": 376,
+        "ref": 175,
+        "recall": 0.6857,
+        "precision": 0.3191
+       },
+       "tol_3": {
+        "tp": 120,
+        "pred": 376,
+        "ref": 175,
+        "recall": 0.6857,
+        "precision": 0.3191
+       },
+       "tol_50": {
+        "tp": 121,
+        "pred": 376,
+        "ref": 175,
+        "recall": 0.6914,
+        "precision": 0.3218
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 132,
+        "pred": 376,
+        "ref": 174,
+        "recall": 0.7586,
+        "precision": 0.3511
+       },
+       "tol_3": {
+        "tp": 132,
+        "pred": 376,
+        "ref": 174,
+        "recall": 0.7586,
+        "precision": 0.3511
+       },
+       "tol_50": {
+        "tp": 136,
+        "pred": 376,
+        "ref": 174,
+        "recall": 0.7816,
+        "precision": 0.3617
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 311,
+        "pred": 376,
+        "ref": 696,
+        "recall": 0.4468,
+        "precision": 0.8271
+       },
+       "tol_3": {
+        "tp": 311,
+        "pred": 376,
+        "ref": 696,
+        "recall": 0.4468,
+        "precision": 0.8271
+       },
+       "tol_50": {
+        "tp": 311,
+        "pred": 376,
+        "ref": 696,
+        "recall": 0.4468,
+        "precision": 0.8271
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 326,
+        "pred": 376,
+        "ref": 708,
+        "recall": 0.4605,
+        "precision": 0.867
+       },
+       "tol_3": {
+        "tp": 326,
+        "pred": 376,
+        "ref": 708,
+        "recall": 0.4605,
+        "precision": 0.867
+       },
+       "tol_50": {
+        "tp": 328,
+        "pred": 376,
+        "ref": 708,
+        "recall": 0.4633,
+        "precision": 0.8723
+       }
+      }
+     },
+     "100_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 133,
+        "pred": 752,
+        "ref": 175,
+        "recall": 0.76,
+        "precision": 0.1769
+       },
+       "tol_3": {
+        "tp": 133,
+        "pred": 752,
+        "ref": 175,
+        "recall": 0.76,
+        "precision": 0.1769
+       },
+       "tol_50": {
+        "tp": 134,
+        "pred": 752,
+        "ref": 175,
+        "recall": 0.7657,
+        "precision": 0.1782
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 139,
+        "pred": 752,
+        "ref": 174,
+        "recall": 0.7989,
+        "precision": 0.1848
+       },
+       "tol_3": {
+        "tp": 139,
+        "pred": 752,
+        "ref": 174,
+        "recall": 0.7989,
+        "precision": 0.1848
+       },
+       "tol_50": {
+        "tp": 143,
+        "pred": 752,
+        "ref": 174,
+        "recall": 0.8218,
+        "precision": 0.1902
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 571,
+        "pred": 752,
+        "ref": 696,
+        "recall": 0.8204,
+        "precision": 0.7593
+       },
+       "tol_3": {
+        "tp": 571,
+        "pred": 752,
+        "ref": 696,
+        "recall": 0.8204,
+        "precision": 0.7593
+       },
+       "tol_50": {
+        "tp": 573,
+        "pred": 752,
+        "ref": 696,
+        "recall": 0.8233,
+        "precision": 0.762
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 558,
+        "pred": 752,
+        "ref": 708,
+        "recall": 0.7881,
+        "precision": 0.742
+       },
+       "tol_3": {
+        "tp": 559,
+        "pred": 752,
+        "ref": 708,
+        "recall": 0.7895,
+        "precision": 0.7434
+       },
+       "tol_50": {
+        "tp": 562,
+        "pred": 752,
+        "ref": 708,
+        "recall": 0.7938,
+        "precision": 0.7473
+       }
+      }
+     },
+     "200_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 143,
+        "pred": 1504,
+        "ref": 175,
+        "recall": 0.8171,
+        "precision": 0.0951
+       },
+       "tol_3": {
+        "tp": 143,
+        "pred": 1504,
+        "ref": 175,
+        "recall": 0.8171,
+        "precision": 0.0951
+       },
+       "tol_50": {
+        "tp": 145,
+        "pred": 1504,
+        "ref": 175,
+        "recall": 0.8286,
+        "precision": 0.0964
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 143,
+        "pred": 1504,
+        "ref": 174,
+        "recall": 0.8218,
+        "precision": 0.0951
+       },
+       "tol_3": {
+        "tp": 143,
+        "pred": 1504,
+        "ref": 174,
+        "recall": 0.8218,
+        "precision": 0.0951
+       },
+       "tol_50": {
+        "tp": 147,
+        "pred": 1504,
+        "ref": 174,
+        "recall": 0.8448,
+        "precision": 0.0977
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 644,
+        "pred": 1504,
+        "ref": 696,
+        "recall": 0.9253,
+        "precision": 0.4282
+       },
+       "tol_3": {
+        "tp": 644,
+        "pred": 1504,
+        "ref": 696,
+        "recall": 0.9253,
+        "precision": 0.4282
+       },
+       "tol_50": {
+        "tp": 645,
+        "pred": 1504,
+        "ref": 696,
+        "recall": 0.9267,
+        "precision": 0.4289
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 647,
+        "pred": 1504,
+        "ref": 708,
+        "recall": 0.9138,
+        "precision": 0.4302
+       },
+       "tol_3": {
+        "tp": 648,
+        "pred": 1504,
+        "ref": 708,
+        "recall": 0.9153,
+        "precision": 0.4309
+       },
+       "tol_50": {
+        "tp": 652,
+        "pred": 1504,
+        "ref": 708,
+        "recall": 0.9209,
+        "precision": 0.4335
+       }
+      }
+     },
+     "400_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 150,
+        "pred": 3008,
+        "ref": 175,
+        "recall": 0.8571,
+        "precision": 0.0499
+       },
+       "tol_3": {
+        "tp": 150,
+        "pred": 3008,
+        "ref": 175,
+        "recall": 0.8571,
+        "precision": 0.0499
+       },
+       "tol_50": {
+        "tp": 155,
+        "pred": 3008,
+        "ref": 175,
+        "recall": 0.8857,
+        "precision": 0.0515
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 149,
+        "pred": 3008,
+        "ref": 174,
+        "recall": 0.8563,
+        "precision": 0.0495
+       },
+       "tol_3": {
+        "tp": 149,
+        "pred": 3008,
+        "ref": 174,
+        "recall": 0.8563,
+        "precision": 0.0495
+       },
+       "tol_50": {
+        "tp": 152,
+        "pred": 3008,
+        "ref": 174,
+        "recall": 0.8736,
+        "precision": 0.0505
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 660,
+        "pred": 3008,
+        "ref": 696,
+        "recall": 0.9483,
+        "precision": 0.2194
+       },
+       "tol_3": {
+        "tp": 661,
+        "pred": 3008,
+        "ref": 696,
+        "recall": 0.9497,
+        "precision": 0.2197
+       },
+       "tol_50": {
+        "tp": 663,
+        "pred": 3008,
+        "ref": 696,
+        "recall": 0.9526,
+        "precision": 0.2204
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 658,
+        "pred": 3008,
+        "ref": 708,
+        "recall": 0.9294,
+        "precision": 0.2188
+       },
+       "tol_3": {
+        "tp": 659,
+        "pred": 3008,
+        "ref": 708,
+        "recall": 0.9308,
+        "precision": 0.2191
+       },
+       "tol_50": {
+        "tp": 666,
+        "pred": 3008,
+        "ref": 708,
+        "recall": 0.9407,
+        "precision": 0.2214
+       }
+      }
+     },
+     "800_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 155,
+        "pred": 6016,
+        "ref": 175,
+        "recall": 0.8857,
+        "precision": 0.0258
+       },
+       "tol_3": {
+        "tp": 155,
+        "pred": 6016,
+        "ref": 175,
+        "recall": 0.8857,
+        "precision": 0.0258
+       },
+       "tol_50": {
+        "tp": 159,
+        "pred": 6016,
+        "ref": 175,
+        "recall": 0.9086,
+        "precision": 0.0264
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 153,
+        "pred": 6016,
+        "ref": 174,
+        "recall": 0.8793,
+        "precision": 0.0254
+       },
+       "tol_3": {
+        "tp": 153,
+        "pred": 6016,
+        "ref": 174,
+        "recall": 0.8793,
+        "precision": 0.0254
+       },
+       "tol_50": {
+        "tp": 156,
+        "pred": 6016,
+        "ref": 174,
+        "recall": 0.8966,
+        "precision": 0.0259
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 667,
+        "pred": 6016,
+        "ref": 696,
+        "recall": 0.9583,
+        "precision": 0.1109
+       },
+       "tol_3": {
+        "tp": 667,
+        "pred": 6016,
+        "ref": 696,
+        "recall": 0.9583,
+        "precision": 0.1109
+       },
+       "tol_50": {
+        "tp": 670,
+        "pred": 6016,
+        "ref": 696,
+        "recall": 0.9626,
+        "precision": 0.1114
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 665,
+        "pred": 6016,
+        "ref": 708,
+        "recall": 0.9393,
+        "precision": 0.1105
+       },
+       "tol_3": {
+        "tp": 666,
+        "pred": 6016,
+        "ref": 708,
+        "recall": 0.9407,
+        "precision": 0.1107
+       },
+       "tol_50": {
+        "tp": 676,
+        "pred": 6016,
+        "ref": 708,
+        "recall": 0.9548,
+        "precision": 0.1124
+       }
+      }
+     },
+     "1500_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 160,
+        "pred": 11280,
+        "ref": 175,
+        "recall": 0.9143,
+        "precision": 0.0142
+       },
+       "tol_3": {
+        "tp": 160,
+        "pred": 11280,
+        "ref": 175,
+        "recall": 0.9143,
+        "precision": 0.0142
+       },
+       "tol_50": {
+        "tp": 161,
+        "pred": 11280,
+        "ref": 175,
+        "recall": 0.92,
+        "precision": 0.0143
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 156,
+        "pred": 11280,
+        "ref": 174,
+        "recall": 0.8966,
+        "precision": 0.0138
+       },
+       "tol_3": {
+        "tp": 156,
+        "pred": 11280,
+        "ref": 174,
+        "recall": 0.8966,
+        "precision": 0.0138
+       },
+       "tol_50": {
+        "tp": 157,
+        "pred": 11280,
+        "ref": 174,
+        "recall": 0.9023,
+        "precision": 0.0139
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 669,
+        "pred": 11280,
+        "ref": 696,
+        "recall": 0.9612,
+        "precision": 0.0593
+       },
+       "tol_3": {
+        "tp": 669,
+        "pred": 11280,
+        "ref": 696,
+        "recall": 0.9612,
+        "precision": 0.0593
+       },
+       "tol_50": {
+        "tp": 673,
+        "pred": 11280,
+        "ref": 696,
+        "recall": 0.967,
+        "precision": 0.0597
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 670,
+        "pred": 11280,
+        "ref": 708,
+        "recall": 0.9463,
+        "precision": 0.0594
+       },
+       "tol_3": {
+        "tp": 671,
+        "pred": 11280,
+        "ref": 708,
+        "recall": 0.9477,
+        "precision": 0.0595
+       },
+       "tol_50": {
+        "tp": 683,
+        "pred": 11280,
+        "ref": 708,
+        "recall": 0.9647,
+        "precision": 0.0605
+       }
+      }
+     }
+    },
+    "nms_3": {
+     "50_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 120,
+        "pred": 376,
+        "ref": 175,
+        "recall": 0.6857,
+        "precision": 0.3191
+       },
+       "tol_3": {
+        "tp": 120,
+        "pred": 376,
+        "ref": 175,
+        "recall": 0.6857,
+        "precision": 0.3191
+       },
+       "tol_50": {
+        "tp": 121,
+        "pred": 376,
+        "ref": 175,
+        "recall": 0.6914,
+        "precision": 0.3218
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 132,
+        "pred": 376,
+        "ref": 174,
+        "recall": 0.7586,
+        "precision": 0.3511
+       },
+       "tol_3": {
+        "tp": 132,
+        "pred": 376,
+        "ref": 174,
+        "recall": 0.7586,
+        "precision": 0.3511
+       },
+       "tol_50": {
+        "tp": 136,
+        "pred": 376,
+        "ref": 174,
+        "recall": 0.7816,
+        "precision": 0.3617
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 311,
+        "pred": 376,
+        "ref": 696,
+        "recall": 0.4468,
+        "precision": 0.8271
+       },
+       "tol_3": {
+        "tp": 311,
+        "pred": 376,
+        "ref": 696,
+        "recall": 0.4468,
+        "precision": 0.8271
+       },
+       "tol_50": {
+        "tp": 311,
+        "pred": 376,
+        "ref": 696,
+        "recall": 0.4468,
+        "precision": 0.8271
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 326,
+        "pred": 376,
+        "ref": 708,
+        "recall": 0.4605,
+        "precision": 0.867
+       },
+       "tol_3": {
+        "tp": 326,
+        "pred": 376,
+        "ref": 708,
+        "recall": 0.4605,
+        "precision": 0.867
+       },
+       "tol_50": {
+        "tp": 328,
+        "pred": 376,
+        "ref": 708,
+        "recall": 0.4633,
+        "precision": 0.8723
+       }
+      }
+     },
+     "100_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 133,
+        "pred": 752,
+        "ref": 175,
+        "recall": 0.76,
+        "precision": 0.1769
+       },
+       "tol_3": {
+        "tp": 133,
+        "pred": 752,
+        "ref": 175,
+        "recall": 0.76,
+        "precision": 0.1769
+       },
+       "tol_50": {
+        "tp": 134,
+        "pred": 752,
+        "ref": 175,
+        "recall": 0.7657,
+        "precision": 0.1782
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 139,
+        "pred": 752,
+        "ref": 174,
+        "recall": 0.7989,
+        "precision": 0.1848
+       },
+       "tol_3": {
+        "tp": 139,
+        "pred": 752,
+        "ref": 174,
+        "recall": 0.7989,
+        "precision": 0.1848
+       },
+       "tol_50": {
+        "tp": 143,
+        "pred": 752,
+        "ref": 174,
+        "recall": 0.8218,
+        "precision": 0.1902
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 571,
+        "pred": 752,
+        "ref": 696,
+        "recall": 0.8204,
+        "precision": 0.7593
+       },
+       "tol_3": {
+        "tp": 571,
+        "pred": 752,
+        "ref": 696,
+        "recall": 0.8204,
+        "precision": 0.7593
+       },
+       "tol_50": {
+        "tp": 573,
+        "pred": 752,
+        "ref": 696,
+        "recall": 0.8233,
+        "precision": 0.762
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 558,
+        "pred": 752,
+        "ref": 708,
+        "recall": 0.7881,
+        "precision": 0.742
+       },
+       "tol_3": {
+        "tp": 559,
+        "pred": 752,
+        "ref": 708,
+        "recall": 0.7895,
+        "precision": 0.7434
+       },
+       "tol_50": {
+        "tp": 562,
+        "pred": 752,
+        "ref": 708,
+        "recall": 0.7938,
+        "precision": 0.7473
+       }
+      }
+     },
+     "200_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 143,
+        "pred": 1504,
+        "ref": 175,
+        "recall": 0.8171,
+        "precision": 0.0951
+       },
+       "tol_3": {
+        "tp": 143,
+        "pred": 1504,
+        "ref": 175,
+        "recall": 0.8171,
+        "precision": 0.0951
+       },
+       "tol_50": {
+        "tp": 145,
+        "pred": 1504,
+        "ref": 175,
+        "recall": 0.8286,
+        "precision": 0.0964
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 143,
+        "pred": 1504,
+        "ref": 174,
+        "recall": 0.8218,
+        "precision": 0.0951
+       },
+       "tol_3": {
+        "tp": 143,
+        "pred": 1504,
+        "ref": 174,
+        "recall": 0.8218,
+        "precision": 0.0951
+       },
+       "tol_50": {
+        "tp": 147,
+        "pred": 1504,
+        "ref": 174,
+        "recall": 0.8448,
+        "precision": 0.0977
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 644,
+        "pred": 1504,
+        "ref": 696,
+        "recall": 0.9253,
+        "precision": 0.4282
+       },
+       "tol_3": {
+        "tp": 644,
+        "pred": 1504,
+        "ref": 696,
+        "recall": 0.9253,
+        "precision": 0.4282
+       },
+       "tol_50": {
+        "tp": 645,
+        "pred": 1504,
+        "ref": 696,
+        "recall": 0.9267,
+        "precision": 0.4289
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 644,
+        "pred": 1504,
+        "ref": 708,
+        "recall": 0.9096,
+        "precision": 0.4282
+       },
+       "tol_3": {
+        "tp": 645,
+        "pred": 1504,
+        "ref": 708,
+        "recall": 0.911,
+        "precision": 0.4289
+       },
+       "tol_50": {
+        "tp": 649,
+        "pred": 1504,
+        "ref": 708,
+        "recall": 0.9167,
+        "precision": 0.4315
+       }
+      }
+     },
+     "400_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 150,
+        "pred": 3008,
+        "ref": 175,
+        "recall": 0.8571,
+        "precision": 0.0499
+       },
+       "tol_3": {
+        "tp": 150,
+        "pred": 3008,
+        "ref": 175,
+        "recall": 0.8571,
+        "precision": 0.0499
+       },
+       "tol_50": {
+        "tp": 155,
+        "pred": 3008,
+        "ref": 175,
+        "recall": 0.8857,
+        "precision": 0.0515
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 149,
+        "pred": 3008,
+        "ref": 174,
+        "recall": 0.8563,
+        "precision": 0.0495
+       },
+       "tol_3": {
+        "tp": 149,
+        "pred": 3008,
+        "ref": 174,
+        "recall": 0.8563,
+        "precision": 0.0495
+       },
+       "tol_50": {
+        "tp": 152,
+        "pred": 3008,
+        "ref": 174,
+        "recall": 0.8736,
+        "precision": 0.0505
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 659,
+        "pred": 3008,
+        "ref": 696,
+        "recall": 0.9468,
+        "precision": 0.2191
+       },
+       "tol_3": {
+        "tp": 660,
+        "pred": 3008,
+        "ref": 696,
+        "recall": 0.9483,
+        "precision": 0.2194
+       },
+       "tol_50": {
+        "tp": 662,
+        "pred": 3008,
+        "ref": 696,
+        "recall": 0.9511,
+        "precision": 0.2201
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 655,
+        "pred": 3008,
+        "ref": 708,
+        "recall": 0.9251,
+        "precision": 0.2178
+       },
+       "tol_3": {
+        "tp": 656,
+        "pred": 3008,
+        "ref": 708,
+        "recall": 0.9266,
+        "precision": 0.2181
+       },
+       "tol_50": {
+        "tp": 664,
+        "pred": 3008,
+        "ref": 708,
+        "recall": 0.9379,
+        "precision": 0.2207
+       }
+      }
+     },
+     "800_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 155,
+        "pred": 6016,
+        "ref": 175,
+        "recall": 0.8857,
+        "precision": 0.0258
+       },
+       "tol_3": {
+        "tp": 155,
+        "pred": 6016,
+        "ref": 175,
+        "recall": 0.8857,
+        "precision": 0.0258
+       },
+       "tol_50": {
+        "tp": 159,
+        "pred": 6016,
+        "ref": 175,
+        "recall": 0.9086,
+        "precision": 0.0264
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 153,
+        "pred": 6016,
+        "ref": 174,
+        "recall": 0.8793,
+        "precision": 0.0254
+       },
+       "tol_3": {
+        "tp": 153,
+        "pred": 6016,
+        "ref": 174,
+        "recall": 0.8793,
+        "precision": 0.0254
+       },
+       "tol_50": {
+        "tp": 156,
+        "pred": 6016,
+        "ref": 174,
+        "recall": 0.8966,
+        "precision": 0.0259
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 666,
+        "pred": 6016,
+        "ref": 696,
+        "recall": 0.9569,
+        "precision": 0.1107
+       },
+       "tol_3": {
+        "tp": 667,
+        "pred": 6016,
+        "ref": 696,
+        "recall": 0.9583,
+        "precision": 0.1109
+       },
+       "tol_50": {
+        "tp": 670,
+        "pred": 6016,
+        "ref": 696,
+        "recall": 0.9626,
+        "precision": 0.1114
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 662,
+        "pred": 6016,
+        "ref": 708,
+        "recall": 0.935,
+        "precision": 0.11
+       },
+       "tol_3": {
+        "tp": 663,
+        "pred": 6016,
+        "ref": 708,
+        "recall": 0.9364,
+        "precision": 0.1102
+       },
+       "tol_50": {
+        "tp": 674,
+        "pred": 6016,
+        "ref": 708,
+        "recall": 0.952,
+        "precision": 0.112
+       }
+      }
+     },
+     "1500_per_mb": {
+      "start": {
+       "tol_0": {
+        "tp": 160,
+        "pred": 11280,
+        "ref": 175,
+        "recall": 0.9143,
+        "precision": 0.0142
+       },
+       "tol_3": {
+        "tp": 160,
+        "pred": 11280,
+        "ref": 175,
+        "recall": 0.9143,
+        "precision": 0.0142
+       },
+       "tol_50": {
+        "tp": 161,
+        "pred": 11280,
+        "ref": 175,
+        "recall": 0.92,
+        "precision": 0.0143
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 156,
+        "pred": 11280,
+        "ref": 174,
+        "recall": 0.8966,
+        "precision": 0.0138
+       },
+       "tol_3": {
+        "tp": 156,
+        "pred": 11280,
+        "ref": 174,
+        "recall": 0.8966,
+        "precision": 0.0138
+       },
+       "tol_50": {
+        "tp": 157,
+        "pred": 11280,
+        "ref": 174,
+        "recall": 0.9023,
+        "precision": 0.0139
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 667,
+        "pred": 11280,
+        "ref": 696,
+        "recall": 0.9583,
+        "precision": 0.0591
+       },
+       "tol_3": {
+        "tp": 668,
+        "pred": 11280,
+        "ref": 696,
+        "recall": 0.9598,
+        "precision": 0.0592
+       },
+       "tol_50": {
+        "tp": 673,
+        "pred": 11280,
+        "ref": 696,
+        "recall": 0.967,
+        "precision": 0.0597
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 667,
+        "pred": 11280,
+        "ref": 708,
+        "recall": 0.9421,
+        "precision": 0.0591
+       },
+       "tol_3": {
+        "tp": 668,
+        "pred": 11280,
+        "ref": 708,
+        "recall": 0.9435,
+        "precision": 0.0592
+       },
+       "tol_50": {
+        "tp": 681,
+        "pred": 11280,
+        "ref": 708,
+        "recall": 0.9619,
+        "precision": 0.0604
+       }
+      }
+     }
+    }
+   },
+   "decoder_stages": {
+    "eos00_gsf_raw": {
+     "roles": {
+      "start": {
+       "tol_0": {
+        "tp": 84,
+        "pred": 164,
+        "pred_per_mb": 21.81,
+        "ref": 175,
+        "recall": 0.48,
+        "precision": 0.5122
+       },
+       "tol_3": {
+        "tp": 84,
+        "pred": 164,
+        "pred_per_mb": 21.81,
+        "ref": 175,
+        "recall": 0.48,
+        "precision": 0.5122
+       },
+       "tol_50": {
+        "tp": 89,
+        "pred": 164,
+        "pred_per_mb": 21.81,
+        "ref": 175,
+        "recall": 0.5086,
+        "precision": 0.5427
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 102,
+        "pred": 152,
+        "pred_per_mb": 20.21,
+        "ref": 174,
+        "recall": 0.5862,
+        "precision": 0.6711
+       },
+       "tol_3": {
+        "tp": 102,
+        "pred": 152,
+        "pred_per_mb": 20.21,
+        "ref": 174,
+        "recall": 0.5862,
+        "precision": 0.6711
+       },
+       "tol_50": {
+        "tp": 104,
+        "pred": 152,
+        "pred_per_mb": 20.21,
+        "ref": 174,
+        "recall": 0.5977,
+        "precision": 0.6842
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 538,
+        "pred": 676,
+        "pred_per_mb": 89.89,
+        "ref": 696,
+        "recall": 0.773,
+        "precision": 0.7959
+       },
+       "tol_3": {
+        "tp": 538,
+        "pred": 676,
+        "pred_per_mb": 89.89,
+        "ref": 696,
+        "recall": 0.773,
+        "precision": 0.7959
+       },
+       "tol_50": {
+        "tp": 543,
+        "pred": 676,
+        "pred_per_mb": 89.89,
+        "ref": 696,
+        "recall": 0.7802,
+        "precision": 0.8033
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 530,
+        "pred": 675,
+        "pred_per_mb": 89.76,
+        "ref": 708,
+        "recall": 0.7486,
+        "precision": 0.7852
+       },
+       "tol_3": {
+        "tp": 531,
+        "pred": 675,
+        "pred_per_mb": 89.76,
+        "ref": 708,
+        "recall": 0.75,
+        "precision": 0.7867
+       },
+       "tol_50": {
+        "tp": 539,
+        "pred": 675,
+        "pred_per_mb": 89.76,
+        "ref": 708,
+        "recall": 0.7613,
+        "precision": 0.7985
+       }
+      }
+     },
+     "orf_and_fusions": {
+      "n_tx": 181,
+      "n_int_stop": 74,
+      "n_fused": 6
+     }
+    },
+    "eos00_gsf_v2s": {
+     "roles": {
+      "start": {
+       "tol_0": {
+        "tp": 88,
+        "pred": 164,
+        "pred_per_mb": 21.81,
+        "ref": 175,
+        "recall": 0.5029,
+        "precision": 0.5366
+       },
+       "tol_3": {
+        "tp": 88,
+        "pred": 164,
+        "pred_per_mb": 21.81,
+        "ref": 175,
+        "recall": 0.5029,
+        "precision": 0.5366
+       },
+       "tol_50": {
+        "tp": 89,
+        "pred": 164,
+        "pred_per_mb": 21.81,
+        "ref": 175,
+        "recall": 0.5086,
+        "precision": 0.5427
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 103,
+        "pred": 152,
+        "pred_per_mb": 20.21,
+        "ref": 174,
+        "recall": 0.592,
+        "precision": 0.6776
+       },
+       "tol_3": {
+        "tp": 103,
+        "pred": 152,
+        "pred_per_mb": 20.21,
+        "ref": 174,
+        "recall": 0.592,
+        "precision": 0.6776
+       },
+       "tol_50": {
+        "tp": 104,
+        "pred": 152,
+        "pred_per_mb": 20.21,
+        "ref": 174,
+        "recall": 0.5977,
+        "precision": 0.6842
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 530,
+        "pred": 679,
+        "pred_per_mb": 90.29,
+        "ref": 696,
+        "recall": 0.7615,
+        "precision": 0.7806
+       },
+       "tol_3": {
+        "tp": 532,
+        "pred": 679,
+        "pred_per_mb": 90.29,
+        "ref": 696,
+        "recall": 0.7644,
+        "precision": 0.7835
+       },
+       "tol_50": {
+        "tp": 543,
+        "pred": 679,
+        "pred_per_mb": 90.29,
+        "ref": 696,
+        "recall": 0.7802,
+        "precision": 0.7997
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 523,
+        "pred": 675,
+        "pred_per_mb": 89.76,
+        "ref": 708,
+        "recall": 0.7387,
+        "precision": 0.7748
+       },
+       "tol_3": {
+        "tp": 524,
+        "pred": 675,
+        "pred_per_mb": 89.76,
+        "ref": 708,
+        "recall": 0.7401,
+        "precision": 0.7763
+       },
+       "tol_50": {
+        "tp": 539,
+        "pred": 675,
+        "pred_per_mb": 89.76,
+        "ref": 708,
+        "recall": 0.7613,
+        "precision": 0.7985
+       }
+      }
+     },
+     "orf_and_fusions": {
+      "n_tx": 181,
+      "n_int_stop": 32,
+      "n_fused": 6
+     }
+    },
+    "eos00_seg050": {
+     "roles": {
+      "start": {
+       "tol_0": {
+        "tp": 87,
+        "pred": 156,
+        "pred_per_mb": 20.74,
+        "ref": 175,
+        "recall": 0.4971,
+        "precision": 0.5577
+       },
+       "tol_3": {
+        "tp": 87,
+        "pred": 156,
+        "pred_per_mb": 20.74,
+        "ref": 175,
+        "recall": 0.4971,
+        "precision": 0.5577
+       },
+       "tol_50": {
+        "tp": 88,
+        "pred": 156,
+        "pred_per_mb": 20.74,
+        "ref": 175,
+        "recall": 0.5029,
+        "precision": 0.5641
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 103,
+        "pred": 145,
+        "pred_per_mb": 19.28,
+        "ref": 174,
+        "recall": 0.592,
+        "precision": 0.7103
+       },
+       "tol_3": {
+        "tp": 103,
+        "pred": 145,
+        "pred_per_mb": 19.28,
+        "ref": 174,
+        "recall": 0.592,
+        "precision": 0.7103
+       },
+       "tol_50": {
+        "tp": 104,
+        "pred": 145,
+        "pred_per_mb": 19.28,
+        "ref": 174,
+        "recall": 0.5977,
+        "precision": 0.7172
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 527,
+        "pred": 663,
+        "pred_per_mb": 88.16,
+        "ref": 696,
+        "recall": 0.7572,
+        "precision": 0.7949
+       },
+       "tol_3": {
+        "tp": 529,
+        "pred": 663,
+        "pred_per_mb": 88.16,
+        "ref": 696,
+        "recall": 0.7601,
+        "precision": 0.7979
+       },
+       "tol_50": {
+        "tp": 540,
+        "pred": 663,
+        "pred_per_mb": 88.16,
+        "ref": 696,
+        "recall": 0.7759,
+        "precision": 0.8145
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 521,
+        "pred": 659,
+        "pred_per_mb": 87.63,
+        "ref": 708,
+        "recall": 0.7359,
+        "precision": 0.7906
+       },
+       "tol_3": {
+        "tp": 522,
+        "pred": 659,
+        "pred_per_mb": 87.63,
+        "ref": 708,
+        "recall": 0.7373,
+        "precision": 0.7921
+       },
+       "tol_50": {
+        "tp": 535,
+        "pred": 659,
+        "pred_per_mb": 87.63,
+        "ref": 708,
+        "recall": 0.7556,
+        "precision": 0.8118
+       }
+      }
+     },
+     "orf_and_fusions": {
+      "n_tx": 171,
+      "n_int_stop": 26,
+      "n_fused": 6
+     }
+    },
+    "eos05_b2_gsf_raw": {
+     "roles": {
+      "start": {
+       "tol_0": {
+        "tp": 88,
+        "pred": 185,
+        "pred_per_mb": 24.6,
+        "ref": 175,
+        "recall": 0.5029,
+        "precision": 0.4757
+       },
+       "tol_3": {
+        "tp": 88,
+        "pred": 185,
+        "pred_per_mb": 24.6,
+        "ref": 175,
+        "recall": 0.5029,
+        "precision": 0.4757
+       },
+       "tol_50": {
+        "tp": 94,
+        "pred": 185,
+        "pred_per_mb": 24.6,
+        "ref": 175,
+        "recall": 0.5371,
+        "precision": 0.5081
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 109,
+        "pred": 175,
+        "pred_per_mb": 23.27,
+        "ref": 174,
+        "recall": 0.6264,
+        "precision": 0.6229
+       },
+       "tol_3": {
+        "tp": 109,
+        "pred": 175,
+        "pred_per_mb": 23.27,
+        "ref": 174,
+        "recall": 0.6264,
+        "precision": 0.6229
+       },
+       "tol_50": {
+        "tp": 111,
+        "pred": 175,
+        "pred_per_mb": 23.27,
+        "ref": 174,
+        "recall": 0.6379,
+        "precision": 0.6343
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 554,
+        "pred": 719,
+        "pred_per_mb": 95.61,
+        "ref": 696,
+        "recall": 0.796,
+        "precision": 0.7705
+       },
+       "tol_3": {
+        "tp": 554,
+        "pred": 719,
+        "pred_per_mb": 95.61,
+        "ref": 696,
+        "recall": 0.796,
+        "precision": 0.7705
+       },
+       "tol_50": {
+        "tp": 559,
+        "pred": 719,
+        "pred_per_mb": 95.61,
+        "ref": 696,
+        "recall": 0.8032,
+        "precision": 0.7775
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 546,
+        "pred": 718,
+        "pred_per_mb": 95.48,
+        "ref": 708,
+        "recall": 0.7712,
+        "precision": 0.7604
+       },
+       "tol_3": {
+        "tp": 547,
+        "pred": 718,
+        "pred_per_mb": 95.48,
+        "ref": 708,
+        "recall": 0.7726,
+        "precision": 0.7618
+       },
+       "tol_50": {
+        "tp": 555,
+        "pred": 718,
+        "pred_per_mb": 95.48,
+        "ref": 708,
+        "recall": 0.7839,
+        "precision": 0.773
+       }
+      }
+     },
+     "orf_and_fusions": {
+      "n_tx": 206,
+      "n_int_stop": 89,
+      "n_fused": 6
+     }
+    },
+    "eos05_b2_gsf_v2s": {
+     "roles": {
+      "start": {
+       "tol_0": {
+        "tp": 93,
+        "pred": 185,
+        "pred_per_mb": 24.6,
+        "ref": 175,
+        "recall": 0.5314,
+        "precision": 0.5027
+       },
+       "tol_3": {
+        "tp": 93,
+        "pred": 185,
+        "pred_per_mb": 24.6,
+        "ref": 175,
+        "recall": 0.5314,
+        "precision": 0.5027
+       },
+       "tol_50": {
+        "tp": 94,
+        "pred": 185,
+        "pred_per_mb": 24.6,
+        "ref": 175,
+        "recall": 0.5371,
+        "precision": 0.5081
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 110,
+        "pred": 173,
+        "pred_per_mb": 23.0,
+        "ref": 174,
+        "recall": 0.6322,
+        "precision": 0.6358
+       },
+       "tol_3": {
+        "tp": 110,
+        "pred": 173,
+        "pred_per_mb": 23.0,
+        "ref": 174,
+        "recall": 0.6322,
+        "precision": 0.6358
+       },
+       "tol_50": {
+        "tp": 111,
+        "pred": 173,
+        "pred_per_mb": 23.0,
+        "ref": 174,
+        "recall": 0.6379,
+        "precision": 0.6416
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 546,
+        "pred": 722,
+        "pred_per_mb": 96.01,
+        "ref": 696,
+        "recall": 0.7845,
+        "precision": 0.7562
+       },
+       "tol_3": {
+        "tp": 548,
+        "pred": 722,
+        "pred_per_mb": 96.01,
+        "ref": 696,
+        "recall": 0.7874,
+        "precision": 0.759
+       },
+       "tol_50": {
+        "tp": 559,
+        "pred": 722,
+        "pred_per_mb": 96.01,
+        "ref": 696,
+        "recall": 0.8032,
+        "precision": 0.7742
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 539,
+        "pred": 718,
+        "pred_per_mb": 95.48,
+        "ref": 708,
+        "recall": 0.7613,
+        "precision": 0.7507
+       },
+       "tol_3": {
+        "tp": 540,
+        "pred": 718,
+        "pred_per_mb": 95.48,
+        "ref": 708,
+        "recall": 0.7627,
+        "precision": 0.7521
+       },
+       "tol_50": {
+        "tp": 555,
+        "pred": 718,
+        "pred_per_mb": 95.48,
+        "ref": 708,
+        "recall": 0.7839,
+        "precision": 0.773
+       }
+      }
+     },
+     "orf_and_fusions": {
+      "n_tx": 206,
+      "n_int_stop": 41,
+      "n_fused": 6
+     }
+    },
+    "eos05_b2_seg050": {
+     "roles": {
+      "start": {
+       "tol_0": {
+        "tp": 92,
+        "pred": 172,
+        "pred_per_mb": 22.87,
+        "ref": 175,
+        "recall": 0.5257,
+        "precision": 0.5349
+       },
+       "tol_3": {
+        "tp": 92,
+        "pred": 172,
+        "pred_per_mb": 22.87,
+        "ref": 175,
+        "recall": 0.5257,
+        "precision": 0.5349
+       },
+       "tol_50": {
+        "tp": 93,
+        "pred": 172,
+        "pred_per_mb": 22.87,
+        "ref": 175,
+        "recall": 0.5314,
+        "precision": 0.5407
+       }
+      },
+      "stop": {
+       "tol_0": {
+        "tp": 110,
+        "pred": 161,
+        "pred_per_mb": 21.41,
+        "ref": 174,
+        "recall": 0.6322,
+        "precision": 0.6832
+       },
+       "tol_3": {
+        "tp": 110,
+        "pred": 161,
+        "pred_per_mb": 21.41,
+        "ref": 174,
+        "recall": 0.6322,
+        "precision": 0.6832
+       },
+       "tol_50": {
+        "tp": 111,
+        "pred": 161,
+        "pred_per_mb": 21.41,
+        "ref": 174,
+        "recall": 0.6379,
+        "precision": 0.6894
+       }
+      },
+      "donor": {
+       "tol_0": {
+        "tp": 543,
+        "pred": 689,
+        "pred_per_mb": 91.62,
+        "ref": 696,
+        "recall": 0.7802,
+        "precision": 0.7881
+       },
+       "tol_3": {
+        "tp": 545,
+        "pred": 689,
+        "pred_per_mb": 91.62,
+        "ref": 696,
+        "recall": 0.783,
+        "precision": 0.791
+       },
+       "tol_50": {
+        "tp": 556,
+        "pred": 689,
+        "pred_per_mb": 91.62,
+        "ref": 696,
+        "recall": 0.7989,
+        "precision": 0.807
+       }
+      },
+      "acceptor": {
+       "tol_0": {
+        "tp": 537,
+        "pred": 685,
+        "pred_per_mb": 91.09,
+        "ref": 708,
+        "recall": 0.7585,
+        "precision": 0.7839
+       },
+       "tol_3": {
+        "tp": 538,
+        "pred": 685,
+        "pred_per_mb": 91.09,
+        "ref": 708,
+        "recall": 0.7599,
+        "precision": 0.7854
+       },
+       "tol_50": {
+        "tp": 551,
+        "pred": 685,
+        "pred_per_mb": 91.09,
+        "ref": 708,
+        "recall": 0.7782,
+        "precision": 0.8044
+       }
+      }
+     },
+     "orf_and_fusions": {
+      "n_tx": 191,
+      "n_int_stop": 31,
+      "n_fused": 6
+     }
+    }
+   }
+  }
+ }
+}

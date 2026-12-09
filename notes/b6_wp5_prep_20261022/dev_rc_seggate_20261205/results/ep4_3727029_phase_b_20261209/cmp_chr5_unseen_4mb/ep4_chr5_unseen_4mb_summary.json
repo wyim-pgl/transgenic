@@ -1,0 +1,281 @@
+{
+ "n_test_ref_mrna": 1317,
+ "arms": {
+  "ep4_dn_d2_raw": {
+   "test_scores": {
+    "n_ref_cds": 5366,
+    "n_pred_cds": 4893,
+    "n_ref_tx": 1231,
+    "n_pred_tx": 986,
+    "cds_bp_f1": 0.8868386366437515,
+    "boundary_f1": 0.7885708636116466,
+    "interval_f1": 0.6973389219222147,
+    "cds_tx_exact": 0.3103292737934145,
+    "intron_chain_exact": 0.3127853881278539
+   },
+   "test_orf_fusions": {
+    "n_tx": 1016,
+    "n_int_stop_tx": 341,
+    "n_fused_tx": 102,
+    "n_fused_ref_genes": 114,
+    "exact_ref_genes": 344,
+    "n_ref_genes": 1027
+   },
+   "test_intergenic_bp": 75209,
+   "test_gffcompare": {
+    "status": "ok",
+    "levels": {
+     "base": {
+      "sn": 86.8,
+      "sp": 90.6,
+      "f1": 88.65930101465615
+     },
+     "exon": {
+      "sn": 68.9,
+      "sp": 75.4,
+      "f1": 72.00360360360361
+     },
+     "intron": {
+      "sn": 76.3,
+      "sp": 82.1,
+      "f1": 79.09381313131314
+     },
+     "intron_chain": {
+      "sn": 28.3,
+      "sp": 33.6,
+      "f1": 30.723101777059775
+     },
+     "transcript": {
+      "sn": 22.0,
+      "sp": 27.0,
+      "f1": 24.244897959183675
+     },
+     "locus": {
+      "sn": 26.7,
+      "sp": 31.8,
+      "f1": 29.027692307692305
+     }
+    }
+   },
+   "chr5_empty_32_tiles": {
+    "n_tiles": 878,
+    "n_empty_ref_tiles": 32,
+    "n_empty_ref_tiles_fp": 16,
+    "empty_tile_fp_rate": 0.5,
+    "empty_tile_fp_tx": 29,
+    "empty_tile_fp_bp": 18501,
+    "total_ref_cds_bp": 7784758,
+    "total_pred_cds_bp": 1374264,
+    "pred_bp_outside_ref_cds": 164025,
+    "pred_bp_outside_ref_gene_span": 138444
+   }
+  },
+  "ep4_dn_d2_seg050": {
+   "test_scores": {
+    "n_ref_cds": 5366,
+    "n_pred_cds": 4815,
+    "n_ref_tx": 1231,
+    "n_pred_tx": 952,
+    "cds_bp_f1": 0.8945283581649716,
+    "boundary_f1": 0.7948194271481943,
+    "interval_f1": 0.7040565759748552,
+    "cds_tx_exact": 0.31607879065506184,
+    "intron_chain_exact": 0.31815561959654176
+   },
+   "test_orf_fusions": {
+    "n_tx": 982,
+    "n_int_stop_tx": 308,
+    "n_fused_tx": 101,
+    "n_fused_ref_genes": 112,
+    "exact_ref_genes": 345,
+    "n_ref_genes": 1027
+   },
+   "test_intergenic_bp": 64394,
+   "test_gffcompare": {
+    "status": "ok",
+    "levels": {
+     "base": {
+      "sn": 86.3,
+      "sp": 92.8,
+      "f1": 89.4320491345617
+     },
+     "exon": {
+      "sn": 69.0,
+      "sp": 76.8,
+      "f1": 72.69135802469135
+     },
+     "intron": {
+      "sn": 76.4,
+      "sp": 83.2,
+      "f1": 79.65513784461152
+     },
+     "intron_chain": {
+      "sn": 28.5,
+      "sp": 34.5,
+      "f1": 31.214285714285715
+     },
+     "transcript": {
+      "sn": 22.2,
+      "sp": 28.1,
+      "f1": 24.803976143141156
+     },
+     "locus": {
+      "sn": 26.9,
+      "sp": 33.3,
+      "f1": 29.759800664451824
+     }
+    }
+   },
+   "chr5_empty_32_tiles": {
+    "n_tiles": 878,
+    "n_empty_ref_tiles": 32,
+    "n_empty_ref_tiles_fp": 6,
+    "empty_tile_fp_rate": 0.1875,
+    "empty_tile_fp_tx": 5,
+    "empty_tile_fp_bp": 2943,
+    "total_ref_cds_bp": 7784758,
+    "total_pred_cds_bp": 1289781,
+    "pred_bp_outside_ref_cds": 99585,
+    "pred_bp_outside_ref_gene_span": 81566
+   }
+  },
+  "ep4_dag_de_novo": {
+   "test_scores": {
+    "n_ref_cds": 5366,
+    "n_pred_cds": 4632,
+    "n_ref_tx": 1231,
+    "n_pred_tx": 857,
+    "cds_bp_f1": 0.9192641610962581,
+    "boundary_f1": 0.8850603748800081,
+    "interval_f1": 0.8473694738947789,
+    "cds_tx_exact": 0.5737547892720306,
+    "intron_chain_exact": 0.6165960024227741
+   },
+   "test_orf_fusions": {
+    "n_tx": 857,
+    "n_int_stop_tx": 0,
+    "n_fused_tx": 8,
+    "n_fused_ref_genes": 17,
+    "exact_ref_genes": 599,
+    "n_ref_genes": 1027
+   },
+   "test_intergenic_bp": 32865,
+   "test_gffcompare": {
+    "status": "ok",
+    "levels": {
+     "base": {
+      "sn": 87.5,
+      "sp": 96.8,
+      "f1": 91.91535539880628
+     },
+     "exon": {
+      "sn": 79.7,
+      "sp": 92.1,
+      "f1": 85.45250291036088
+     },
+     "intron": {
+      "sn": 84.5,
+      "sp": 95.2,
+      "f1": 89.53144129104064
+     },
+     "intron_chain": {
+      "sn": 52.6,
+      "sp": 74.1,
+      "f1": 61.525808997632204
+     },
+     "transcript": {
+      "sn": 40.9,
+      "sp": 59.4,
+      "f1": 48.44386839481555
+     },
+     "locus": {
+      "sn": 49.6,
+      "sp": 59.4,
+      "f1": 54.05944954128441
+     }
+    }
+   },
+   "chr5_empty_32_tiles": {
+    "n_tiles": 878,
+    "n_empty_ref_tiles": 32,
+    "n_empty_ref_tiles_fp": 1,
+    "empty_tile_fp_rate": 0.03125,
+    "empty_tile_fp_tx": 1,
+    "empty_tile_fp_bp": 369,
+    "total_ref_cds_bp": 7784758,
+    "total_pred_cds_bp": 7057272,
+    "pred_bp_outside_ref_cds": 174406,
+    "pred_bp_outside_ref_gene_span": 144334
+   }
+  },
+  "helixer": {
+   "test_scores": {
+    "n_ref_cds": 5366,
+    "n_pred_cds": 5136,
+    "n_ref_tx": 1231,
+    "n_pred_tx": 1013,
+    "cds_bp_f1": 0.9686146068541396,
+    "boundary_f1": 0.9173597423200808,
+    "interval_f1": 0.8834507712816606,
+    "cds_tx_exact": 0.6639928698752228,
+    "intron_chain_exact": 0.6555491661874641
+   },
+   "test_orf_fusions": {
+    "n_tx": 1013,
+    "n_int_stop_tx": 0,
+    "n_fused_tx": 4,
+    "n_fused_ref_genes": 8,
+    "exact_ref_genes": 745,
+    "n_ref_genes": 1027
+   },
+   "test_intergenic_bp": 28722,
+   "test_gffcompare": {
+    "status": "ok",
+    "levels": {
+     "base": {
+      "sn": 96.6,
+      "sp": 97.1,
+      "f1": 96.84935467217346
+     },
+     "exon": {
+      "sn": 87.4,
+      "sp": 91.2,
+      "f1": 89.2595744680851
+     },
+     "intron": {
+      "sn": 89.3,
+      "sp": 92.1,
+      "f1": 90.67839029768467
+     },
+     "intron_chain": {
+      "sn": 58.9,
+      "sp": 73.5,
+      "f1": 65.39501510574017
+     },
+     "transcript": {
+      "sn": 45.8,
+      "sp": 56.3,
+      "f1": 50.51008814887365
+     },
+     "locus": {
+      "sn": 55.6,
+      "sp": 56.3,
+      "f1": 55.94781054512957
+     }
+    }
+   },
+   "chr5_empty_32_tiles": {
+    "n_tiles": 878,
+    "n_empty_ref_tiles": 32,
+    "n_empty_ref_tiles_fp": 5,
+    "empty_tile_fp_rate": 0.15625,
+    "empty_tile_fp_tx": 18,
+    "empty_tile_fp_bp": 14001,
+    "total_ref_cds_bp": 7784758,
+    "total_pred_cds_bp": 7829475,
+    "pred_bp_outside_ref_cds": 298817,
+    "pred_bp_outside_ref_gene_span": 262161
+   }
+  }
+ }
+}

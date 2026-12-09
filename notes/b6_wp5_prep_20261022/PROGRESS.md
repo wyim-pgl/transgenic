@@ -1170,4 +1170,9 @@ User instruction (10-22): start WP5 preparation items 1 (input/scoring inventory
     - `cohort180`: DN `tx 0.3645 / ic 0.3836`, EV `tx 0.3981 / ic 0.4237`; `valid240`: DN `tx 0.3258 / ic 0.3969` (`emp 2/52`), EV `bp 0.8034 / tx 0.3636 / ic 0.4361` (`emp 2/52`).
     - `Chr5`: 전장 DN `bp 0.9271 / tx 0.5611 / ic 0.6025 / exact 3,622 / fused 48(99) / BUSCO 601 / OMArk A:98.59%`, 미접촉 `4.13-Mb` `tx 0.5738 / ic 0.6166 / bp 0.9193` (`exact 599/1,027`).
     - `Chr4`: DN `bp 0.9274 / tx 0.5378 / ic 0.5756 / exact 2,278` (병합 전 `2,339`) / `fused 65` / `missed 719` / `BUSCO 363` / `OMArk A:98.71%` (`1-Mb tx 0.6037`); EV **`bp 0.9513 / tx 0.6823 (+5.63%p vs Helixer) / ic 0.7065 (+8.45%p) / exact 2,982` (병합 전 `3,007`, vs `Helixer 2,871`) / `fused 20` (`Helixer 22`) / `BUSCO 382` / `OMArk A:98.62%`** (`ev_rc` 단독정확 `387` vs `Helixer 276`).
-  - Phase B (`run_ep4_phase_b.sh` `B2/D2 + seg>=0.50` 고정 대조) `pgl-gpu` 실행 중(`RUN_WG=0` 먼저 실행 후 전장 `Chr4` 후속 예정).
+  - **`#72` Phase B1 (`run_ep4_phase_b.sh` `RUN_WG=0`, `6h34m19s`) 완료 ([DEV_BOUNDARY_AND_DAG_DIAG_20261207.md](dev_rc_seggate_20261205/DEV_BOUNDARY_AND_DAG_DIAG_20261207.md) §9):**
+    - `dev` Stage 1 (`DN eos05_b2_seg050`): `start 0.371→0.429`, `donor 0.557→0.651 (+9.4%p)`, `acceptor 0.538→0.630 (+9.2%p)`; `EV` `* 46→31`.
+    - `holdout B2+seg050`: `DN` `0.7608→0.7745 / tx 0.2642`; **`EV`** `0.7709→` **`0.8043 (+3.34%p) / tx 0.3891 / ic 0.4154`** (`129k bp 0.7330 / ic 0.4211 > Helixer`, `emp 2/12`).
+    - `Chr5` 미접촉 `4.13-Mb test + 32` 빈 타일 (`DN D2+seg050`): Ep2 `0.8829 / tx 0.2595 / exact 281` → **Ep4 `0.8945 / tx 0.3161 (+5.66%p) / ic 0.3182 / exact 345`** (`*=308`, `fused 101[112]`, `ig 64,394`, `empty 6/32 [2,943 bp]`).
+    - `cohort180 B2+seg050` (`DN 0.7417/tx 0.2207`, `EV 0.7409/tx 0.2444`) · `valid240 B2+seg050` (`DN 0.7033/0.1586`, `EV 0.7476/0.2324`, `emp 8/52`).
+  - Phase B2 (`Chr4` 전장 `EV B2+seg050`, `RUN_B5=1`) `pgl-gpu` 실행 중(`Chr4 DN D2+seg050` 후속 예정).
