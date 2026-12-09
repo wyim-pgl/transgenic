@@ -1,13 +1,13 @@
 # ISSUE — transgenic_local 이슈 등록부
 
-마지막 갱신: 2026-12-08 PST (커밋 `f336502` + 비-`Chr4` 미접촉 `Chr5` 검증 반영). 현재 상태는 [.atl/resume.md](.atl/resume.md), 할 일은 [.atl/todo.md](.atl/todo.md),
+마지막 갱신: 2026-12-08 PST (`DeltaAI 3727029` `COMPLETED` · `pgl-gpu` 이관 · `#72` Phase A GPU 실행 중). 현재 상태는 [.atl/resume.md](.atl/resume.md), 할 일은 [.atl/todo.md](.atl/todo.md),
 근거 수치는 [PROGRESS.md](notes/b6_wp5_prep_20261022/PROGRESS.md) 및 [DEV_BOUNDARY_AND_DAG_DIAG_20261207.md](notes/b6_wp5_prep_20261022/dev_rc_seggate_20261205/DEV_BOUNDARY_AND_DAG_DIAG_20261207.md). 여기에는 확인된 유효 미완료 이슈 7건(GitHub [`#72`–`#78`](https://github.com/wyim-pgl/transgenic/issues)) 및 부분 수정 완료된 레거시 대기 항목·종결 기록을 관리한다.
 
 ## Blocker
-없음 (로컬 실행 가능 코드·게이트·보정 작업 전부 반영·검증 완료; 현재 자원 완료 또는 저자 결정 대기).
+없음 (`3727029` 완료로 `#72` 차단 해제; 현재 `pgl-gpu`에서 `#72` Phase A/B 재평가 실행 중).
 
 ## In Progress (실행 중)
-- **[#72](https://github.com/wyim-pgl/transgenic/issues/72) Step 3 Epoch 3–4 연장 학습 (`DeltaAI 3727029`, `step3-ep34-v2`) 완료 대기 및 후속 Stage 4 / Step 2 DAG (`FWD+RC`) 재평가.** `RUNNING` (`Start 2026-12-07T21:40:53 CST`, Epoch 3 `upd=5964 sc=1.2646` 완료 및 `best_valid.pt` `Dec 8 10:43` 갱신, `Elapsed 18:08:19`, `[Step3 ep=4/4 upd=6700/7952] loss=1.578 lr_new=2.40e-05 peak_vram=66.08GB`, `--epochs 4 --resume auto`, 30분 데몬 크론 `task-400` 감시 중). 완료 및 `TRAINING_DONE` 확인 시 `best_valid.pt`·`train_history.json`을 `pgl-gpu`로 회수하여 `cohort180`·`holdout`·`valid_clean_240`·`Chr5 test 4.13-Mb`·`Chr4`에서 `D2/B2 + seg>=0.50` 고정 대조 및 `Step 2 DAG (FWD+RC)` 재평가.
+- **[#72](https://github.com/wyim-pgl/transgenic/issues/72) Step 3 Epoch 3–4 (`DeltaAI 3727029`, `step3-ep34-v2`) Phase A 완료 · Phase B (`B2/D2 + seg>=0.50`) 실행 중.** `3727029` `COMPLETED 0:0` (`TRAINING_DONE upd=7952 sc=1.2673`, `best_valid.pt` `2b73712a…` / `epoch_03.pt` `af857a32…` SHA-256 이관, `task-400` 종료). **Phase A (`Step 2 DAG FWD+RC`) 완료:** `holdout` DN `tx 0.3596→0.4038`/EV `0.4377→0.4589` (`Ep3 0.4672`), `cohort180` `0.3645/0.3981`, `valid240` `0.3258/0.3636` (`emp 2/52`), `Chr5` DN `tx 0.5611` (`4.13-Mb test 0.5738`), **`Chr4` DN `tx 0.5378 / exact 2,278 (pre 2,339) / fused 115→65` & EV `tx 0.6823 / ic 0.7065 / exact 2,982 (pre 3,007) / fused 60→20` (`BUSCO 382`, `OMArk A:98.62%`)**. 현재 `pgl-gpu`에서 Phase B (`B2/D2 + seg>=0.50`) 실행 중.
 
 ## Waiting (자원·저자 결정 대기 — GitHub `#73`–`#78` 및 외부 의존 오픈 이슈)
 - **[#73](https://github.com/wyim-pgl/transgenic/issues/73) Track B 밀집 헤드 재학습 — `Chr4`/`Chr5` `de_novo` 격차 및 EV 누락 `489` 유전자 해소 (`3727029` 결과 의존).** `eval_step2_dag_oof.py`/`step2_dag_rc_ensemble.py` 캐시 SHA-256 무결성 가드(`meta.json`) 반영(`c4e73ef`) 및 비-`Chr4` 미접촉 `Chr5 test 4.13-Mb` 기준선 확정(`dag_de_novo tx 0.5418 / ic 0.5782` vs `Helixer 0.6640 / 0.6555`, `Base Sn 86.8%` vs `96.6%`). `3727029` 회수 후 경계/간기 대조 학습, `evidence_proj` / `Hyena` 해동, `129k` 가중 재학습 설계 예정.

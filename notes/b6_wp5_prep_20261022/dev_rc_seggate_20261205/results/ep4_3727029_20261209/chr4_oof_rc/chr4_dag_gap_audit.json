@@ -1,0 +1,74 @@
+{
+ "n_ref_genes": 4128,
+ "arms": {
+  "dag_de_novo_rc": {
+   "counts": {
+    "exact": 2278,
+    "inexact_other": 1066,
+    "fused": 65,
+    "missed": 719
+   },
+   "missed_detail": {
+    "single": 348,
+    "multi": 371,
+    "lt180bp": 91
+   },
+   "inexact": {
+    "splice_error_or_alt": 520,
+    "truncated_subset_introns": 258,
+    "introns_exact_terminal_start_or_stop": 158,
+    "single_exon_start_or_stop": 102,
+    "split_into_multi_preds": 28
+   }
+  },
+  "dag_evidence_on_rc": {
+   "counts": {
+    "exact": 2982,
+    "inexact_other": 624,
+    "fused": 20,
+    "missed": 502
+   },
+   "missed_detail": {
+    "single": 257,
+    "multi": 245,
+    "lt180bp": 91
+   },
+   "inexact": {
+    "splice_error_or_alt": 284,
+    "truncated_subset_introns": 149,
+    "introns_exact_terminal_start_or_stop": 89,
+    "single_exon_start_or_stop": 71,
+    "split_into_multi_preds": 31
+   }
+  },
+  "helixer": {
+   "counts": {
+    "exact": 2871,
+    "inexact_other": 915,
+    "fused": 22,
+    "missed": 320
+   },
+   "missed_detail": {
+    "single": 170,
+    "multi": 150,
+    "lt180bp": 85
+   },
+   "inexact": {
+    "splice_error_or_alt": 647,
+    "truncated_subset_introns": 65,
+    "introns_exact_terminal_start_or_stop": 79,
+    "single_exon_start_or_stop": 49,
+    "split_into_multi_preds": 75
+   }
+  }
+ },
+ "pairwise": {
+  "ev_rc_exact_helixer_not": 387,
+  "helixer_exact_ev_rc_not": 276,
+  "ev_rc_missed_helixer_exact": 113,
+  "ev_rc_exact_helixer_missed": 17,
+  "dn_rc_and_ev_rc_exact": 2185,
+  "dn_rc_only_exact": 93,
+  "ev_rc_only_exact": 797
+ }
+}
