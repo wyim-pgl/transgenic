@@ -8,6 +8,13 @@ TransGenic is a transformer for DNA-to-annotation machine translation. Gene anno
 > 어긋나는 부분에는 `❌ SUPERSEDED` / `⚠️ CAUTION` 마커를 달아 두었고, **기각·제외된 것의 정본 목록은**
 > **[`quarantine.md`](quarantine.md)** 에 있다. 전수 확인: `grep -n 'SUPERSEDED\|CAUTION (' README.md`.
 
+### Project Operations & Handoff Navigation (2026-12-09)
+
+- **Agent rules & recovery:** [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md)
+- **Live state & daily order log:** [resume.md](resume.md) → [.atl/resume.md](.atl/resume.md) · [mydocs/orders/20261209.md](mydocs/orders/20261209.md) · [notes/b6_wp5_prep_20261022/PROGRESS.md](notes/b6_wp5_prep_20261022/PROGRESS.md)
+- **Intent, TODOs, issues, quarantine:** [INTENTION.md](INTENTION.md) ([.atl/intent.md](.atl/intent.md)) · [TODO.md](TODO.md) ([.atl/todo.md](.atl/todo.md)) · [ISSUE.md](ISSUE.md) · [QUARANTINE.md](QUARANTINE.md) ([.atl/quarantine.md](.atl/quarantine.md))
+- **Current Step 3 (`3727029` Epoch 3–4) & Step 2 DAG benchmark report:** [DEV_BOUNDARY_AND_DAG_DIAG_20261207.md](notes/b6_wp5_prep_20261022/dev_rc_seggate_20261205/DEV_BOUNDARY_AND_DAG_DIAG_20261207.md) (§8–10)
+
 
 ## Table of Contents
 

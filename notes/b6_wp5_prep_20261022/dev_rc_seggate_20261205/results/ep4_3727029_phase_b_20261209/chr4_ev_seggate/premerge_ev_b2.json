@@ -1,0 +1,9 @@
+{
+ "n_tiles": 604,
+ "n_valid_tiles": 592,
+ "n_raw_candidates": 5480,
+ "n_unique_premerge_tx": 5090,
+ "exact_premerge_ref_genes": 1740,
+ "n_ref_genes": 4128,
+ "exact_premerge_rate": 0.4215
+}

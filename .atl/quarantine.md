@@ -68,3 +68,11 @@
 - `sbatch --test-only` 는 `--export` 값의 경로를 검사하지 않으므로 이 오류를 잡지 못한다.
 - **대신 할 것:** 직전 구간의 `sacct -j <id> -X -P -o SubmitLine%2000` 에서 변수를 복사하고, 제출 전에 `--export` 의 모든 경로를 `ls` 한다. 수정 제출 3672189 는 정상 시작(11-26).
 - 근거: [PROGRESS.md](../notes/b6_wp5_prep_20261022/PROGRESS.md) 11-24 항목.
+
+## §1t. 2026-12-08–09 — Step 2 DAG · 3727029 · 전장 평가 재발 방지
+- **체크포인트 전환 시 무메타/구캐시 재사용 금지:** `eval_step2_dag_oof.py`·`eval_chr4_seggate.py`·`diag_dev_boundaries_and_chr4_bridges.py`에 새 `--ckpt`를 넘길 때는 반드시 새 `--out-dir`(또는 `--overwrite-cache`)와 최신 `--repo-dir src_head`·`--config src_head/configs/b6_400m_win_v3.json`을 함께 지정한다(`_dag_cache_utils.py` `meta.json` SHA-256 가드 우회 금지).
+- **`eval_chr4_ev_b2.py` 비-Epoch-2 체크포인트 실행 시 `--parity-n 0`:** 기본 `--parity-ref-tiles`는 Epoch 2 `step4_step3_v2_20261204/whole_genome/tiles_progress.jsonl`이므로 Epoch 4 체크포인트에서 생략 시 tile 0에서 의도적으로 실패한다. 또한 `wg_recall_fix_20261205/run_arm.sh`는 Epoch 2 체크포인트·`src_40c96b8`·`SHA256SUMS`가 고정이므로 타 체크포인트는 `wg_recall_driver.py`를 직접 호출한다.
+- **`diag_dev_boundaries_and_chr4_bridges.py --run-dev` 혼합 금지:** Epoch 4 `--ckpt`와 Epoch 2 기본 `--dev-base-records`/`--dev-b2-records`를 섞지 않는다(Phase B처럼 동일 체크포인트의 `records.jsonl`을 생성한 뒤 전달, 또는 밀집 `bnd_logits`만 볼 때는 `audit_ep4_phase_a.py dev-bnd` 사용).
+- **다종 벤치마크에서 공격적 EV 필터(`max_p_ig=0.10, gene_open_pen=30.0`) 임의 적용 금지:** `dev`/`holdout` 정밀도만 소폭 높이고 다종 `cohort180`/`valid240` Ref 적중을 `-16/-19`건 잃는다(`DEV_BOUNDARY_AND_DAG_DIAG_20261207.md` §6). 잠긴 `default_dag_config`(`cand=1500, pen=23.0, max_p_ig=0.25`)만 사용한다.
+- **미완료 전장 `tiles.jsonl` 중간 재개 오인 금지:** `eval_chr4_ev_b2.py`와 `wg_recall_driver.py`는 `summary.json` 없이 `tiles.jsonl` 일부만 남은 경우 중간 타일부터 재개하지 않는다(반드시 `summary.json` 존재 여부로 완료를 확인한 뒤 재실행한다).
+- 근거: [DEV_BOUNDARY_AND_DAG_DIAG_20261207.md](../notes/b6_wp5_prep_20261022/dev_rc_seggate_20261205/DEV_BOUNDARY_AND_DAG_DIAG_20261207.md) §6–§9, [run_ep4_phase_b.sh](../notes/b6_wp5_prep_20261022/dev_rc_seggate_20261205/run_ep4_phase_b.sh).

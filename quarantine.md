@@ -1,6 +1,6 @@
 # quarantine.md — 저장소 격리소
 
-> **CAUTION 2026-11-16 — ARCHIVED BELOW.** 이 파일(루트 `quarantine.md`, 대소문자 구분 없는 파일시스템에서는 `QUARANTINE.md` 와 같은 파일)은 2026-10-12 이전의 과거 기록이다. 반복하지 않을 접근의 현재 정본은 [.atl/quarantine.md](.atl/quarantine.md) (최신 절 "2026-11-16 추가")이다.
+> **CAUTION 2026-11-16 (pointer updated 2026-12-09) — ARCHIVED BELOW.** 이 파일(루트 `quarantine.md`, 대소문자 구분 없는 파일시스템에서는 `QUARANTINE.md` 와 같은 파일)은 2026-10-12 이전의 과거 기록이다. 반복하지 않을 접근의 현재 정본은 [.atl/quarantine.md](.atl/quarantine.md) (최신 절 `"§1t. 2026-12-08–09 — Step 2 DAG · 3727029 · 전장 평가 재발 방지"`)이다.
 
 > **현재 정본(2026-10-12):** [.atl/quarantine.md](.atl/quarantine.md), [.atl/resume.md](.atl/resume.md), [RESTART_HANDOFF_20261012](notes/RESTART_HANDOFF_20261012.md). C2 컴파일 이력에 따른 재개 차이 원인 확인; 운영 수정은 아직 미구현. 아래는 역사 기록이다.
 

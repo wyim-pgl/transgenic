@@ -52,3 +52,11 @@ DeltaCPU 승인 통지 후 bilv-delta-cpu/1,000core-hours와 실제0GPU prefligh
 - **마지막 구간은 A안** (11-20): STOP 없이 max_epochs 22 까지 돌리고 trainer 가 TRAINING_DONE 을 쓴다. 에포크 22 의 마지막 12개 micro-batch 는 적용되지 않는다(기존 동작, 바꾸지 않음). "시간 제한 없음" → ghx4 최대 48 h, 상한 192 GPU-h 로 제출 확인(11-23). 전부 쓰면 연장 누적 740 > 이전에 적은 672 임을 알린 뒤 확인받았다.
 - **미결정:** pronghorn b6_prepare 하위 항목 이관·삭제(학습 종료 뒤 권장). 에포크 22 평가 등록 문서(출력 전 확정). notes/.atl 커밋 여부.
 - **배포 체크포인트는 에포크 22** (11-30; update 45,094, model sha256 da780969…). 디코더 P + 경계 보정 v2s 와 함께 B6 최종 구성이다. valid 12개 구간의 CDS 재현율이 에포크 20 보다 낮다는 점(0.798 vs 0.857)을 알고 내린 결정이다.
+
+## 2026-12-02 – 12-09 Step 2.5 / Step 3 · Step 2 DAG 방향 및 보류 결정
+
+- **Step 2.5 / Step 3 병행 승인 ("둘다 진행", 12-01):** `pgl-gpu` 무학습 Step 2 1-bp 포인터 프로토타입(Step 2.5r V2 `8/8 ALL_PASSED`)과 함께 `T1`-clean Step 3 학습(`DeltaAI 3714718` Ep1–2 완료 12-04; `DeltaAI 3727029` Ep3–4 연장 학습 `upd=7952 best_score=1.2673` 완료 12-09)을 완료했다.
+- **비오염 평가 규율 (12-05–12-09):** 모든 하이퍼파라미터·임계값(`seg_logits >= 0.50`, `DagConfig v2`, `FWD+RC ensemble w_rc=0.25, max_bnd_boost=0.15`, `default_dag_config`)은 비오염 `dev_multitier_t1clean_ev (N=102)`에서만 교정·동결하고, `holdout (N=102)`·`cohort180 (N=180)`·`valid_clean_240 (N=240)`·비-`Chr4` 미접촉 `Chr5 4.13-Mb test (1,027 Ref)`·`Chr4 1.03-Mb test`에서 단일 샷 검증한다.
+- **오픈 결정([ISSUE.md](../ISSUE.md)):** `#72` `3727029` 전장 `Chr4 B2/D2` 대조 마무리 후 `#73` Track B 밀집 헤드 재학습(경계·간기 대조, `evidence_proj`/`Hyena` 해동, `129k` 가중), `#75` AWS CloudBank 자격증명/인스턴스 예산(`48GB` vs `80GB`), `#76` `ISSUE T1` 양방향 마스킹 차기 코퍼스 재구축 범위, `#77` `pronghorn merged/b6_v1 (732 GiB)` 유지/아카이브, `#78` WP5 `300`-loci 파일럿 GPU/정렬 승인이 남아 있다.
+- **논문 집필 원칙 (저자 지시, 2026-12-09):** **논문(Abstract, Results, Discussion, Conclusion 등 원고 본문)을 쓸 때 우리 모델/방법의 약점(`weakness`)·자기 한계 나열이나 사전 방어적 표현을 쓰지 않는다.** 내부 오류·실패 진단은 `notes/`·`PROGRESS.md`·`ISSUE.md`에만 유지하고, 논문에는 검증된 사실 수치와 강점·기여만 직접 서술한다(사실·수치 왜곡은 금지).
+- **작업 규율:** 구현/노트 커밋 전 원격 `git push`는 사용자 명시 요청 없이 실행하지 않으며, 슬럼/원격 작업은 항상 live 상태(`sacct`/`squeue`/프로세스)를 직접 확인한 뒤 기록한다.

@@ -221,5 +221,38 @@ Controls keeping autoregressive decoding fixed (`B2 eos>=0.5 + seg>=0.50` and `C
 | `valid240 (N=240)` | `DN B2+seg050` | `0.1398 / 0.1749` (`0.6096*`) | `0.7033` (`0.721/0.687`) | `0.6221 / 0.5389` | `0.1586` | `0.1836` | `139/234` (`191`) | `8/52` | **`0.3258 / 0.3969`** |
 | `valid240 (N=240)` | `EV B2+seg050` | `0.2214 / 0.2581` (`0.6850*`) | `0.7476` (`0.762/0.734`) | `0.6722 / 0.6016` | `0.2324` | `0.2619` | `150/234` (`198`) | `8/52` | **`0.3636 / 0.4361`** |
 | `Chr5 4.13-Mb test` (`1,027`) | `DN D2+seg050` | `0.2595 / 0.2749` (`0.8829`) | **`0.8945`** (`Sn 86.3/Sp 92.8`) | `0.7948 / 0.7041` | **`0.3161`** | **`0.3182`** | Exact **`345`** (`*=308`, fused `101[112]`) | `6/32` (`2,943 bp`) | **`0.5738 / 0.6166`** (`599`, `*=0`, `1/32`) |
+| `Chr4` whole (`604` tiles) | `EV B2+seg050` | `0.3480 / 0.3484` (`0.8801`, `1,691` pre, `BUSCO 263`, `OMArk A:88.08%`) | **`0.8847`** (`Sn 82.7/Sp 95.1`, `3,343` genes) | **`0.8103 / 0.7425`** | **`0.3637`** | **`0.3591`** | **`3,325/4,128`** (`pre-merge 1,740`, `BUSCO 11.6% [269]`, `OMArk A:88.78%`) | Novel `89/3298` (`vs 105`) | **`0.6823 / 0.7065`** (`2,982`, `BUSCO 382`, `OMArk A:98.62%`) |
 
-(*`cohort180`/`valid240` Ep2 baseline column shows Stage 2 `beam=2+v2s` from `step4_step3_v2_20261204`. Whole-`Chr4` `EV B2+seg050` & `DN D2+seg050` Phase B2 is currently running on `pgl-gpu`.)
+(*`cohort180`/`valid240` Ep2 baseline column shows Stage 2 `beam=2+v2s` from `step4_step3_v2_20261204`. Whole-`Chr4` `EV B2+seg050` Phase B2 is COMPLETE [`results/ep4_3727029_phase_b_20261209/chr4_ev_seggate/`]; raw un-gated `ev_b2` achieves `cds_bp_f1 0.8731 / tx 0.3574 / ic 0.3545 / 3,350 Ref hits`. Remaining Phase B2 arm `Chr4 DN D2+seg050` [`RUN_B6=1`] is running on `pgl-gpu`.)
+
+## 10. 2026-12-09 Addendum — `#74` `evidence_on` Precision Calibration (`CandC`) & `#73` Track B Dense-Head Retraining Pipeline
+
+### 10a. `#74` Ep4 `dev` Error Audit & Single-Shot OOF Verification (`CandC`, CPU 0 GPU)
+
+Auditing `dev (N=102)` Ep4 `Step 2 DAG` `evidence_on` errors (`exact_tp n=89`, `partial_tp n=58`, `nonref_fp n=43 [36,495 bp]`, `emp_fp n=4 [3,729 bp]`) showed that `nonref_fp` calls carry weak/negative boundary LLRs (`s_llr=-1.316`, `t_llr=0.395`) or elevated prior-debiased intergenic probability (`p_ig_deb=0.075–0.391` vs `exact_tp 0.011`) missed by the raw `seg_p_raw` filter (`W_SEG[0]=0.25`), alongside nonzero `evidence_tracks` channels (`[2, 7, 15, 24]`) on `<empty>` `rn=43009`.
+
+- Rejected candidates during `dev` / single-shot OOF check (`pgl-gpu` CPU over cached Ep4 logits): `w_rc=0.35/0.50` regressed `de_novo` (`w_rc=0.25, mb=0.15` kept), and hard post-filter `CandA` (`ig_d<=0.25 & cds_d>=0.60`) cut multi-species recall on `cohort180` (`hits 126->119`, `bp 0.7593->0.7432`) and `valid240` (`hits 155->146`, `bp 0.8034->0.7930`).
+- Locked **`CandC`** in [`step2_dag_decoder.py`](step2_dag_decoder.py) (`default_dag_config("evidence_on")`: **`debias_seg_alpha=0.60, gene_open_pen=25.0, cand_per_mb=1500, max_p_ig=0.25`**; `de_novo` preset unchanged; [`diag_74_candc/`](results/ep4_3727029_20261209/diag_74_candc/)):
+
+| Benchmark (`evidence_on`, Ep4 `FWD+RC`) | Config | `bp_f1` (`P/R`) | `bnd_f1` | `iv_f1` | `tx_f1` | `ic_f1` | Ref Hits (`Pred`) | `<empty> FP` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `dev (N=102)` | Base (`0.50, 23.0`) | `0.8285` (`0.800/0.859`) | `0.7571` | `0.7155` | `0.4352` | `0.4464` | `138/163` (`194`) | `3/12` |
+| `dev (N=102)` | **`CandC` (`0.60, 25.0`)** | **`0.8397`** (**`0.823`**/`0.857`) | **`0.7621`** | **`0.7195`** | **`0.4367`** | **`0.4471`** | `137/163` (`188`) | `3/12` |
+| `holdout (N=102)` | Base (`0.50, 23.0`) | `0.7650` (`0.698/0.846`) | `0.6717` | `0.6377` | `0.4589` | `0.4626` | `117/147` (`173`) | `3/12` |
+| `holdout (N=102)` | **`CandC` (`0.60, 25.0`)** | **`0.7716`** (**`0.709`**/`0.846`) | **`0.6763`** | **`0.6421`** | `0.4589` | **`0.4659`** | **`117/147`** (`173`) | `3/12` |
+| `cohort180 (N=180)` | Base (`0.50, 23.0`) | `0.7593` (`0.871/0.673`) | `0.7233` | `0.6873` | `0.3981` | `0.4237` | `126/216` (`150`) | `0/0` |
+| `cohort180 (N=180)` | **`CandC` (`0.60, 25.0`)** | **`0.7596`** (**`0.884`**/`0.666`) | **`0.7283`** | **`0.6930`** | **`0.4000`** | **`0.4277`** | `124/216` (`143`) | `0/0` |
+| `valid240 (N=240)` | Base (`0.50, 23.0`) | `0.8034` (`0.829/0.779`) | `0.7472` | `0.7000` | `0.3636` | `0.4361` | `155/234` (`190`) | `2/52` |
+| `valid240 (N=240)` | **`CandC` (`0.60, 25.0`)** | `0.8033` (**`0.842`**/`0.768`) | **`0.7535`** | **`0.7079`** | **`0.3714`** | **`0.4456`** | `152/234` (`185`) | `2/52` |
+
+The remaining `holdout` `evidence_on` precision deficit (`bp_p=0.709`, centered on `ev:with_chains` `0.686` and `sp:Vvinifera` `35` pred vs `21` Ref) traces directly to `evidence_proj` staying frozen since B6 Epoch 22 and is transferred to `#73` retraining below.
+
+### 10b. `#73` Ep4 `de_novo` Audit & Track B Retraining Pipeline (`step3_trackb_retrain_20261209/`)
+
+- **`dev` `de_novo` missed (`n=64`) vs exact (`n=72`):** Missed genes are short/single-exon (`med 727.5 vs 1425.0 bp`, `nex 2.0 vs 3.0`, `21/64` single-exon), collapse toward intergenic (`p_dn_ig=0.397 vs 0.035`), have negative endpoints (`s_dn=-1.697, t_dn=-1.657`), and over-index on `129k` (`17` missed vs `12` exact); `bnd_logits` `200/Mb` `de_novo` recall (`0.749/0.718/0.866/0.836`) trails `evidence_on` (`0.817/0.822/0.925/0.914`).
+- **`Chr4` Ep4 DAG stratification (`4,128` Ref):** Largest `de_novo` gaps appear on `len:<300bp` (`DN 14.4%, EV 24.7%`), `ex:10+_ex` (`DN 53.4% vs EV 77.6%, -24.2%p`), `ex:1_exon` (`49.6% vs 64.3%`), and strand asymmetry (`DN + 53.0% vs - 57.4%`, `EV 72.7% vs 71.8%`).
+- **Implemented Track B Retraining Pipeline ([`step3_trackb_retrain_20261209/`](../step3_trackb_retrain_20261209/)):**
+  - [`trackb_retrain_loss.py`](../step3_trackb_retrain_20261209/trackb_retrain_loss.py): `focal_ohem_cross_entropy` (`gamma=1.5` + per-kb top-k hard-negative background mining on class `0`, `W_SEG[0]: 0.25 -> 0.45`, stop weight `1.25x`), `trackb_trainable_flag` (unfreezing `evidence_proj` + `Hyena.layers.4..11` for `80GB` or `10..11` under `--freeze-hyena-to-2` for `48GB`), `enable_hyena_selective_grad_ckpt` (`use_reentrant=False` skipping frozen lower layers), `build_weighted_epoch_order` (`129k` `2x` tier upweighting), and dense-first `compute_trackb_val_score`.
+  - [`train_step3_trackb_ddp.py`](../step3_trackb_retrain_20261209/train_step3_trackb_ddp.py): Warm-starts from Epoch 4 `best_valid.pt` via `TrackBRetrainWrapper` without modifying frozen `step3_dtai_20261202/`, saves unwrapped parameter deltas atomically (`save_trackb_ckpt`), and adds `seg_cds_f1` + `seg_empty_ig_acc` validation metrics.
+  - Cluster launchers ([`run_trackb_retrain_dtai.sbatch`](../step3_trackb_retrain_20261209/run_trackb_retrain_dtai.sbatch), [`run_trackb_retrain_cloudbank.sh`](../step3_trackb_retrain_20261209/run_trackb_retrain_cloudbank.sh)) and unit tests ([`test_step3_trackb_retrain.py`](../step3_trackb_retrain_20261209/test_step3_trackb_retrain.py)).
+  - **Verification (`CUDA_VISIBLE_DEVICES=""` CPU):** `test_step3_trackb_retrain.py` `6/6 OK`; real 451.5M Ep4 `load_warm_model` CPU smoke test passed for both `80GB` (`263,154,027` trainable, `8` Hyena ckpt blocks) and `48GB` (`239,106,027` trainable, `2` ckpt blocks) modes (`loss=21.3682 bnd=4.5998 seg=6.9672`, zero missing grads, frozen `layers.0` untouched, round-trip reload OK); `step2_dag` CPU tests `38 tests OK (1 torch-skipped locally)` / `34 tests OK` on `pgl-gpu`.

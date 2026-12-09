@@ -88,7 +88,12 @@ def default_dag_config(mode: str = "de_novo") -> DagConfig:
     if mode == "de_novo":
         return DagConfig(cand_per_mb=3500, gene_open_pen=23.0, max_p_ig=0.25)
     if mode == "evidence_on":
-        return DagConfig(cand_per_mb=1500, gene_open_pen=23.0, max_p_ig=0.25)
+        return DagConfig(
+            debias_seg_alpha=0.60,
+            cand_per_mb=1500,
+            gene_open_pen=25.0,
+            max_p_ig=0.25,
+        )
     raise ValueError(f"Unsupported mode for default_dag_config: {mode}")
 
 
@@ -661,8 +666,9 @@ def main() -> None:
     ap.add_argument("--min-p-cds-same", type=float, default=0.55)
     ap.add_argument("--max-p-ig", type=float, default=0.25)
     ap.add_argument("--cand-per-mb", type=int, default=3500)
+    ap.add_argument("--ev-debias-seg-alpha", type=float, default=0.60)
     ap.add_argument("--ev-cand-per-mb", type=int, default=1500)
-    ap.add_argument("--ev-gene-open-pen", type=float, default=23.0)
+    ap.add_argument("--ev-gene-open-pen", type=float, default=25.0)
     ap.add_argument("--ev-max-p-ig", type=float, default=0.25)
     ap.add_argument("--shared-cfg", action="store_true", help="Apply identical base flags to both modes instead of EV-calibrated defaults")
     args = ap.parse_args()
@@ -684,6 +690,7 @@ def main() -> None:
     )
     ev_cfg = dn_cfg if args.shared_cfg else dataclasses.replace(
         dn_cfg,
+        debias_seg_alpha=args.ev_debias_seg_alpha,
         cand_per_mb=args.ev_cand_per_mb,
         gene_open_pen=args.ev_gene_open_pen,
         max_p_ig=args.ev_max_p_ig,

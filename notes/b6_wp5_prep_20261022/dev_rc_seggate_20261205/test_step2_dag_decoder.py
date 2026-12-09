@@ -154,10 +154,16 @@ class TestStep2DagDecoder(unittest.TestCase):
         dn_cfg = SD.default_dag_config("de_novo")
         ev_cfg = SD.default_dag_config("evidence_on")
         self.assertAlmostEqual(dn_cfg.max_p_ig, 0.25)
+        self.assertAlmostEqual(dn_cfg.debias_seg_alpha, 0.50)
+        self.assertAlmostEqual(dn_cfg.gene_open_pen, 23.0)
         self.assertEqual(dn_cfg.cand_per_mb, 3500)
         self.assertAlmostEqual(ev_cfg.max_p_ig, 0.25)
+        self.assertAlmostEqual(ev_cfg.debias_seg_alpha, 0.60)
         self.assertEqual(ev_cfg.cand_per_mb, 1500)
-        self.assertAlmostEqual(ev_cfg.gene_open_pen, 23.0)
+        self.assertAlmostEqual(ev_cfg.gene_open_pen, 25.0)
+        mode_map = SD.resolve_mode_configs()
+        self.assertEqual(mode_map["de_novo"], dn_cfg)
+        self.assertEqual(mode_map["evidence_on"], ev_cfg)
         with self.assertRaises(ValueError):
             SD.default_dag_config("unknown_mode")
 
@@ -269,6 +275,34 @@ class TestStep2DagDecoder(unittest.TestCase):
         gsf2, gf2 = SD.decode_window_dag(dna_s, sl, bl, cfg2)
         self.assertEqual(DG.extract_tx_cds_list(gsf2), [("+", [(0, 120), (180, 240)])])
         self.assertEqual(gf2[0]["cds_bp"], 180)
+
+    def test_evidence_on_candc_calibration_rejects_weak_ig_borderline_gene(self):
+        # Verify higher debias_seg_alpha=0.60 + gene_open_pen=25.0 in evidence_on filters marginal FP calls.
+        dna = list("C" * 240)
+        dna[30:180] = list("ATG" + "GCC" * 48 + "TAA")
+        dna_s = "".join(dna)
+        sl, bl = _paint_synthetic_signals(240, [("+", [(30, 180)])])
+        sl[30:180, :] = -8.0
+        sl[30:180, 0] = 3.25
+        for p in range(30, 180):
+            sl[p, 5 + ((p - 30) % 3)] = 5.0
+        bl[30, 0] = 0.0
+        bl[30, 1] = 5.2
+        bl[180, 0] = 0.0
+        bl[180, 2] = 5.2
+
+        base_ev = SD.DagConfig(
+            debias_seg_alpha=0.50,
+            cand_per_mb=1500,
+            gene_open_pen=23.0,
+            max_p_ig=0.25,
+        )
+        candc_ev = SD.default_dag_config("evidence_on")
+        _, gf_base = SD.decode_window_dag(dna_s, sl, bl, base_ev)
+        gsf_candc, gf_candc = SD.decode_window_dag(dna_s, sl, bl, candc_ev)
+        self.assertEqual(len(gf_base), 1)
+        self.assertEqual(gf_candc, [])
+        self.assertEqual(gsf_candc, "<empty>")
 
 
 if __name__ == "__main__":
