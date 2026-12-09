@@ -16,6 +16,58 @@ import step4_core as S4  # noqa: E402
 
 
 class TestChr4Seggate(unittest.TestCase):
+    def test_gffcompare_summary_only_uses_current_successful_stats(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            ref = tmp / "ref.gff3"
+            ref.write_text(
+                "Chr4\tTest\tmRNA\t101\t190\t.\t+\t.\tID=ref\n"
+                "Chr4\tTest\tCDS\t101\t190\t.\t+\t0\tParent=ref\n"
+            )
+            out_dir = tmp / "out"
+            tile = {"start0": 0, "end0": 600, "is_leftmost": True, "is_rightmost": True}
+            arm = {"status": "non-empty-valid", "gsf_v2s": "100|CDS1|190|+|A>CDS1"}
+            rows = [{"ev_b2": arm}]
+
+            gffcompare = tmp / "gffcompare"
+            gffcompare.write_text(
+                "#!/bin/sh\n"
+                "case \"$GFFCOMPARE_TEST_MODE\" in\n"
+                "  success|failure) printf 'Locus level: 10.0 | 20.0 |\\nMissed loci: 1/9\\nNovel loci: 2/8\\n' > \"$4.stats\" ;;\n"
+                "  empty_file) touch \"$4.stats\" ;;\n"
+                "esac\n"
+                "if [ \"$GFFCOMPARE_TEST_MODE\" = failure ]; then exit 1; fi\n"
+            )
+            gffcompare.chmod(0o755)
+
+            from unittest.mock import patch
+
+            def evaluate(mode, records, binary):
+                with patch.dict("os.environ", GFFCOMPARE_TEST_MODE=mode):
+                    summary, _ = ECS.filter_and_reconcile_arm(
+                        records, [tile], "Chr4", 600, "ev_b2", 0.0, 50,
+                        ref, None, binary, out_dir, "tg_test",
+                    )
+                return summary
+
+            for mode, records, binary, status in (
+                ("skipped", rows, None, "skipped_no_gffcompare"),
+                ("empty_prediction", [], str(gffcompare), "empty_prediction"),
+                ("failure", rows, str(gffcompare), "error"),
+                ("no_file", rows, str(gffcompare), "error"),
+                ("empty_file", rows, str(gffcompare), "error"),
+            ):
+                with self.subTest(mode=mode):
+                    success = evaluate("success", rows, str(gffcompare))
+                    self.assertEqual(success["gffcompare"]["status"], "ok")
+                    self.assertEqual(success["loci_counts"], {
+                        "missed_loci": 1, "missed_loci_total": 9, "novel_loci": 2, "novel_loci_total": 8,
+                    })
+                    self.assertIn("Missed loci: 1/9", (out_dir / "cmp.stats").read_text())
+                    current = evaluate(mode, records, binary)
+                    self.assertEqual(current["loci_counts"], {})
+                    self.assertEqual(current["gffcompare"].get("status"), status)
+
     def test_filter_reconcile_parity_and_audit(self):
         with tempfile.TemporaryDirectory() as td:
             p = Path(td)

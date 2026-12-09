@@ -118,7 +118,7 @@ results = {"n_test_ref_mrna": n_test_mrna, "test_spans": [list(s) for s in test_
 md = [
     "# A. thaliana Chr5 Strictly Unseen Test Blocks (`4.13 Mb`, `1,027` Ref Genes) + `32` Empty `61.44-kb` Centromere Tiles",
     "",
-    "| Arm (`0` Retraining) | Test Pred Tx | `cds_bp_f1` | `bf1` | `iv_f1` | **`tx_f1`** | **`ic_f1`** | Base `Sn/Sp` | Exact Ref (`1,027`) | `Int *` | Fused (`Ref`) | Test Intergenic `bp` | `32` Empty Tiles FP (`bp`) |",
+    "| Arm (`0` Retraining) | Test Pred Tx | `cds_bp_f1` | `bf1` | `iv_f1` | **`tx_f1`** | **`ic_f1`** | Contained Base `Sn/Sp` | Exact Ref (`1,027`) | `Int *` | Fused (`Ref`) | Test Intergenic `bp` | `32` Empty Tiles FP (`bp`) |",
     "|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---|---:|---|",
 ]
 for name, gff_p in arms.items():
@@ -126,7 +126,7 @@ for name, gff_p in arms.items():
     emp_audit = EO.audit_empty_tiles_and_intergenic_fp(ref_full, norm_full, "Chr5", clen, all_tiles)
     pred_test = out_dir / f"{name}_test_4mb.cds_only.gff3"
     EO.subset_gff3_by_spans(norm_full, pred_test, "Chr5", test_spans)
-    test_sc = S4.score_whole_genome_cds(ref_test, pred_test, chroms=["Chr5"])
+    test_sc = S4.score_test_block_cds(ref_full, norm_full, ref_test, pred_test, "Chr5", test_spans)
     test_oa = EO.audit_gff_orf_fusions_and_exact(seq, ref_test, pred_test, "Chr5")
     # Intergenic FP within test_spans (computed via test_spans Ref CDS intervals vs pred_test)
     pred_tx_t, _ = EO.parse_gff3_txs(pred_test, "Chr5")
@@ -150,6 +150,7 @@ for name, gff_p in arms.items():
     test_ig_bp = int((pmask & (~rspan)).sum())
     gcmp = S4.run_gffcompare(ref_test, pred_test, out_dir / f"cmp_{name}", gffcmp) if gffcmp else {}
     bs = gcmp.get("levels", {}).get("base", {})
+    base_sn_sp = f"{bs['sn']:.1f} / {bs['sp']:.1f}" if bs.get("sn") is not None and bs.get("sp") is not None else "N/A"
     results["arms"][name] = {
         "test_scores": test_sc,
         "test_orf_fusions": test_oa,
@@ -160,7 +161,7 @@ for name, gff_p in arms.items():
     md.append(
         f"| `{name}` | `{test_oa['n_tx']:,}` | `{test_sc['cds_bp_f1']:.4f}` | `{test_sc['boundary_f1']:.4f}` | "
         f"`{test_sc['interval_f1']:.4f}` | **`{test_sc['cds_tx_exact']:.4f}`** | **`{test_sc['intron_chain_exact']:.4f}`** | "
-        f"`{bs.get('sn', 0):.1f} / {bs.get('sp', 0):.1f}` | **`{test_oa['exact_ref_genes']:,}`** | "
+        f"`{base_sn_sp}` | **`{test_oa['exact_ref_genes']:,}`** | "
         f"`{test_oa['n_int_stop_tx']:,}` | `{test_oa['n_fused_tx']}` (`{test_oa['n_fused_ref_genes']}`) | "
         f"`{test_ig_bp:,}` | `{emp_audit['n_empty_ref_tiles_fp']}/{emp_audit['n_empty_ref_tiles']}` (`{emp_audit['empty_tile_fp_bp']:,}`) |"
     )

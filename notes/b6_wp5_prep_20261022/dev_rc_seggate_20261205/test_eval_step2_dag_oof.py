@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import sys
 import tempfile
+import tracemalloc
 import unittest
 from pathlib import Path
 
@@ -17,6 +18,71 @@ import test_step2_dag_decoder as TSD  # noqa: E402
 
 
 class TestEvalStep2DagOof(unittest.TestCase):
+    def test_test_block_base_f1_clips_all_cds_to_span_union(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            ref = tmp / "ref.gff3"
+            pred = tmp / "pred.gff3"
+            ref_test = tmp / "ref_test.gff3"
+            match = (
+                "Chr5\tTest\tmRNA\t11\t61\t.\t+\t.\tID=match\n"
+                "Chr5\tTest\tCDS\t11\t61\t.\t+\t0\tParent=match\n"
+            )
+            ref.write_text(match + (
+                "Chr5\tTest\tmRNA\t106\t125\t.\t+\t.\tID=ref_cross\n"
+                "Chr5\tTest\tCDS\t106\t125\t.\t+\t0\tParent=ref_cross\n"
+            ))
+            pred.write_text(match + (
+                "Chr5\tTest\tmRNA\t90\t135\t.\t+\t.\tID=pred_cross\n"
+                "Chr5\tTest\tCDS\t90\t135\t.\t+\t0\tParent=pred_cross\n"
+            ))
+            spans = [(120, 140), (90, 110), (0, 100)]
+            self.assertEqual(EO.subset_gff3_by_spans(ref, ref_test, "Chr5", spans), 1)
+            result = EO.audit_external_chrom_gff3(
+                "A" * 150, ref, pred, "Chr5", [], spans, ref_test, tmp / "out",
+            )["test_block_scores"]
+
+            # The crossing CDS adds 10 true-positive bases and 36 predicted bases.
+            self.assertAlmostEqual(result["cds_bp_f1"], 2 * 61 / (61 + 87))
+            self.assertEqual(result["cds_tx_exact"], 1.0)
+            self.assertEqual(result["boundary_f1"], 1.0)
+            self.assertEqual(result["interval_f1"], 1.0)
+            self.assertEqual(result["n_pred_tx"], 1)
+
+    def test_whole_genome_base_f1_matches_per_base_sets(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            ref, pred, empty = (tmp / name for name in ("ref.gff3", "pred.gff3", "empty.gff3"))
+            ref_cds = {("Chr4", "+", 0, 10), ("Chr4", "+", 5, 16), ("Chr4", "-", 3, 7), ("Chr5", "+", 1, 5)}
+            pred_cds = {("Chr4", "+", 1, 3), ("Chr4", "+", 3, 12), ("Chr4", "-", 4, 6), ("Chr5", "-", 1, 5)}
+            for path, intervals in ((ref, ref_cds), (pred, pred_cds), (empty, set())):
+                path.write_text("".join(
+                    f"{chrom}\tTest\tCDS\t{start + 1}\t{end}\t.\t{strand}\t0\t.\n"
+                    for chrom, strand, start, end in intervals
+                ))
+
+            ref_bases = {(chrom, strand, pos) for chrom, strand, start, end in ref_cds for pos in range(start, end)}
+            pred_bases = {(chrom, strand, pos) for chrom, strand, start, end in pred_cds for pos in range(start, end)}
+            expected = 2 * len(ref_bases & pred_bases) / (len(ref_bases) + len(pred_bases))
+            self.assertEqual(EO.S4.score_whole_genome_cds(ref, pred)["cds_bp_f1"], expected)
+            self.assertEqual(EO.S4.score_whole_genome_cds(ref, empty)["cds_bp_f1"], 0.0)
+            self.assertEqual(EO.S4.score_whole_genome_cds(empty, pred)["cds_bp_f1"], 0.0)
+            self.assertIsNone(EO.S4.score_whole_genome_cds(empty, empty)["cds_bp_f1"])
+
+    def test_whole_genome_base_f1_memory_scales_with_intervals(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "long.gff3"
+            path.write_text("Chr5\tTest\tCDS\t1\t250000\t.\t+\t0\t.\n")
+            tracemalloc.start()
+            try:
+                result = EO.S4.score_whole_genome_cds(path, path)
+                _, peak_bytes = tracemalloc.get_traced_memory()
+            finally:
+                tracemalloc.stop()
+
+            self.assertEqual(result["cds_bp_f1"], 1.0)
+            self.assertLess(peak_bytes, 2_000_000)
+
     def test_dag_gene_feats_reconcile_and_audit(self):
         seq = ["C"] * 4500
         g1_e1 = "ATG" + "GCC" * 29  # [1200..1290)

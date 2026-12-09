@@ -16,6 +16,8 @@ Example:
 # argument parsing, and serialization.
 # =============================================================================
 import argparse
+import fcntl
+import hashlib
 import os
 import sys
 import subprocess
@@ -24,6 +26,7 @@ import warnings
 import math
 import json
 import tempfile
+from pathlib import Path
 
 # =============================================================================
 # PyTorch imports.
@@ -93,14 +96,64 @@ def _normalize_identity_value(key, value):
     return val
 
 
-def build_checkpoint_identity(fasta_file, gff_file, model, output):
-    """Build the canonical run-identity dictionary stored inside checkpoints."""
+def _sha256_file(path):
+    with open(path, "rb") as stream:
+        digest = hashlib.sha256()
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def build_checkpoint_identity(
+    fasta_file, gff_file, model, output, *, bed=False, no_sort=False,
+    constrained=False, num_beams=2, max_length=2048, precision="auto",
+):
+    """Bind resume to the input files and preprocessing choices."""
+    model_path = Path(model)
+    model_digest = None
+    if model_path.is_dir():
+        files = sorted(p for p in model_path.rglob("*") if p.is_file())
+        checksums = [(p.relative_to(model_path).as_posix(), _sha256_file(p)) for p in files]
+        model_digest = hashlib.sha256(json.dumps(checksums).encode()).hexdigest()
+    elif model_path.is_file():
+        model_digest = _sha256_file(model_path)
     return {
         "fasta": _normalize_identity_value("fasta", fasta_file),
         "gff": _normalize_identity_value("gff", gff_file),
         "model": _normalize_identity_value("model", model),
         "output": _normalize_identity_value("output", output),
+        "fasta_sha256": _sha256_file(fasta_file),
+        "gff_sha256": _sha256_file(gff_file),
+        "model_sha256": model_digest,
+        "bed": bed,
+        "no_sort": no_sort,
+        "constrained": constrained,
+        "num_beams": num_beams,
+        "max_length": max_length,
+        "precision": precision,
     }
+
+
+def _database_path(output, identity):
+    digest = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+    return f"{os.path.realpath(output)}.{digest[:16]}.transgenic.db"
+
+
+def _record_database_identity(db_path, identity):
+    with duckdb.connect(db_path) as connection:
+        connection.execute("CREATE TABLE annotation_run_identity (identity VARCHAR NOT NULL)")
+        connection.execute("INSERT INTO annotation_run_identity VALUES (?)", [json.dumps(identity, sort_keys=True)])
+
+
+def _verify_database_identity(db_path, identity):
+    try:
+        with duckdb.connect(db_path, read_only=True) as connection:
+            rows = connection.execute("SELECT identity FROM annotation_run_identity").fetchall()
+        if len(rows) == 1 and json.loads(rows[0][0]) == identity:
+            return
+    except (duckdb.Error, json.JSONDecodeError) as error:
+        raise ValueError(f"Cannot verify provenance of intermediate database '{db_path}'") from error
+    raise ValueError(f"Intermediate database '{db_path}' belongs to a different annotation run")
 
 
 def _has_annotation_records(gff_path):
@@ -134,13 +187,12 @@ def load_checkpoint(path, expected_identity=None):
         raise ValueError(f"Invalid 'completed' count in checkpoint '{path}': {completed!r}")
 
     if expected_identity is not None:
-        for key in ("fasta", "gff", "model", "output"):
+        for key, expected in expected_identity.items():
             if key not in data:
                 raise ValueError(
                     f"Checkpoint '{path}' is missing run identity field '{key}'; refusing unsafe --resume."
                 )
-            found = _normalize_identity_value(key, data[key])
-            expected = _normalize_identity_value(key, expected_identity.get(key, ""))
+            found = data[key]
             if found != expected:
                 raise ValueError(
                     f"Checkpoint '{path}' identity mismatch for '{key}': "
@@ -157,9 +209,7 @@ def save_checkpoint(path, completed, identity=None):
     ensure_parent_dir(path)
     payload = {"completed": int(completed)}
     if identity:
-        for key in ("fasta", "gff", "model", "output"):
-            if key in identity:
-                payload[key] = _normalize_identity_value(key, identity[key])
+        payload.update(identity)
     dirpath = os.path.dirname(os.path.abspath(path)) or "."
     tmp_path = None
     try:
@@ -243,7 +293,17 @@ def main():
     parser.add_argument("--num_beams", type=int, default=2, help="Beam width for generation (default: 2).")
 
     args = parser.parse_args()
+    ensure_parent_dir(args.output)
+    lock_path = f"{os.path.realpath(args.output)}.lock"
+    with open(lock_path, "a") as lock:
+        try:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit(f"Another annotation run is using output '{args.output}'")
+        _run_annotation(args)
 
+
+def _run_annotation(args):
     # =========================================================================
     # Pre-flight: ensure that directories for all output files exist before any
     # expensive processing begins.  This avoids discovering a bad path after
@@ -266,7 +326,12 @@ def main():
 
     checkpoint_path = args.checkpoint_path or f"{args.output}.ckpt.json"
     ensure_parent_dir(checkpoint_path)
-    run_identity = build_checkpoint_identity(args.fasta_file, args.gff_file, args.model, args.output)
+    run_identity = build_checkpoint_identity(
+        args.fasta_file, args.gff_file, args.model, args.output, bed=args.bed, no_sort=args.no_sort,
+        constrained=args.constrained, num_beams=args.num_beams, max_length=args.max_length, precision=args.precision,
+    )
+    db_path = _database_path(args.output, run_identity)
+    reuse_db = args.resume and os.path.exists(db_path)
     start_index = 0
     if args.resume:
         try:
@@ -276,17 +341,13 @@ def main():
                     f"but output '{args.output}' already contains annotation records."
                 )
             start_index = load_checkpoint(checkpoint_path, expected_identity=run_identity)
+            if start_index and not (os.path.isfile(args.output) and os.path.getsize(args.output)):
+                raise ValueError(f"Checkpoint has progress but output '{args.output}' is missing or empty")
+            if reuse_db:
+                _verify_database_identity(db_path, run_identity)
         except Exception as e:
             print(f"Error validating checkpoint for --resume: {e}", file=sys.stderr)
             sys.exit(1)
-
-    # The DuckDB database file is placed in the current working directory and
-    # named after the FASTA basename.  This convention avoids collisions when
-    # annotating multiple genomes from the same directory.
-    db_path = f"{os.path.basename(args.fasta_file)}.transgenic.db"
-    # When resuming, the existing database is reused to avoid the expensive
-    # FASTA+GFF3 → DuckDB conversion step.
-    reuse_db = args.resume and os.path.exists(db_path)
 
     # =========================================================================
     # STEP 1: Sort GFF3 using AGAT.
@@ -309,8 +370,13 @@ def main():
         # The sorted GFF is written to a temporary file (not in-place) so that
         # the original input GFF is never modified.  This temp file is cleaned
         # up in the finally block at the end of main().
-        temp_sorted_gff = args.gff_file + ".sorted.tmp.gff3"
-        sort_gff(args.gff_file, temp_sorted_gff, agat_tool)
+        fd, temp_sorted_gff = tempfile.mkstemp(suffix=".sorted.tmp.gff3", dir=Path(db_path).parent)
+        os.close(fd)
+        try:
+            sort_gff(args.gff_file, temp_sorted_gff, agat_tool)
+        except BaseException:
+            os.unlink(temp_sorted_gff)
+            raise
         gff_to_use = temp_sorted_gff
 
     # =========================================================================
@@ -325,31 +391,23 @@ def main():
     if reuse_db:
         print(f"Resuming with existing database: {db_path}")
     else:
-        # If the DB exists, we might want to start fresh or append.
-        # For a clean run script, starting fresh is safer unless specified otherwise.
-        # genome2GSFDataset creates tables if not exists.
-        # We will remove it if it exists to ensure we process the current inputs,
-        # unless logic is complex. The notebook creates a db.
-        if os.path.exists(db_path):
-            print(f"Removing existing database {db_path}...")
-            try:
-                os.remove(db_path)
-                # DuckDB may leave behind write-ahead log (.wal) or temporary
-                # (.tmp) sidecar files; clean those up to avoid stale state.
-                if os.path.exists(db_path + ".wal"): os.remove(db_path + ".wal")
-                if os.path.exists(db_path + ".tmp"): os.remove(db_path + ".tmp")
-            except Exception as e:
-                print(f"Warning: Could not remove existing DB: {e}")
-
         print("Converting input data to Transgenic Dataset (DuckDB)...")
         try:
-            genome2GSFDataset(
-                genome=args.fasta_file,
-                gff3=gff_to_use,
-                db=db_path,
-                anoType="bed" if args.bed else "gff",
-                mode="predict"       # Prediction mode: input-only, no targets.
-            )
+            with tempfile.TemporaryDirectory(prefix=".annotation-db-", dir=Path(db_path).parent) as staging:
+                pending_db = str(Path(staging) / "dataset.duckdb")
+                genome2GSFDataset(
+                    genome=args.fasta_file,
+                    gff3=gff_to_use,
+                    db=pending_db,
+                    anoType="bed" if args.bed else "gff",
+                    mode="predict",
+                )
+                for key, path in (("fasta_sha256", args.fasta_file), ("gff_sha256", args.gff_file)):
+                    if _sha256_file(path) != run_identity[key]:
+                        raise ValueError(f"Input '{path}' changed while preparing the database")
+                _record_database_identity(pending_db, run_identity)
+                Path(db_path + ".wal").unlink(missing_ok=True)
+                os.replace(pending_db, db_path)
         except Exception as e:
             # If dataset creation fails, clean up the temp sorted GFF before
             # exiting so we don't leave orphan files on disk.
@@ -376,12 +434,17 @@ def main():
             mode="inference"
         )
 
-        # -- Checkpoint / resume check --
-        if args.resume and start_index >= len(ds):
-            print("Checkpoint indicates all samples processed; exiting.")
-            if temp_sorted_gff and os.path.exists(temp_sorted_gff):
-                os.remove(temp_sorted_gff)
-            sys.exit(0)
+        if start_index > len(ds):
+            raise ValueError(f"Checkpoint completed {start_index} samples, but the dataset only has {len(ds)}")
+        if args.resume and start_index and start_index == len(ds):
+            # A previous run may have stopped after its last batch but before GFF3 cleanup.
+            dedup_gff3_file(args.output)
+            if temp_sorted_gff:
+                Path(temp_sorted_gff).unlink(missing_ok=True)
+            if not args.keep_db:
+                Path(db_path).unlink(missing_ok=True)
+            print("Checkpoint indicates all samples processed; finalized GFF3.")
+            return
 
         # -- SkipSampler --
         # A custom sequential sampler that begins iteration at `start_idx`
@@ -478,6 +541,10 @@ def main():
 
     try:
         model = AutoModel.from_pretrained(args.model, trust_remote_code=True)
+        model_revision = getattr(model.config, "_commit_hash", None)
+        checkpoint_identity = {**run_identity, "model_revision": model_revision}
+        if start_index:
+            load_checkpoint(checkpoint_path, expected_identity=checkpoint_identity)
         model.eval()   # Set model to evaluation mode (disables dropout, etc.).
         model.to(device)
         if args.compile:
@@ -500,7 +567,8 @@ def main():
         # Load the GSF tokenizer from the same model repository.  This
         # tokenizer is specific to the Gene Structure Format vocabulary and is
         # used to decode the model's integer output tokens back into GSF text.
-        gffTokenizer = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
+        tokenizer_options = {"revision": model_revision} if model_revision else {}
+        gffTokenizer = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True, **tokenizer_options)
 
         # Fail fast on a tokenizer/checkpoint vocabulary mismatch: the
         # published checkpoints have vocab_size 272 (legacy tokenizer), while
@@ -540,6 +608,8 @@ def main():
         # File already has content from a previous run; do not overwrite.
         pass
     else:
+        if not args.resume:
+            Path(checkpoint_path).unlink(missing_ok=True)
         # Start a fresh output file with the GFF3 version pragma.
         with open(args.output, "w") as f:
             f.write("##gff-version 3\n")
@@ -766,7 +836,7 @@ def main():
             # resumability: if the process is interrupted, the checkpoint
             # records exactly how many samples were completed, and SkipSampler
             # will skip them on the next run.
-            save_checkpoint(checkpoint_path, processed, identity=run_identity)
+            save_checkpoint(checkpoint_path, processed, identity=checkpoint_identity)
             progress.set_postfix({"processed": processed})
 
     except Exception as e:

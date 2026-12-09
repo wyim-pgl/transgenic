@@ -276,6 +276,45 @@ def test_gffString2GFF3_missing_cds1_and_short_terminal_cds():
     assert len(cds_kept) == 1 and (cds_kept[0][3], cds_kept[0][4]) == ("301", "302")
 
 
+def test_dedup_keeps_existing_gff_when_replacement_fails(tmp_path, monkeypatch):
+    gsf = _load_gsf_module()
+    output = tmp_path / "pred.gff3"
+    first = gsf.gffString2GFF3("0|CDS1|12|+|A>CDS1", "Chr1", 0, "GM=first")
+    last = gsf.gffString2GFF3("0|CDS1|12|+|A>CDS1", "Chr1", 0, "GM=last")
+    original = "\n".join(["##gff-version 3", *first, *last, ""])
+    output.write_text(original)
+
+    def fail_replace(src, dst):
+        raise OSError("simulated replacement failure")
+
+    with monkeypatch.context() as patch:
+        import os
+        patch.setattr(os, "replace", fail_replace)
+        with pytest.raises(OSError, match="replacement failure"):
+            gsf.dedup_gff3_file(output)
+
+    assert output.read_text() == original
+    assert list(tmp_path.iterdir()) == [output]
+    assert gsf.dedup_gff3_file(output) == 1
+    assert "GM=last" in output.read_text() and "GM=first" not in output.read_text()
+
+
+def test_checkpoint_rejects_changed_input_at_same_path(tmp_path, monkeypatch):
+    rga, _ = _load_run_genome_annotation(monkeypatch)
+    fasta = tmp_path / "genome.fa"
+    gff = tmp_path / "genes.gff3"
+    fasta.write_text(">Chr1\nACGT\n")
+    gff.write_text("##gff-version 3\n")
+    output = tmp_path / "output.gff3"
+    checkpoint = tmp_path / "checkpoint.json"
+    identity = rga.build_checkpoint_identity(fasta, gff, "org/model", output)
+    rga.save_checkpoint(checkpoint, 1, identity=identity)
+    gff.write_text("##gff-version 3\n# different input\n")
+    changed = rga.build_checkpoint_identity(fasta, gff, "org/model", output)
+    with pytest.raises(ValueError, match="identity mismatch"):
+        rga.load_checkpoint(checkpoint, expected_identity=changed)
+
+
 def test_save_checkpoint_atomic_and_load_checkpoint_validation(tmp_path, monkeypatch):
     rga, _ = _load_run_genome_annotation(monkeypatch)
     fasta = tmp_path / "genome.fa"
@@ -288,7 +327,7 @@ def test_save_checkpoint_atomic_and_load_checkpoint_validation(tmp_path, monkeyp
     ident = rga.build_checkpoint_identity(str(fasta), str(gff), "org/model-v3", str(out))
     rga.save_checkpoint(str(ckpt), 7, identity=ident)
     data = json.loads(ckpt.read_text())
-    assert set(data) == {"completed", "fasta", "gff", "model", "output"}
+    assert data == {**ident, "completed": 7}
     assert data["completed"] == 7
 
     # Equivalent relative path resolves to the same identity.
@@ -307,6 +346,8 @@ def test_save_checkpoint_atomic_and_load_checkpoint_validation(tmp_path, monkeyp
     monkeypatch.undo()
 
     # Fail closed on identity mismatch (fasta, gff, model, output) and missing identity fields.
+    (tmp_path / "other.fa").write_text(fasta.read_text())
+    (tmp_path / "other.gff3").write_text(gff.read_text())
     for bad_kw in (
         {"fasta_file": str(tmp_path / "other.fa")},
         {"gff_file": str(tmp_path / "other.gff3")},
@@ -409,7 +450,11 @@ def _setup_mock_inference_env(rga, torch_mod, monkeypatch, tmp_path, samples, pr
             return torch_mod.tensor(padded, dtype=torch_mod.int64)
 
     fake_model = FakeModel()
-    monkeypatch.setattr(rga, "genome2GSFDataset", lambda **k: Path(k["db"]).write_text("fake_db"))
+    def fake_build(**kwargs):
+        with rga.duckdb.connect(kwargs["db"]) as connection:
+            connection.execute("CREATE TABLE test_samples (id INTEGER)")
+
+    monkeypatch.setattr(rga, "genome2GSFDataset", fake_build)
     monkeypatch.setattr(rga, "isoformDataHyena", lambda db, mode="inference": FakeDataset(samples))
     monkeypatch.setattr(rga, "hyena_collate_fn", fake_collate)
     monkeypatch.setattr(rga.AutoModel, "from_pretrained", lambda *a, **k: fake_model)
@@ -468,7 +513,6 @@ def test_run_genome_annotation_reraises_inference_exception_after_cleanup(monkey
         rga, torch_mod, monkeypatch, tmp_path, samples, preds, generate_side_effect=fail_on_generate
     )
     out = tmp_path / "fail.gff3"
-    tmp_sorted = Path(f"{gff}.sorted.tmp.gff3")
 
     monkeypatch.setattr(rga, "check_agat_installed", lambda: "agat_convert_sp_gxf2gxf.pl")
     monkeypatch.setattr(rga, "sort_gff", lambda inp, outp, cmd: Path(outp).write_text(Path(inp).read_text()))
@@ -484,8 +528,8 @@ def test_run_genome_annotation_reraises_inference_exception_after_cleanup(monkey
     assert "Done." not in captured.out
     assert "CUDA OOM simulated" in captured.err
     # finally: cleanup must still have removed temp_sorted_gff and db_path.
-    assert not tmp_sorted.exists()
-    assert not (tmp_path / f"{fasta.name}.transgenic.db").exists()
+    assert list(tmp_path.glob("*.sorted.tmp.gff3")) == []
+    assert list(tmp_path.glob(f"{out.name}.*.transgenic.db")) == []
 
 
 def test_run_genome_annotation_resume_fails_closed_and_resumes_valid(monkeypatch, tmp_path):
@@ -495,12 +539,12 @@ def test_run_genome_annotation_resume_fails_closed_and_resumes_valid(monkeypatch
     fasta, gff, fake_model = _setup_mock_inference_env(rga, torch_mod, monkeypatch, tmp_path, samples, preds)
     out = tmp_path / "resume.gff3"
     ckpt = tmp_path / "resume.gff3.ckpt.json"
-    db_path = tmp_path / f"{fasta.name}.transgenic.db"
 
     # Simulate partial run: 1 of 2 completed, DB kept, output has gene 1.
     out.write_text("##gff-version 3\nChr1\ttransgenic\tgene\t1\t300\t.\t+\t.\tID=g1;GM=g1\n")
-    db_path.write_text("kept_db")
-    ident = rga.build_checkpoint_identity(str(fasta), str(gff), "jlomas/HyenaTransgenic-768L12A6-400M", str(out))
+    ident = rga.build_checkpoint_identity(fasta, gff, "jlomas/HyenaTransgenic-768L12A6-400M", out, no_sort=True)
+    db_path = Path(rga._database_path(out, ident))
+    rga._record_database_identity(db_path, {**ident, "gff_sha256": "wrong run"})
 
     # 1) Corrupt JSON checkpoint -> fail closed before touching DB or output.
     ckpt.write_text("{corrupt")
@@ -526,8 +570,24 @@ def test_run_genome_annotation_resume_fails_closed_and_resumes_valid(monkeypatch
         rga.main()
     assert exc.value.code == 1
 
-    # 4) Valid checkpoint (completed=1) -> resumes at index 1 only!
-    rga.save_checkpoint(str(ckpt), 1, identity=ident)
+    # 4) Refuse the correct checkpoint with a database from a different run.
+    rga.save_checkpoint(ckpt, 1, identity={**ident, "model_revision": "old"})
+    with pytest.raises(SystemExit) as exc:
+        rga.main()
+    assert exc.value.code == 1
+    assert fake_model.calls == 0 and db_path.exists()
+    db_path.unlink()
+    rga._record_database_identity(db_path, ident)
+
+    # 5) A moved remote model revision must fail before writing any prediction.
+    fake_model.config._commit_hash = "new"
+    with pytest.raises(SystemExit) as exc:
+        rga.main()
+    assert exc.value.code == 1
+    assert fake_model.calls == 0 and "ID=g1" in out.read_text()
+
+    # 6) Resume from the second sample using the verified database and revision.
+    fake_model.config._commit_hash = "old"
     # In resume mode, FakeModel.generate receives only sample 1 (offset 0 in predictions list).
     preds[:] = ["0|CDS1|300|-|A>CDS1"]
     rga.main()
@@ -535,6 +595,95 @@ def test_run_genome_annotation_resume_fails_closed_and_resumes_valid(monkeypatch
     assert json.loads(ckpt.read_text())["completed"] == 2
     final_lines = [ln for ln in out.read_text().splitlines() if not ln.startswith("#") and ln.split("\t")[2] == "gene"]
     assert len(final_lines) == 2
+
+
+def test_resume_final_batch_retries_dedup_without_loading_model(monkeypatch, tmp_path):
+    rga, torch_mod = _load_run_genome_annotation(monkeypatch)
+    fasta, gff, model = _setup_mock_inference_env(
+        rga, torch_mod, monkeypatch, tmp_path, [("g1", "Chr1", 0, 6144)], []
+    )
+    output = tmp_path / "run.gff3"
+    first = rga.gffString2GFF3("0|CDS1|12|+|A>CDS1", "Chr1", 0, "GM=first")
+    last = rga.gffString2GFF3("0|CDS1|12|+|A>CDS1", "Chr1", 0, "GM=last")
+    output.write_text("\n".join(["##gff-version 3", *first, *last, ""]))
+    identity = rga.build_checkpoint_identity(fasta, gff, "org/model", output, no_sort=True)
+    rga.save_checkpoint(f"{output}.ckpt.json", 1, identity)
+    monkeypatch.setattr(sys, "argv", [
+        "run_genome_annotation.py", str(fasta), str(gff), "-m", "org/model",
+        "-o", str(output), "--resume", "--no_sort", "--num_workers", "0",
+    ])
+
+    rga.main()
+
+    assert "GM=last" in output.read_text() and "GM=first" not in output.read_text()
+    assert model.calls == 0
+    assert list(tmp_path.glob(f"{output.name}.*.transgenic.db")) == []
+
+
+def test_distinct_outputs_keep_distinct_databases_and_failed_rebuild_preserves_old_db(monkeypatch, tmp_path):
+    rga, torch_mod = _load_run_genome_annotation(monkeypatch)
+    fasta, gff, model = _setup_mock_inference_env(
+        rga, torch_mod, monkeypatch, tmp_path, [("g1", "Chr1", 0, 6144)], ["<empty>", "<empty>"]
+    )
+    gff_other = tmp_path / "other.gff3"
+    gff_other.write_text(gff.read_text() + "# second input\n")
+
+    def run(output, annotation):
+        monkeypatch.setattr(sys, "argv", [
+            "run_genome_annotation.py", str(fasta), str(annotation), "-m", "org/model",
+            "-o", str(output), "--no_sort", "--keep_db", "--num_workers", "0",
+        ])
+        rga.main()
+
+    output1, output2 = tmp_path / "one.gff3", tmp_path / "two.gff3"
+    run(output1, gff)
+    db1, = tmp_path.glob(f"{output1.name}.*.transgenic.db")
+    before = db1.read_bytes()
+    run(output2, gff_other)
+    assert model.calls == 2
+    assert db1.read_bytes() == before and len(list(tmp_path.glob(f"{output2.name}.*.transgenic.db"))) == 1
+
+    prior_checkpoint = Path(f"{output1}.ckpt.json").read_bytes()
+    prior_output = output1.read_bytes()
+    def failing_model(*args, **kwargs):
+        raise OSError("interrupted model load")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(rga.AutoModel, "from_pretrained", failing_model)
+        with pytest.raises(SystemExit) as exc:
+            run(output1, gff_other)
+        assert exc.value.code == 1
+    assert db1.read_bytes() == before
+    assert Path(f"{output1}.ckpt.json").read_bytes() == prior_checkpoint
+    assert output1.read_bytes() == prior_output
+
+    def failing_build(**kwargs):
+        Path(kwargs["db"]).write_bytes(b"partial")
+        raise OSError("interrupted preprocessing")
+
+    monkeypatch.setattr(rga, "genome2GSFDataset", failing_build)
+    with pytest.raises(SystemExit) as exc:
+        run(output1, gff)
+    assert exc.value.code == 1
+    assert db1.read_bytes() == before
+    assert list(tmp_path.glob(".annotation-db-*")) == []
+
+
+def test_same_output_cannot_be_used_by_two_annotation_runs(monkeypatch, tmp_path):
+    import fcntl
+
+    rga, _ = _load_run_genome_annotation(monkeypatch)
+    output = tmp_path / "contended.gff3"
+    output.write_text("existing output")
+    monkeypatch.setattr(sys, "argv", [
+        "run_genome_annotation.py", "not-opened.fa", "not-opened.gff3", "-o", str(output),
+    ])
+
+    with Path(f"{output}.lock").open("a") as locked:
+        fcntl.flock(locked.fileno(), fcntl.LOCK_EX)
+        with pytest.raises(SystemExit, match="Another annotation run"):
+            rga.main()
+    assert output.read_text() == "existing output"
 
 
 def test_run_self_prompted_sh_passes_model_to_stage1_and_valid_syntax():

@@ -33,7 +33,10 @@ GSF Format Overview:
           bioinformatics tools
 """
 
+import os
 import re, sys
+import stat
+import tempfile
 from typing import List, Optional, Tuple
 
 def reverseComplement_gffString(gff, length):
@@ -280,18 +283,32 @@ def dedup_gff3_file(output_path: str) -> int:
 		if fp is not None:
 			last_occurrence[fp] = i
 
-	removed = 0
-	with open(output_path, "w") as f:
-		for line in header_lines:
-			f.write(line + "\n")
-		for i, block in enumerate(gene_blocks):
-			fp = get_cds_fingerprint(block)
-			if fp is None or last_occurrence[fp] == i:
+	retained = [
+		block for index, block in enumerate(gene_blocks)
+		if (fingerprint := get_cds_fingerprint(block)) is None or last_occurrence[fingerprint] == index
+	]
+	removed = len(gene_blocks) - len(retained)
+	if not removed:
+		return 0
+
+	# Keep the published file intact until the entire replacement is on disk.
+	output_path = os.path.realpath(output_path)
+	mode = stat.S_IMODE(os.stat(output_path).st_mode)
+	fd, temporary = tempfile.mkstemp(prefix=f".{os.path.basename(output_path)}.", dir=os.path.dirname(output_path))
+	try:
+		with os.fdopen(fd, "w") as f:
+			os.fchmod(f.fileno(), mode)
+			for line in header_lines:
+				f.write(line + "\n")
+			for block in retained:
 				for line in block:
 					f.write(line + "\n")
-			else:
-				removed += 1
-
+			f.flush()
+			os.fsync(f.fileno())
+		os.replace(temporary, output_path)
+	finally:
+		if os.path.exists(temporary):
+			os.unlink(temporary)
 	return removed
 
 

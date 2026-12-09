@@ -255,7 +255,7 @@ def audit_external_chrom_gff3(
     if test_spans and ref_test_cds is not None and ref_test_cds.is_file():
         pred_test = work_dir / "pred_test_blocks.cds_only.gff3"
         subset_gff3_by_spans(norm_pred, pred_test, chrom, test_spans)
-        out["test_block_scores"] = S4.score_whole_genome_cds(ref_test_cds, pred_test, chroms=[chrom])
+        out["test_block_scores"] = S4.score_test_block_cds(ref_cds, norm_pred, ref_test_cds, pred_test, chrom, test_spans)
         out["test_block_orf_fusions"] = audit_gff_orf_fusions_and_exact(seq, ref_test_cds, pred_test, chrom)
     else:
         out["test_block_scores"] = None
@@ -698,7 +698,9 @@ def run_chr4_oof(
             pred_test = arm_dir / "pred_test_block.cds_only.gff3"
             if test_spans:
                 subset_gff3_by_spans(pred_cds, pred_test, args.chrom, test_spans)
-                summ["test_block_scores"] = S4.score_whole_genome_cds(ref_test_cds, pred_test, chroms=[args.chrom])
+                summ["test_block_scores"] = S4.score_test_block_cds(
+                    ref_cds, pred_cds, ref_test_cds, pred_test, args.chrom, test_spans,
+                )
                 summ["test_block_orf_fusions"] = audit_gff_orf_fusions_and_exact(seq, ref_test_cds, pred_test, args.chrom)
             else:
                 summ["test_block_scores"] = None

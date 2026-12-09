@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 import time
 import types
 
@@ -168,30 +169,20 @@ def _collect_input_entries(sources, split_table=None, species_manifest=None, qc_
 
 
 def _validate_output_collisions(out, manifest_path, input_entries):
-    """Reject collisions between output targets (--out, --manifest, temp siblings) and inputs."""
+    """Reject collisions between the publication targets and inputs."""
     if os.path.isdir(out):
         raise SystemExit(f"path collision: --out ({out}) is a directory")
     if manifest_path is not None and os.path.isdir(manifest_path):
         raise SystemExit(f"path collision: --manifest ({manifest_path}) is a directory")
-    tmp_out = f"{out}.tmp.{os.getpid()}"
     if manifest_path is not None:
-        tmp_manifest = f"{manifest_path}.tmp.{os.getpid()}"
         if _paths_collide(manifest_path, out):
             raise SystemExit(f"path collision: --manifest ({manifest_path}) resolves to the same path/file as --out ({out})")
-        if _paths_collide(manifest_path, tmp_out):
-            raise SystemExit(f"path collision: --manifest ({manifest_path}) collides with temporary output ({tmp_out})")
-        if _paths_collide(out, tmp_manifest):
-            raise SystemExit(f"path collision: --out ({out}) collides with temporary manifest ({tmp_manifest})")
         for label, inp in input_entries:
             if _paths_collide(manifest_path, inp):
                 raise SystemExit(f"path collision: --manifest ({manifest_path}) collides with {label}")
-            if _paths_collide(tmp_manifest, inp):
-                raise SystemExit(f"path collision: temporary manifest ({tmp_manifest}) collides with {label}")
     for label, inp in input_entries:
         if _paths_collide(out, inp):
             raise SystemExit(f"path collision: --out ({out}) collides with {label}")
-        if _paths_collide(tmp_out, inp):
-            raise SystemExit(f"path collision: temporary output ({tmp_out}) collides with {label}")
 
 
 def _verify_split_table(split_table, frozen):
@@ -207,34 +198,52 @@ def _verify_split_table(split_table, frozen):
     return split_sha
 
 
-def _remove_db_artifacts(db_path):
-    """Best-effort cleanup of a temporary DuckDB file and any WAL/tmp sidecar."""
-    for candidate in (db_path, f"{db_path}.wal", f"{db_path}.tmp"):
-        if os.path.lexists(candidate) and not os.path.isdir(candidate):
-            try:
-                os.unlink(candidate)
-            except OSError:
-                pass
+def _staging_directory(path):
+    """Keep each writer's staging files private and on the destination filesystem."""
+    return tempfile.TemporaryDirectory(
+        prefix=".merge-b5-", dir=Path(path).parent.resolve(), ignore_cleanup_errors=True
+    )
 
 
-def _atomic_write_json(path, payload):
-    """Atomically write JSON via a sibling temp file, fsync, and os.replace."""
-    tmp_path = f"{path}.tmp.{os.getpid()}"
+def _publish_file(staged, path):
+    """Atomically make a complete file visible only if the destination is absent."""
     try:
-        with open(tmp_path, "w", encoding="utf-8") as fh:
-            json.dump(payload, fh, indent=1, sort_keys=True)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp_path, path)
-    except BaseException as exc:
-        if os.path.lexists(tmp_path):
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
-        if isinstance(exc, OSError):
-            raise SystemExit(f"failed to write manifest {path}: {exc}") from exc
-        raise
+        os.link(staged, path)
+    except FileExistsError as exc:
+        raise SystemExit(f"{path} exists; refusing to overwrite a frozen artifact") from exc
+
+
+def _linked_to(staged, path):
+    try:
+        return os.path.samestat(os.stat(staged), os.lstat(path))
+    except FileNotFoundError:
+        return False
+
+
+def _publish_outputs(tmp_out, out, manifest_path, manifest):
+    if manifest_path is None:
+        _publish_file(tmp_out, out)
+        return
+
+    with _staging_directory(manifest_path) as stage:
+        tmp_manifest = Path(stage) / "manifest.json"
+        try:
+            with tmp_manifest.open("w", encoding="utf-8") as fh:
+                json.dump(manifest, fh, indent=1, sort_keys=True)
+                fh.flush()
+                os.fsync(fh.fileno())
+        except OSError as exc:
+            raise SystemExit(f"failed to write manifest {manifest_path}: {exc}") from exc
+
+        try:
+            _publish_file(tmp_out, out)
+            _publish_file(tmp_manifest, manifest_path)
+        except BaseException:
+            # An interrupt can arrive as either link returns. The staged inodes
+            # identify this writer's files, and the manifest is the commit marker.
+            if _linked_to(tmp_out, out) and not _linked_to(tmp_manifest, manifest_path):
+                Path(out).unlink(missing_ok=True)
+            raise
 
 
 def merge(out, sources, frozen, commits, split_hash, split_table, qc_flags, species_manifest=None,
@@ -248,13 +257,12 @@ def merge(out, sources, frozen, commits, split_hash, split_table, qc_flags, spec
     for p in qc_flags:
         _validate_readable_file(p, "--qc-flags")
     split_sha = _verify_split_table(split_table, frozen)
-    if os.path.exists(out) or os.path.lexists(out):
-        raise SystemExit(f"{out} exists; refusing to overwrite a frozen artifact")
+    for path in (out, manifest_path):
+        if path is not None and os.path.lexists(path):
+            raise SystemExit(f"{path} exists; refusing to overwrite a frozen artifact")
 
-    tmp_out = f"{out}.tmp.{os.getpid()}"
-    if os.path.isdir(tmp_out):
-        raise SystemExit(f"temporary database path is a directory: {tmp_out}")
-    _remove_db_artifacts(tmp_out)
+    stage = _staging_directory(out)
+    tmp_out = os.path.join(stage.name, "merged.db")
     con = None
     try:
         con = duckdb.connect(tmp_out)
@@ -332,11 +340,7 @@ def merge(out, sources, frozen, commits, split_hash, split_table, qc_flags, spec
         }
         if completion_evidence is not None:
             manifest["completion_evidence"] = completion_evidence
-        if os.path.exists(out) or os.path.lexists(out):
-            raise SystemExit(f"{out} exists; refusing to overwrite a frozen artifact")
-        if manifest_path is not None:
-            _atomic_write_json(manifest_path, manifest)
-        os.replace(tmp_out, out)
+        _publish_outputs(tmp_out, out, manifest_path, manifest)
         return manifest
     except BaseException:
         if con is not None:
@@ -344,8 +348,9 @@ def merge(out, sources, frozen, commits, split_hash, split_table, qc_flags, spec
                 con.close()
             except Exception:
                 pass
-        _remove_db_artifacts(tmp_out)
         raise
+    finally:
+        stage.cleanup()
 
 
 def md5(path):

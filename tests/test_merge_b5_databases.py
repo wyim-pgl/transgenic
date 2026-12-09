@@ -839,11 +839,16 @@ def test_merge_cleans_up_temp_db_on_partial_failure_and_allows_retry(tmp_path, m
     sources = [str(p) for p in sorted(src.glob("*.db"))]
     frozen, commits, split_hash = merge_mod.preflight(sources, set())
 
-    # 1) Failure inside manifest atomic write after DB staging
-    def boom_write(path, payload):
-        raise SystemExit("simulated manifest failure")
+    # 1) Failure publishing the manifest after the database is visible.
+    link = os.link
 
-    monkeypatch.setattr(merge_mod, "_atomic_write_json", boom_write)
+    def fail_manifest_link(staged, target):
+        if Path(target) == man:
+            assert out.is_file()
+            raise SystemExit("simulated manifest failure")
+        return link(staged, target)
+
+    monkeypatch.setattr(os, "link", fail_manifest_link)
     with pytest.raises(SystemExit, match="simulated manifest failure"):
         merge_mod.merge(
             str(out), sources, frozen, commits, split_hash, str(split_file), [], None,
@@ -851,7 +856,7 @@ def test_merge_cleans_up_temp_db_on_partial_failure_and_allows_retry(tmp_path, m
         )
     assert not out.exists()
     assert not man.exists()
-    assert list(tmp_path.glob("b5.db.tmp.*")) == []
+    assert list(tmp_path.glob(".merge-b5-*")) == []
 
     # 2) Failure mid-merge (stream_hash failure)
     monkeypatch.undo()
@@ -872,7 +877,7 @@ def test_merge_cleans_up_temp_db_on_partial_failure_and_allows_retry(tmp_path, m
         )
     assert not out.exists()
     assert not man.exists()
-    assert list(tmp_path.glob("b5.db.tmp.*")) == []
+    assert list(tmp_path.glob(".merge-b5-*")) == []
 
     # 3) Clean retry at the exact same output path succeeds without being blocked by leftover temp/out
     monkeypatch.undo()
@@ -884,11 +889,78 @@ def test_merge_cleans_up_temp_db_on_partial_failure_and_allows_retry(tmp_path, m
     )
     assert r.returncode == 0, r.stderr
     assert out.exists() and man.exists()
-    assert list(tmp_path.glob("*.tmp.*")) == []
+    assert list(tmp_path.glob(".merge-b5-*")) == []
     saved = json.loads(man.read_text())
     assert saved["database"] == os.path.abspath(str(out))
     assert saved["file_md5"] == merge_mod.md5(str(out))
     assert saved["file_bytes"] == out.stat().st_size
+
+
+@pytest.mark.parametrize("shared_target", ["database", "manifest"])
+def test_merge_preserves_winner_of_concurrent_publication(two_species, tmp_path, merge_mod, monkeypatch, shared_target):
+    out, man = tmp_path / "b5.db", tmp_path / "freeze.json"
+    winner_out = out if shared_target == "database" else tmp_path / "winner.db"
+    winner_man = man if shared_target == "manifest" else tmp_path / "winner.json"
+    shared_path = winner_out if shared_target == "database" else winner_man
+    sources = [str(p) for p in sorted(two_species.glob("*.db"))]
+    frozen, commits, split_hash = merge_mod.preflight(sources, set())
+    winner_inodes = {}
+
+    def publish_after_competitor(publish):
+        def publish_to(staged, target, *args, **kwargs):
+            if Path(target) == shared_path:
+                result = _run(two_species, winner_out, winner_man)
+                assert result.returncode == 0, result.stderr
+                winner_inodes.update({p: p.stat().st_ino for p in (winner_out, winner_man)})
+            return publish(staged, target, *args, **kwargs)
+        return publish_to
+
+    for operation in ("link", "replace"):
+        monkeypatch.setattr(os, operation, publish_after_competitor(getattr(os, operation)))
+
+    with pytest.raises(SystemExit, match="refusing to overwrite"):
+        merge_mod.merge(str(out), sources, frozen, commits, split_hash, None, [], manifest_path=str(man))
+
+    saved = json.loads(winner_man.read_text())
+    assert saved["database"] == str(winner_out)
+    assert saved["file_md5"] == merge_mod.md5(winner_out)
+    assert saved["file_bytes"] == winner_out.stat().st_size
+    assert {p: p.stat().st_ino for p in (winner_out, winner_man)} == winner_inodes
+    assert not (man if shared_target == "database" else out).exists()
+    assert set(tmp_path.iterdir()) == {two_species, winner_out, winner_man}
+
+
+@pytest.mark.parametrize("interrupt_after_database_link", [False, True])
+def test_merge_cleans_up_failed_database_publication(
+    two_species, tmp_path, merge_mod, monkeypatch, interrupt_after_database_link
+):
+    out, man = tmp_path / "b5.db", tmp_path / "freeze.json"
+    sources = [str(p) for p in sorted(two_species.glob("*.db"))]
+    frozen, commits, split_hash = merge_mod.preflight(sources, set())
+    fault = KeyboardInterrupt if interrupt_after_database_link else OSError
+
+    def fail_database_publication(publish):
+        def publish_to(staged, target, *args, **kwargs):
+            if Path(target) != out:
+                return publish(staged, target, *args, **kwargs)
+            if interrupt_after_database_link:
+                publish(staged, target, *args, **kwargs)
+                with duckdb.connect(str(out), read_only=True) as con:
+                    assert con.execute("SELECT count(*) FROM geneList").fetchone() == (10,)
+                assert not man.exists()
+            raise fault("simulated database publication failure")
+        return publish_to
+
+    for operation in ("link", "replace"):
+        monkeypatch.setattr(os, operation, fail_database_publication(getattr(os, operation)))
+
+    with pytest.raises(fault, match="simulated database publication failure"):
+        merge_mod.merge(str(out), sources, frozen, commits, split_hash, None, [], manifest_path=str(man))
+
+    assert set(tmp_path.iterdir()) == {two_species}
+    result = _run(two_species, out, man)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(man.read_text())["file_md5"] == merge_mod.md5(out)
 
 
 def test_merge_handles_apostrophes_and_quotes_in_source_paths(tmp_path, matching_split_env, merge_mod):

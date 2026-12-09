@@ -16,8 +16,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
@@ -944,33 +945,91 @@ def parse_gff3_cds_structures(path: Path, chroms: Optional[Sequence[str]] = None
     return cds_set, tx_chains, intron_chains
 
 
+def _f1(tp: int, pr: int, rf: int) -> Optional[float]:
+    return (2.0 * tp / (pr + rf)) if (pr + rf) > 0 else None
+
+
+def _merge_intervals(intervals: Iterable[Tuple[int, int]]) -> List[Tuple[int, int]]:
+    merged: List[Tuple[int, int]] = []
+    for start, end in sorted(intervals):
+        if end <= start:
+            continue
+        if merged and start <= merged[-1][1]:
+            prev_start, prev_end = merged[-1]
+            merged[-1] = (prev_start, max(prev_end, end))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def _intersect_intervals(
+    left: Sequence[Tuple[int, int]], right: Sequence[Tuple[int, int]],
+) -> Iterator[Tuple[int, int]]:
+    """Intersect two sorted lists of disjoint half-open intervals."""
+    i = j = 0
+    while i < len(left) and j < len(right):
+        left_start, left_end = left[i]
+        right_start, right_end = right[j]
+        start, end = max(left_start, right_start), min(left_end, right_end)
+        if start < end:
+            yield start, end
+        if left_end <= right_end:
+            i += 1
+        else:
+            j += 1
+
+
+def _cds_base_f1(
+    ref_cds: Iterable[Tuple[str, int, int, str]],
+    pred_cds: Iterable[Tuple[str, int, int, str]],
+    spans: Optional[Sequence[Tuple[int, int]]] = None,
+) -> Optional[float]:
+    mask = _merge_intervals(spans) if spans is not None else None
+
+    def coverage(cds):
+        groups = collections.defaultdict(list)
+        for chrom, start, end, strand in cds:
+            groups[(chrom, strand)].append((start, end))
+        merged = {key: _merge_intervals(intervals) for key, intervals in groups.items()}
+        if mask is None:
+            return merged
+        return {key: list(_intersect_intervals(intervals, mask)) for key, intervals in merged.items()}
+
+    ref = coverage(ref_cds)
+    pred = coverage(pred_cds)
+    tp = sum(
+        end - start
+        for key in ref.keys() & pred.keys()
+        for start, end in _intersect_intervals(ref[key], pred[key])
+    )
+    pr = sum(end - start for intervals in pred.values() for start, end in intervals)
+    rf = sum(end - start for intervals in ref.values() for start, end in intervals)
+    return _f1(tp, pr, rf)
+
+
+def score_cds_bases_in_spans(
+    ref_gff3: Path, pred_gff3: Path, chrom: str, spans: Sequence[Tuple[int, int]],
+) -> Optional[float]:
+    """Score strand-specific CDS bases from both GFF3s inside the union of the given spans."""
+    ref_cds, _, _ = parse_gff3_cds_structures(ref_gff3, chroms=[chrom])
+    pred_cds, _, _ = parse_gff3_cds_structures(pred_gff3, chroms=[chrom])
+    return _cds_base_f1(ref_cds, pred_cds, spans)
+
+
 def score_whole_genome_cds(ref_gff3: Path, pred_gff3: Path, chroms: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     """Compute exact genome-wide CDS base, boundary, interval, transcript-chain, and intron-chain F1."""
     ref_cds, ref_tx, ref_ic = parse_gff3_cds_structures(ref_gff3, chroms=chroms)
     pred_cds, pred_tx, pred_ic = parse_gff3_cds_structures(pred_gff3, chroms=chroms)
 
-    def _f1(tp: int, pr: int, rf: int) -> Optional[float]:
-        return (2.0 * tp / (pr + rf)) if (pr + rf) > 0 else None
-
     rb = {(c, a, s, "a") for c, a, b, s in ref_cds} | {(c, b, s, "b") for c, a, b, s in ref_cds}
     pb = {(c, a, s, "a") for c, a, b, s in pred_cds} | {(c, b, s, "b") for c, a, b, s in pred_cds}
-
-    ref_bp: Dict[Tuple[str, str], set] = collections.defaultdict(set)
-    pred_bp: Dict[Tuple[str, str], set] = collections.defaultdict(set)
-    for c, a, b, s in ref_cds:
-        ref_bp[(c, s)].update(range(a, b))
-    for c, a, b, s in pred_cds:
-        pred_bp[(c, s)].update(range(a, b))
-    bp_tp = sum(len(ref_bp[k] & pred_bp[k]) for k in set(ref_bp) | set(pred_bp))
-    bp_pr = sum(len(v) for v in pred_bp.values())
-    bp_rf = sum(len(v) for v in ref_bp.values())
 
     return {
         "n_ref_cds": len(ref_cds),
         "n_pred_cds": len(pred_cds),
         "n_ref_tx": len(ref_tx),
         "n_pred_tx": len(pred_tx),
-        "cds_bp_f1": _f1(bp_tp, bp_pr, bp_rf),
+        "cds_bp_f1": _cds_base_f1(ref_cds, pred_cds),
         "boundary_f1": _f1(len(rb & pb), len(pb), len(rb)),
         "interval_f1": _f1(len(ref_cds & pred_cds), len(pred_cds), len(ref_cds)),
         "cds_tx_exact": _f1(len(ref_tx & pred_tx), len(pred_tx), len(ref_tx)),
@@ -978,17 +1037,53 @@ def score_whole_genome_cds(ref_gff3: Path, pred_gff3: Path, chroms: Optional[Seq
     }
 
 
+def score_test_block_cds(
+    ref_cds: Path,
+    pred_cds: Path,
+    ref_test_cds: Path,
+    pred_test_cds: Path,
+    chrom: str,
+    spans: Sequence[Tuple[int, int]],
+) -> Dict[str, Any]:
+    """Score contained structures and all strand-specific CDS bases inside the test spans."""
+    scores = score_whole_genome_cds(ref_test_cds, pred_test_cds, chroms=[chrom])
+    scores["cds_bp_f1"] = score_cds_bases_in_spans(ref_cds, pred_cds, chrom, spans)
+    return scores
+
+
 def run_gffcompare(ref_path: Path, pred_path: Path, out_prefix: Path, gffcompare_bin: Optional[str]) -> Dict[str, Any]:
     if not gffcompare_bin:
         return {"status": "skipped_no_gffcompare"}
-    if not pred_path.is_file() or sum(1 for l in open(pred_path) if l.strip() and not l.startswith("#")) == 0:
+    if not pred_path.is_file():
         return {"status": "empty_prediction"}
+    with pred_path.open() as pred_file:
+        if not any(line.strip() and not line.startswith("#") for line in pred_file):
+            return {"status": "empty_prediction"}
+
     out_prefix.parent.mkdir(parents=True, exist_ok=True)
-    proc = subprocess.run([gffcompare_bin, "-r", str(ref_path), "-o", str(out_prefix), str(pred_path)], capture_output=True, text=True)
-    stats_path = Path(f"{out_prefix}.stats")
-    if proc.returncode != 0 or not stats_path.is_file():
-        return {"status": "error", "returncode": proc.returncode, "stderr": proc.stderr[-500:]}
-    txt = stats_path.read_text()
+    # Read this invocation's statistics from a fresh output prefix.
+    with tempfile.TemporaryDirectory(prefix=f".{out_prefix.name}.", dir=out_prefix.parent) as run_dir:
+        run_prefix = Path(run_dir) / out_prefix.name
+        try:
+            proc = subprocess.run(
+                [gffcompare_bin, "-r", str(ref_path), "-o", str(run_prefix), str(pred_path)],
+                capture_output=True, text=True,
+            )
+        except OSError as exc:
+            return {"status": "error", "returncode": None, "stderr": str(exc)[-500:]}
+        if proc.returncode != 0:
+            return {"status": "error", "returncode": proc.returncode, "stderr": proc.stderr[-500:]}
+        stats_path = Path(f"{run_prefix}.stats")
+        txt = stats_path.read_text() if stats_path.is_file() else ""
+        if not txt.strip():
+            return {
+                "status": "error",
+                "returncode": 0,
+                "stderr": proc.stderr[-500:] or "gffcompare did not write a nonempty .stats file",
+            }
+        for path in list(run_prefix.parent.iterdir()):
+            path.replace(out_prefix.parent / path.name)
+
     levels = {}
     for lvl in ("Base", "Exon", "Intron", "Intron chain", "Transcript", "Locus"):
         pat = rf"^\s*{re.escape(lvl)} level:\s*([0-9.NAna]+)\s*\|\s*([0-9.NAna]+)\s*\|"
@@ -998,4 +1093,10 @@ def run_gffcompare(ref_path: Path, pred_path: Path, out_prefix: Path, gffcompare
             sp = None if m.group(2).upper() == "NA" else float(m.group(2))
             f1 = (2.0 * sn * sp / (sn + sp)) if (sn is not None and sp is not None and (sn + sp) > 0) else None
             levels[lvl.lower().replace(" ", "_")] = {"sn": sn, "sp": sp, "f1": f1}
-    return {"status": "ok", "levels": levels}
+    loci_counts = {}
+    for key, label in (("missed_loci", "Missed loci"), ("novel_loci", "Novel loci")):
+        m = re.search(rf"{re.escape(label)}:\s+(\d+)/(\d+)", txt)
+        if m:
+            loci_counts[key] = int(m.group(1))
+            loci_counts[f"{key}_total"] = int(m.group(2))
+    return {"status": "ok", "levels": levels, "loci_counts": loci_counts}

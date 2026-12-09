@@ -854,7 +854,7 @@ def run_chr4_bridge_audit(args, out_dir: Path) -> Dict[str, Any]:
         for _, txset in ref_gene_tx_sets.items():
             if txset & pred_tx_set:
                 exact_ref_genes += 1
-        sc_test = S4.score_whole_genome_cds(ref_test_cds, test_out, chroms=[args.chrom])
+        sc_test = S4.score_test_block_cds(ref_cds, out_gff, ref_test_cds, test_out, args.chrom, [(test_lo, test_hi)])
         return {
             "n_tx": len(cands), "n_fused_tx": fused_cnt, "n_int_stop_tx": int_stop_cnt,
             "exact_ref_genes": exact_ref_genes, "scores": sc, "gffcompare": gcmp.get("levels", {}),

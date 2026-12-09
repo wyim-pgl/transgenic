@@ -14,7 +14,6 @@ import hashlib
 import json
 import math
 import os
-import re
 import statistics
 import sys
 import time
@@ -331,20 +330,6 @@ def check_gff3_integrity(gff_path: Path) -> Dict[str, int]:
     return counts
 
 
-def parse_gffcompare_loci_counts(stats_path: Path) -> Dict[str, int]:
-    """Parse Missed loci and Novel loci numerator/denominator from gffcompare .stats."""
-    if not stats_path.is_file():
-        return {}
-    txt = stats_path.read_text()
-    out: Dict[str, int] = {}
-    for key, label in (("missed_loci", "Missed loci"), ("novel_loci", "Novel loci")):
-        m = re.search(rf"{re.escape(label)}:\s+(\d+)/(\d+)", txt)
-        if m:
-            out[key] = int(m.group(1))
-            out[f"{key}_total"] = int(m.group(2))
-    return out
-
-
 def filter_and_reconcile_arm(
     scored_rows: Sequence[Dict[str, Any]],
     tiles: Sequence[Dict[str, Any]],
@@ -423,8 +408,8 @@ def filter_and_reconcile_arm(
 
     integrity = check_gff3_integrity(pred_full)
     scores = S4.score_whole_genome_cds(ref_cds, pred_cds, chroms=[chrom])
-    gffcmp = S4.run_gffcompare(ref_cds, pred_cds, out_dir / "cmp", gffcompare_bin) if gffcompare_bin else {}
-    loci_extra = parse_gffcompare_loci_counts(out_dir / "cmp.stats")
+    gffcmp = S4.run_gffcompare(ref_cds, pred_cds, out_dir / "cmp", gffcompare_bin)
+    loci_extra = gffcmp.pop("loci_counts", {})
     recovery = EVB2.compute_same_strand_recovery(ref_cds, pred_cds, chrom, clen, tile_cov=tile_cov, helixer_gff=helixer_gff)
 
     summ: Dict[str, Any] = {

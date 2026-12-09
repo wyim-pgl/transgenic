@@ -128,7 +128,7 @@ if [ ! -f "$OUT_B/cmp_chr5_unseen_4mb/ep4_chr5_unseen_4mb_summary.json" ]; then
   --dn-d2-expected-summary "" \
   --out-dir "$OUT_B/chr5_dn_d2_seggate"
 
-# Score strictly unseen 4.13-Mb Chr5 test blocks + 32 centromere empty tiles across Ep4 D2 vs DAG vs Helixer
+# Score strictly unseen Chr5 test blocks and centromere empty tiles using the exported predictions.
 "$PY" - "$FA" "$REF" "$OUT_B" "$D/out/ep4_3727029_20261209" "$D" <<'PYC5'
 import json, sys, numpy as np
 from pathlib import Path
@@ -171,7 +171,7 @@ for name, gff_p in arms.items():
     emp_audit = EO.audit_empty_tiles_and_intergenic_fp(ref_full, norm_full, "Chr5", clen, all_tiles)
     pred_test = out_dir / f"{name}_test_4mb.cds_only.gff3"
     EO.subset_gff3_by_spans(norm_full, pred_test, "Chr5", test_spans)
-    test_sc = S4.score_whole_genome_cds(ref_test, pred_test, chroms=["Chr5"])
+    test_sc = S4.score_test_block_cds(ref_full, norm_full, ref_test, pred_test, "Chr5", test_spans)
     test_oa = EO.audit_gff_orf_fusions_and_exact(seq, ref_test, pred_test, "Chr5")
     pred_tx_t, _ = EO.parse_gff3_txs(pred_test, "Chr5")
     pmask = np.zeros(clen, dtype=bool)

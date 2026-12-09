@@ -26,34 +26,69 @@ RS=(rsync -a --partial --append-verify --human-readable --timeout=600)
 [ "${SYNC_OPTIMIZER:-1}" = "0" ] && RS+=(--exclude 'optimizer*')
 log() { echo "$(date -Is) sync: $*"; }
 
-list_epochs() {  # complete epoch dirs on the source, oldest first
-  if [ "$MODE" = push ]; then ls -d "$RUN"/epoch_[0-9]* 2>/dev/null | grep -v '\.tmp$' | xargs -rn1 basename | sort
-  else local h=${RUN%%:*} p=${RUN#*:}; ${RSYNC_SSH:-ssh} "$h" "ls -d $p/epoch_[0-9]* 2>/dev/null | grep -v '\.tmp$' | xargs -rn1 basename | sort"; fi
+list_epoch_dirs() {
+  local run=$1 path
+  [ -d "$run" ] && [ -r "$run" ] && [ -x "$run" ] || return 1
+  for path in "$run"/epoch_[0-9]*; do
+    [ -d "$path" ] && [[ "$path" != *.tmp ]] && printf '%s\n' "${path##*/}"
+  done
+  return 0
+}
+
+list_epochs() {
+  if [ "$MODE" = push ]; then
+    list_epoch_dirs "$RUN"
+  else
+    local host=${RUN%%:*} source_path=${RUN#*:}
+    { declare -f list_epoch_dirs; printf 'list_epoch_dirs %q\n' "$source_path"; } |
+      ${RSYNC_SSH:-ssh} "$host" 'bash -s'
+  fi
 }
 mark_dir() { if [ "$MODE" = push ]; then echo "$RUN/.synced"; else echo "$DEST/.synced"; fi; }
-mkdir -p "$(mark_dir)" 2>/dev/null || true
-
 sync_once() {
-  local n=0
-  for ep in $(list_epochs); do
+  local status=0 ep epochs
+  if ! epochs=$(list_epochs); then
+    log "epoch listing failed"
+    return 1
+  fi
+  mkdir -p "$(mark_dir)" 2>/dev/null || true
+  while IFS= read -r ep; do
+    [ -n "$ep" ] || continue
     [ -e "$(mark_dir)/$ep" ] && continue
     if "${RS[@]}" "$RUN/$ep/" "$DEST/$ep/"; then
-      touch "$(mark_dir)/$ep"; log "copied $ep"; n=$((n+1))
+      touch "$(mark_dir)/$ep"; log "copied $ep"
       if [ "$MODE" = push ] && [ -n "${KEEP_LOCAL:-}" ]; then
         ls -d "$RUN"/epoch_[0-9]* | grep -v '\.tmp$' | sort | head -n -"$KEEP_LOCAL" | while read -r old; do
           [ -e "$(mark_dir)/$(basename "$old")" ] && rm -rf "$old" && log "pruned local $(basename "$old")"
         done
       fi
-    else log "FAILED $ep (will retry)"; fi
-  done
+    else
+      log "FAILED $ep"
+      status=1
+    fi
+  done <<< "$epochs"
   # logs and small state files every pass; 'best' symlink copied as link
-  "${RS[@]}" --include='*.err' --include='*.out' --include='*.json' --include='best' --exclude='*' "$RUN/" "$DEST/" >/dev/null 2>&1 || log "log sync failed"
-  return $n
+  if ! "${RS[@]}" --include='*.err' --include='*.out' --include='*.json' --include='best' --exclude='*' "$RUN/" "$DEST/" >/dev/null 2>&1; then
+    log "log sync failed"
+    status=1
+  fi
+  return "$status"
 }
 
 log "mode=$MODE run=$RUN dest=$DEST interval=${INTERVAL}s"
+if [ "${ONESHOT:-0}" = "1" ]; then
+  sync_once
+  exit $?
+fi
 while true; do
-  sync_once; [ "${ONESHOT:-0}" = "1" ] && exit 0
-  if [ "$MODE" = push ] && [ -f "$RUN/TRAINING_DONE" ]; then sync_once; log "training finished; final sync done"; exit 0; fi
+  sync_once || true  # retry failed transfers on the next pass
+  if [ "$MODE" = push ] && [ -f "$RUN/TRAINING_DONE" ]; then
+    if sync_once; then
+      log "training finished; final sync done"
+      exit 0
+    fi
+    log "final sync failed after training finished"
+    exit 1
+  fi
   sleep "$INTERVAL"
 done
