@@ -1,13 +1,13 @@
 # ISSUE — transgenic_local 이슈 등록부
 
-마지막 갱신: 2026-12-09 PST (`HEAD 0fe5ad7` · `DeltaAI 3727029` `COMPLETED` · `#72` Phase B2-EV 완료 · `#74 CandC` 보정 & `#73` Track B 재학습 코드/CPU 검증 완료 · `Chr4 DN D2+seg050` [`task-2894`] 실행 중). 현재 상태는 [.atl/resume.md](.atl/resume.md) 및 [resume.md](resume.md), 할 일은 [.atl/todo.md](.atl/todo.md) 및 [TODO.md](TODO.md), 일일 기록은 [mydocs/orders/20261209.md](mydocs/orders/20261209.md),
-근거 수치는 [PROGRESS.md](notes/b6_wp5_prep_20261022/PROGRESS.md) 및 [DEV_BOUNDARY_AND_DAG_DIAG_20261207.md](notes/b6_wp5_prep_20261022/dev_rc_seggate_20261205/DEV_BOUNDARY_AND_DAG_DIAG_20261207.md). 여기에는 확인된 유효 미완료 이슈 7건(GitHub [`#72`–`#78`](https://github.com/wyim-pgl/transgenic/issues)) 및 부분 수정 완료된 레거시 대기 항목·종결 기록을 관리한다.
+마지막 갱신: 2026-12-09 PST (`HEAD c86f9be` → `#72` Phase A/B1/B2 전체 완료 · `#74 CandC` 보정 & `#73` Track B 재학습 코드/CPU 검증 완료 · 전역 논문 집필 원칙 동기화). 현재 상태는 [.atl/resume.md](.atl/resume.md) 및 [resume.md](resume.md), 할 일은 [.atl/todo.md](.atl/todo.md) 및 [TODO.md](TODO.md), 일일 기록은 [mydocs/orders/20261209.md](mydocs/orders/20261209.md),
+근거 수치는 [PROGRESS.md](notes/b6_wp5_prep_20261022/PROGRESS.md) 및 [DEV_BOUNDARY_AND_DAG_DIAG_20261207.md](notes/b6_wp5_prep_20261022/dev_rc_seggate_20261205/DEV_BOUNDARY_AND_DAG_DIAG_20261207.md). 여기에는 확인된 유효 미완료 이슈 6건(GitHub [`#73`–`#78`](https://github.com/wyim-pgl/transgenic/issues)) 및 부분 수정 완료된 레거시 대기 항목·종결 기록을 관리한다.
 
 ## Blocker
-없음 (`3727029` 완료 · `#72` Phase B2-EV 완료 · `#74` 무재학습 보정 및 `#73` 재학습 파이프라인 구현 완료; `Chr4 DN D2+seg050` 백그라운드 완주 및 `#73` GPU 실행 승인 대기).
+없음 (`#72` Phase A·B1·B2 완료 · `#74` 무재학습 보정 및 `#73` 재학습 파이프라인 구현 완료; `#73` GPU 실행 및 `#75`–`#78` 저자 결정/예산 승인 대기).
 
 ## In Progress (실행 중)
-- **[#72](https://github.com/wyim-pgl/transgenic/issues/72) Phase B2-DN — `pgl-gpu` `Chr4 DN D2+seg050` (`RUN_WG=1 RUN_B5=0 RUN_B6=1`, `task-2894`, 원격 `PID 246538`) 실행 중:** B1 캐시 재사용 확인 후 `chr4_dn_d2/whole_genome/tiles.jsonl` 진행 중(`~10.5h` 예상). 종료 후 `chr4_dn_seggate`·`proteome_dn_d2_seg050`·`premerge_dn_d2` 수집 및 Phase B2 완결 커밋 예정.
+없음 (`pgl-gpu task-2894` 정상 완료 `exit 0`, 활성 원격 GPU 평가 없음).
 
 ## Waiting (자원·저자 결정 대기 — GitHub `#73`–`#78` 및 외부 의존 오픈 이슈)
 - **[#73](https://github.com/wyim-pgl/transgenic/issues/73) Track B 밀집 헤드 재학습 — 파이프라인 구현 및 실 `451.5M` CPU 스모크 완료, DeltaAI/CloudBank GPU 실행 승인 대기.** Ep4 감사에서 `dev de_novo` 누락(`64`, 단일엑손 `21/64`, `129k 17`, `p_dn_ig=0.397`)과 `Chr4` 층화(`<300bp 14.4%`, `10+ex 53.4% vs 77.6%`, `+/- 53.0% vs 57.4%`) 확인 후 [`step3_trackb_retrain_20261209/`](notes/b6_wp5_prep_20261022/step3_trackb_retrain_20261209/) 구현(Focal+배경 OHEM, `W_SEG[0]=0.45`, `stop 1.25x`, `evidence_proj`+`Hyena.4..11` 해동 / 48GB `--freeze-hyena-to-2`, 선택적 Hyena grad ckpt, `129k 2x`, 밀집 `val_score`). `test_step3_trackb_retrain.py` `6/6 OK` 및 실 Ep4 체크포인트 CPU 스모크(`80GB 263,154,027 / 8 ckpt`, `48GB 239,106,027 / 2 ckpt`) 검증 완료; GPU 학습 제출(`DeltaAI ghx4` 또는 AWS) 저자 승인 대기.
@@ -19,7 +19,7 @@
 - **부분 코드·테스트 수정 완료(실행/저자 결정 대기 유지):** `#33` (`tests/test_b6_evlabel.py`), `#34` (`preprocess.py` 1-based 수정·`train/train_HyenaSegment.py` 14-class/--no-freeze-encoder/--unit-weight/DDP/contig split 및 `tests/test_legacy_c2_segment.py`), `#48` (`run_genome_annotation.py` `v3=`/문법 요약·`validate_gsf` v3·`constrained_decoding` `</s>` 0스텝 수정·`O(N)` prefix 캐시 `5.53x` 가속 — 전체 GPU A24 벤치마크 대기).
 
 ## To Go (바로 할 수 있음)
-- **[#72](https://github.com/wyim-pgl/transgenic/issues/72) Phase B2-DN 완료 대기 (`task-2894` 완료 즉시 결과 회수 · 집계 · 최종 커밋):** `RUN_WG=1 RUN_B5=0 RUN_B6=1` (`Chr4 DN D2+seg050`)가 `pgl-gpu`에서 진행 중이며, 완료 시 `chr4_dn_seggate`·`proteome_dn_d2_seg050`·`premerge_dn_d2`를 회수해 docs/GitHub `#72`를 최종 마감한다. (`#73` GPU 실행 및 `#75`–`#77`는 저자 결정/예산 승인 대기)
+없음 (`#72` Phase B2-DN 완료·수집까지 포함해 로컬/CPU 실행 가능 항목 0건 — `#73` Track B GPU 재학습 실행 및 `#75`–`#78` 저자 승인 대기).
 
 ## 알려진 한계 (조치 불필요, 해석 시 주의)
 - 같은 60개 창을 에포크 8/12/16 (그리고 20) 에서 재사용: 추세 확인이지 독립 검증이 아니다. valid 는 엄격한 보류 자료가 아니다.
@@ -29,6 +29,7 @@
 - pgl-gpu 디스크 97 % 사용(여유 ≈45 GB). 에포크 20 체크포인트 fetch 는 ≈11 GB.
 
 ## Resolved (과거 현황 포함)
+- 2026-12-09 — **[#72](https://github.com/wyim-pgl/transgenic/issues/72) `DeltaAI 3727029` (`step3-ep34-v2`, Epoch 3–4 연장) Phase A·B1·B2 전체 완료:** `3727029 COMPLETED 0:0` (`TRAINING_DONE upd=7952 sc=1.2673`), Phase A (`Chr4 EV tx 0.6823 / ic 0.7065 / exact 2,982`, `Chr5 DN test tx 0.5738`), Phase B1 (`holdout EV B2+seg050 0.8043`, `Chr5 DN test D2+seg050 0.3161`), Phase B2 (`Chr4 EV B2+seg050 0.8847 / tx 0.3637 / BUSCO 269 / OMArk A:88.78%` + **`Chr4 DN D2+seg050` `0.8967 / bf1 0.7836 / iv 0.6899 / tx 0.2683 / ic 0.2789 / Base 86.7/92.9 / Ref 3,453 / pre-merge 1,384 / BUSCO 257 / OMArk A:86.53%`**, `PARITY_OK`). `#74 CandC` 보정 및 `#73` Track B 파이프라인/스모크 완료(`c86f9be`).
 - 2026-12-08 — Post-`#85` (`f336502`) 캐시 재검증 + 비-`Chr4` 미접촉 `A. thaliana Chr5` (`4.13-Mb test` + `32` 동원체 빈 타일) 검증 완료(`0` DeltaAI GPU-h, `31/31` GPU 단위 테스트 OK, 로컬 `30 passed, 1 skipped`): `dag_de_novo (FWD+RC)` `tx 0.5418 / ic 0.5782 / bp 0.9126` (`*=0`, `empty 1/32 [369 bp]`) vs `dn_d2_seg050` (`0.2595 / 0.2749 / 0.8829`, `*=345`, `empty 5/32 [3,936 bp]`).
 - 2026-12-08 — 스킬 기반 전체 코드 리뷰(`code-review` + `gstack-review` 6패스)로 신규 등록한 **`#79`–`#85`** 7건 전면 수정·회귀 테스트 추가·검증 완료(`#34`/`#48`/`#72`–`#74`/`#76` 코드 경화 포함; 커밋 `f336502`, 로컬 `outrigger-env` **`580 passed, 23 skipped`** + `revision/scripts/tests` 13종 **`229 passed`** + `pgl-gpu` live **`333 passed, 0 skipped`** + `test_step4_pipeline.py` **`ALL_STEP4_UNIT_TESTS_PASSED`**).
 - 2026-12-08 — 미해결 53건 전수 감사 후 로컬 수정 가능 코드·게이트·문서·검증 테스트 전면 반영·종결(`c4e73ef`): `#3`·`#6`·`#7`·`#8`·`#22`·`#24`·`#53`·`#69`·`#70`·`#71` 신규 수정 완료 및 기완료 `#5`·`#15`·`#21`·`#49`·`#54`·`#57`·`#59`·`#61` 포함 18건 종결; `#33`·`#34`·`#48`·`#51`·`#73`·`#74`·`#76`·`#78` 코드·테스트·DAG 보정 반영(`347 passed + 103 live torch/accelerate/duckdb + 64 chain/panel + 19 Track 5`).
