@@ -80,6 +80,7 @@ def load_warm_model(cfg_path: str, e22_path: str, v2_ckpt_path: str, device: tor
     missing_v2_new = [k for k in v2_new_keys if k not in ck_sd]
     if missing_v2_new:
         raise RuntimeError(f"Missing Step25 V2 head keys in {v2_ckpt_path}: {missing_v2_new[:10]}")
+    model._trackb_warm_ckpt_keys = set(ck_sd.keys())
     return model.to(device)
 
 SEG_CDS_IDX = (5, 6, 7, 8, 9, 10)
@@ -260,6 +261,51 @@ def build_trackb_optimizer(
     return torch.optim.AdamW(groups, betas=(0.9, 0.999), eps=1e-8), n_ckpt_hyena
 
 
+def load_resume_state(
+    latest_path: Path,
+    raw_core: nn.Module,
+    opt: torch.optim.Optimizer,
+    args: argparse.Namespace,
+) -> Tuple[int, int, int, float, List[dict]]:
+    """Restore model, optimizer, and step counters from `latest_state.pt` after flag parity checks."""
+    ck_res = torch.load(latest_path, map_location="cpu")
+    prev_args = ck_res.get("trackb_args") or {}
+    for flag in ("hyena_unfreeze_from", "unfreeze_evidence_proj", "freeze_decoder"):
+        if flag in prev_args and prev_args[flag] != getattr(args, flag):
+            raise ValueError(
+                f"Cannot --resume from {latest_path}: {flag}={prev_args[flag]!r} != current {getattr(args, flag)!r}"
+            )
+    _, unexp = raw_core.load_state_dict(ck_res["model"], strict=False)
+    if unexp:
+        raise RuntimeError(f"Unexpected keys in resume checkpoint {latest_path}: {unexp[:10]}")
+    if "optimizer" in ck_res:
+        opt.load_state_dict(ck_res["optimizer"])
+    return (
+        int(ck_res.get("epoch", 0)),
+        int(ck_res.get("step_in_epoch", 0)),
+        int(ck_res.get("update", 0)),
+        float(ck_res.get("best_score", -1e9)),
+        list(ck_res.get("history", [])),
+    )
+
+
+def prepare_done_marker(
+    out_dir: Path,
+    start_epoch: int,
+    target_epochs: int,
+    global_step: int,
+    best_score: float,
+) -> bool:
+    """Clear stale `TRAINING_DONE` when more epochs remain; return True if target epochs already complete."""
+    done_path = out_dir / "TRAINING_DONE"
+    if start_epoch >= target_epochs:
+        if not done_path.is_file():
+            done_path.write_text(json.dumps({"global_step": global_step, "best_score": best_score}) + "\n")
+        return True
+    done_path.unlink(missing_ok=True)
+    return False
+
+
 def save_trackb_ckpt(
     path: Path,
     raw_core: nn.Module,
@@ -272,12 +318,22 @@ def save_trackb_ckpt(
     loss_cfg: TR.TrackBLossConfig,
     train_args: Mapping[str, object],
     save_full_state: bool = False,
+    warm_ckpt_keys: Optional[Iterable[str]] = None,
 ) -> None:
-    """Save unwrapped Step25BiPtrModelV2 parameter delta atomically for direct eval compatibility."""
+    """Save standalone Step25BiPtrModelV2 delta (Track B trainable + warm Ep4 keys) atomically."""
+    keep_keys = (
+        set(warm_ckpt_keys)
+        if warm_ckpt_keys is not None
+        else set(getattr(raw_core, "_trackb_warm_ckpt_keys", ()))
+    )
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".pt.tmp")
     payload: Dict[str, object] = {
-        "model": {k: v.detach().cpu() for k, v in raw_core.named_parameters() if v.requires_grad},
+        "model": {
+            k: v.detach().cpu()
+            for k, v in raw_core.named_parameters()
+            if (v.requires_grad or k in keep_keys)
+        },
         "epoch": epoch,
         "step_in_epoch": step_in_epoch,
         "update": global_step,
@@ -581,17 +637,23 @@ def main(argv: Optional[List[str]] = None) -> None:
     history: List[dict] = []
     latest_path = out_dir / "latest_state.pt"
     if args.resume == "auto" and latest_path.is_file():
-        ck_res = torch.load(latest_path, map_location="cpu")
-        raw_core.load_state_dict(ck_res["model"], strict=False)
-        if "optimizer" in ck_res:
-            opt.load_state_dict(ck_res["optimizer"])
-        start_epoch = int(ck_res.get("epoch", 0))
-        resume_step = int(ck_res.get("step_in_epoch", 0))
-        global_step = int(ck_res.get("update", 0))
-        best_score = float(ck_res.get("best_score", -1e9))
-        history = list(ck_res.get("history", []))
+        start_epoch, resume_step, global_step, best_score, history = load_resume_state(
+            latest_path, raw_core, opt, args
+        )
         if rank == 0:
             print(f"[TrackB RESUMED] epoch={start_epoch} step={resume_step} update={global_step}", flush=True)
+
+    already_done = False
+    if rank == 0:
+        already_done = prepare_done_marker(out_dir, start_epoch, args.epochs, global_step, best_score)
+    done_t = torch.tensor([1 if already_done else 0], dtype=torch.int64, device=device)
+    dist.broadcast(done_t, src=0)
+    if int(done_t.item()) > 0:
+        if rank == 0:
+            print(f"[TrackB RESUME] already reached epochs={args.epochs} (upd={global_step}); exiting cleanly", flush=True)
+        dist.barrier()
+        dist.destroy_process_group()
+        return
 
     ddp_model = DDP(wrapper, device_ids=[local_rank], output_device=local_rank, find_unused_parameters=False)
 
@@ -675,7 +737,7 @@ def main(argv: Optional[List[str]] = None) -> None:
                 if torch.cuda.memory_reserved(device) > 76 * (1024 ** 3):
                     torch.cuda.empty_cache()
 
-                if global_step % args.save_every == 0:
+                if args.save_every > 0 and global_step % args.save_every == 0:
                     dist.barrier()
                     if rank == 0:
                         save_trackb_ckpt(out_dir / f"step_{global_step:05d}.pt", raw_core, opt, epoch, micro_idx + 1, global_step, best_score, history, loss_cfg, args_dict, save_full_state=False)

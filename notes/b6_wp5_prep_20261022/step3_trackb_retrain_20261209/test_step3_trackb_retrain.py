@@ -253,6 +253,114 @@ class TestStep3TrackBRetrain(unittest.TestCase):
         sharp = {"bnd_role_f1_cal": 0.80, "seg_cds_f1": 0.86, "ptr_p0_acc_0bp": 0.84, "novel_fe1": 0.81, "seg_loss": 0.16, "gsf_loss": 0.27}
         self.assertGreater(TR.compute_trackb_val_score(sharp, sharp), TR.compute_trackb_val_score(blurry, blurry))
 
+    def test_save_trackb_ckpt_preserves_frozen_ep4_weights_in_48gb_and_freeze_decoder(self):
+        loss_cfg = TR.TrackBLossConfig(gsf_loss_weight=0.0, ptr_loss_weight=0.0)
+        for hy_from, freeze_dec in ((10, False), (4, True)):
+            core_e22 = _StubCore(dim=8, n_layers=12, ev_ch=4)
+            core_ep4 = _StubCore(dim=8, n_layers=12, ev_ch=4)
+            core_ep4.load_state_dict(core_e22.state_dict())
+
+            # Simulate Ep1-4 training altering Hyena.layers.8..11 + dense heads relative to E22.
+            ep4_keys = set()
+            with torch.no_grad():
+                for i in (8, 9, 10, 11):
+                    p = core_ep4.base.transgenic.encoder.hyena.backbone.layers[i].proj.weight
+                    p.add_(0.25 * (i + 1))
+                    ep4_keys.add(f"base.transgenic.encoder.hyena.backbone.layers.{i}.proj.weight")
+                core_ep4.adapter.seg_head.weight.add_(0.33)
+                core_ep4.adapter.role_head.weight.add_(-0.27)
+                ep4_keys.update({"adapter.seg_head.weight", "adapter.role_head.weight"})
+            core_ep4._trackb_warm_ckpt_keys = set(ep4_keys)
+
+            opt, _ = TB.build_trackb_optimizer(
+                core_ep4, hyena_unfreeze_from=hy_from, unfreeze_evidence_proj=True, freeze_decoder=freeze_dec
+            )
+            wrapper = TB.TrackBRetrainWrapper(core_ep4, loss_cfg)
+            wrapper.train()
+            opt.zero_grad()
+            B, L = 1, 24
+            out = wrapper(
+                torch.randint(1, 5, (B, L)),
+                torch.randn(B, L, 4),
+                torch.ones((B, 4), dtype=torch.long),
+                torch.ones((B, 4), dtype=torch.long),
+                bnd_targets=torch.zeros((B, L + 1), dtype=torch.long),
+                seg_targets=torch.full((B, L), 5, dtype=torch.long),
+            )
+            out["loss"].backward()
+            opt.step()
+
+            with tempfile.TemporaryDirectory() as td:
+                ck_p = Path(td) / f"tb_hy{hy_from}_fdec{int(freeze_dec)}.pt"
+                TB.save_trackb_ckpt(
+                    ck_p, core_ep4, opt, epoch=1, step_in_epoch=1, global_step=1,
+                    best_score=0.5, history=[], loss_cfg=loss_cfg, train_args={"epochs": 1},
+                )
+                saved = torch.load(ck_p, map_location="cpu")["model"]
+                # All Ep4 keys (including frozen Hyena.8..9 in 48GB mode!) must stay in standalone Track B ckpt.
+                self.assertTrue(ep4_keys.issubset(saved.keys()))
+
+                # Standalone load onto clean E22 without chaining Ep4 ckpt must reproduce core_ep4 bit-exactly.
+                core_reload = _StubCore(dim=8, n_layers=12, ev_ch=4)
+                core_reload.load_state_dict(core_e22.state_dict())
+                _, unexp = core_reload.load_state_dict(saved, strict=False)
+                self.assertEqual(unexp, [])
+                for k in core_ep4.state_dict():
+                    self.assertTrue(
+                        torch.equal(core_reload.state_dict()[k], core_ep4.state_dict()[k]),
+                        f"Mismatch after standalone reload on {k} (hy_from={hy_from}, freeze_dec={freeze_dec})",
+                    )
+
+    def test_resume_optimizer_roundtrip_flag_mismatch_and_stale_done_marker(self):
+        loss_cfg = TR.TrackBLossConfig(gsf_loss_weight=0.0, ptr_loss_weight=0.0)
+        core = _StubCore(dim=8, n_layers=12, ev_ch=4)
+        opt, _ = TB.build_trackb_optimizer(core, hyena_unfreeze_from=4, unfreeze_evidence_proj=True)
+        wrap = TB.TrackBRetrainWrapper(core, loss_cfg)
+        wrap.train()
+        opt.zero_grad()
+        B, L = 1, 24
+        out = wrap(
+            torch.randint(1, 5, (B, L)),
+            torch.randn(B, L, 4),
+            torch.ones((B, 4), dtype=torch.long),
+            torch.ones((B, 4), dtype=torch.long),
+            bnd_targets=torch.zeros((B, L + 1), dtype=torch.long),
+            seg_targets=torch.full((B, L), 5, dtype=torch.long),
+        )
+        out["loss"].backward()
+        opt.step()
+
+        args_ok = TB.parse_args(["--hyena-unfreeze-from", "4", "--save-every", "0"])
+        self.assertEqual(args_ok.save_every, 0)
+
+        with tempfile.TemporaryDirectory() as td:
+            out_dir = Path(td)
+            latest = out_dir / "latest_state.pt"
+            TB.save_trackb_ckpt(
+                latest, core, opt, epoch=1, step_in_epoch=0, global_step=2355,
+                best_score=0.91, history=[{"epoch": 1}], loss_cfg=loss_cfg,
+                train_args=vars(args_ok), save_full_state=True,
+            )
+            # Simulate prior EPOCHS=1 pilot leaving TRAINING_DONE behind; EPOCHS=2 resume must clear it.
+            done_p = out_dir / "TRAINING_DONE"
+            done_p.write_text('{"global_step": 2355}\n')
+            self.assertTrue(TB.prepare_done_marker(out_dir, start_epoch=1, target_epochs=1, global_step=2355, best_score=0.91))
+            self.assertFalse(TB.prepare_done_marker(out_dir, start_epoch=1, target_epochs=2, global_step=2355, best_score=0.91))
+            self.assertFalse(done_p.exists())
+
+            core2 = _StubCore(dim=8, n_layers=12, ev_ch=4)
+            opt2, _ = TB.build_trackb_optimizer(core2, hyena_unfreeze_from=4, unfreeze_evidence_proj=True)
+            ep, st, upd, bsc, hist = TB.load_resume_state(latest, core2, opt2, TB.parse_args(["--epochs", "2"]))
+            self.assertEqual((ep, st, upd, bsc), (1, 0, 2355, 0.91))
+            self.assertEqual(hist, [{"epoch": 1}])
+            self.assertGreater(len(opt2.state), 0)
+
+            args_bad = TB.parse_args(["--freeze-hyena-to-2"])
+            core3 = _StubCore(dim=8, n_layers=12, ev_ch=4)
+            opt3, _ = TB.build_trackb_optimizer(core3, hyena_unfreeze_from=10, unfreeze_evidence_proj=True)
+            with self.assertRaises(ValueError):
+                TB.load_resume_state(latest, core3, opt3, args_bad)
+
 
 if __name__ == "__main__":
     unittest.main()

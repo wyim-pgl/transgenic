@@ -42,7 +42,11 @@ WORK=/work/nvme/bilv/wcyim/transgenic
 REPO_DIR="$WORK/repo_b6_a2_a4b37ca"
 BASE_OPS="$WORK/ops/step3_biptr_v2_20261202"
 OPS_DIR="$WORK/ops/step3_trackb_retrain_20261209"
-RUN_HOST="$WORK/runs/step3_trackb_retrain_20261209"
+RUN_HOST="${OUT_DIR:-$WORK/runs/step3_trackb_retrain_20261209}"
+case "$RUN_HOST" in
+  "$WORK"/*) RUN_CONT="/work/${RUN_HOST#"$WORK"/}" ;;
+  *) echo "OUT_DIR must be inside $WORK (mounted at /work): $RUN_HOST" >&2; exit 2 ;;
+esac
 WARM_CKPT="$WORK/runs/step3_biptr_v2_ep34_20261204/best_valid.pt"
 SIF="/work/nvme/bilv/wcyim/containers/transgenic-ngc-26.08.sif"
 IMAGE_SHA256="1a5dee27b8575efde88774a28559727156843eb057db8723c6d73f779ef7dff6"
@@ -55,6 +59,7 @@ IMAGE_SHA256="1a5dee27b8575efde88774a28559727156843eb057db8723c6d73f779ef7dff6"
 [ -f "$BASE_OPS/train_step3_ddp.py" ]
 [ -f "$OPS_DIR/trackb_retrain_loss.py" ]
 [ -f "$OPS_DIR/train_step3_trackb_ddp.py" ]
+if [ -f "$OPS_DIR/SHA256SUMS" ]; then (cd "$OPS_DIR" && sha256sum -c SHA256SUMS); fi
 [ "$(sha256sum "$SIF" | cut -d' ' -f1)" = "$IMAGE_SHA256" ]
 
 command -v apptainer >/dev/null 2>&1 || module load apptainer
@@ -88,11 +93,14 @@ ENVIRONMENT=(
   --env PYTHONPATH=/work/ops/step3_trackb_retrain_20261209:/work/ops/step3_biptr_v2_20261202:/work/repo/src:/work/repo
   --env HF_HOME=/work/repo/HFmodels
   --env SLURM_JOB_ID="$SLURM_JOB_ID"
+  --env TRACKB_EPOCHS="${EPOCHS:-2}"
+  --env TRACKB_HYENA_FROM="${HYENA_UNFREEZE_FROM:-4}"
+  --env TRACKB_OUT_DIR="$RUN_CONT"
 )
 
 TRAIN_RC=0
 launch_and_wait apptainer exec --nv --writable-tmpfs "${ENVIRONMENT[@]}" "${BINDS[@]}" "$SIF" \
-  bash -c 'cd /work/repo; exec torchrun --standalone --nproc_per_node=4 /work/ops/step3_trackb_retrain_20261209/train_step3_trackb_ddp.py --v2-ckpt /work/runs/step3_biptr_v2_ep34_20261204/best_valid.pt --output-dir /work/runs/step3_trackb_retrain_20261209 --epochs 2 --grad-accum 24 --p-denovo 0.65 --hyena-unfreeze-from 4 --unfreeze-evidence-proj --tier-129k-weight 2 --save-every 500 --resume auto' \
+  bash -c 'cd /work/repo; exec torchrun --standalone --nproc_per_node=4 /work/ops/step3_trackb_retrain_20261209/train_step3_trackb_ddp.py --v2-ckpt /work/runs/step3_biptr_v2_ep34_20261204/best_valid.pt --output-dir "$TRACKB_OUT_DIR" --epochs "$TRACKB_EPOCHS" --grad-accum 24 --p-denovo 0.65 --hyena-unfreeze-from "$TRACKB_HYENA_FROM" --unfreeze-evidence-proj --tier-129k-weight 2 --save-every 500 --resume auto' \
   > "$LOGDIR/train.log" 2>&1 || TRAIN_RC=$?
 
 echo "trainer exit $TRAIN_RC" | tee "$LOGDIR/exit_code"
