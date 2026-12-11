@@ -114,7 +114,7 @@ arms = {
     "helixer": out_s / "helixer_chr5.gff3",
 }
 
-results = {"n_test_ref_mrna": n_test_mrna, "test_spans": [list(s) for s in test_spans], "arms": {}}
+results = {"scoring_version": S4.TEST_BLOCK_SCORING_VERSION, "n_test_ref_mrna": n_test_mrna, "test_spans": [list(s) for s in test_spans], "arms": {}}
 md = [
     "# A. thaliana Chr5 Strictly Unseen Test Blocks (`4.13 Mb`, `1,027` Ref Genes) + `32` Empty `61.44-kb` Centromere Tiles",
     "",

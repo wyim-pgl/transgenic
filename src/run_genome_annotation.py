@@ -168,10 +168,13 @@ def _has_annotation_records(gff_path):
     return False
 
 
-def load_checkpoint(path, expected_identity=None):
+GFF3_HEADER = b"##gff-version 3\n"
+
+
+def load_checkpoint(path, expected_identity=None, *, allow_legacy=False):
     """Read and validate a checkpoint JSON file, failing closed on corruption or mismatch."""
     if not path or not os.path.exists(path):
-        return 0
+        return {"completed": 0}
     try:
         with open(path, "r") as cp:
             data = json.load(cp)
@@ -186,9 +189,16 @@ def load_checkpoint(path, expected_identity=None):
     if isinstance(completed, bool) or not isinstance(completed, int) or completed < 0:
         raise ValueError(f"Invalid 'completed' count in checkpoint '{path}': {completed!r}")
 
+    if "output_size" in data:
+        size = data["output_size"]
+        if type(size) is not int or size < len(GFF3_HEADER):
+            raise ValueError(f"Invalid 'output_size' in checkpoint '{path}': {size!r}")
+
     if expected_identity is not None:
         for key, expected in expected_identity.items():
             if key not in data:
+                if allow_legacy and "output_size" not in data:
+                    continue
                 raise ValueError(
                     f"Checkpoint '{path}' is missing run identity field '{key}'; refusing unsafe --resume."
                 )
@@ -199,17 +209,17 @@ def load_checkpoint(path, expected_identity=None):
                     f"expected {expected!r}, found {found!r}; refusing unsafe --resume."
                 )
 
-    return completed
+    return data
 
 
-def save_checkpoint(path, completed, identity=None):
+def save_checkpoint(path, completed, identity=None, *, output_size=None):
     """Atomically persist progress and run identity to disk via temp file + os.replace."""
     if not path:
-        return
+        return False
     ensure_parent_dir(path)
-    payload = {"completed": int(completed)}
-    if identity:
-        payload.update(identity)
+    payload = {**(identity or {}), "completed": int(completed)}
+    if output_size is not None:
+        payload["output_size"] = output_size
     dirpath = os.path.dirname(os.path.abspath(path)) or "."
     tmp_path = None
     try:
@@ -220,14 +230,36 @@ def save_checkpoint(path, completed, identity=None):
             os.fsync(cp.fileno())
         os.replace(tmp_path, path)
         tmp_path = None
+        return True
     except Exception as e:
         print(f"Warning: Could not write checkpoint {path}: {e}", file=sys.stderr)
+        return False
     finally:
         if tmp_path and os.path.exists(tmp_path):
             try:
                 os.remove(tmp_path)
             except OSError:
                 pass
+
+
+def _commit_output(output, checkpoint_path, completed, identity):
+    with open(output, "rb") as stream:
+        os.fsync(stream.fileno())
+        size = os.fstat(stream.fileno()).st_size
+    if not save_checkpoint(checkpoint_path, completed, identity, output_size=size):
+        raise OSError(f"Could not commit annotation checkpoint '{checkpoint_path}'")
+
+
+def _finalize_annotation(output, checkpoint_path, completed, identity):
+    def record_replacement(staged):
+        # Either file can be present if the process stops during the rename.
+        _commit_output(output, checkpoint_path, completed, {
+            **identity, "final_output_sha256": _sha256_file(staged),
+        })
+
+    removed = dedup_gff3_file(output, before_replace=record_replacement)
+    _commit_output(output, checkpoint_path, completed, identity)
+    return removed
 
 
 def check_agat_installed():
@@ -279,7 +311,11 @@ def main():
     parser.add_argument("--batch_size", type=int, default=1, help="Batch size for inference (default: 1).")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu", help="Device to use (cuda/cpu).")
     parser.add_argument("--checkpoint_path", default=None, help="Path to a checkpoint JSON file (default: <output>.ckpt.json).")
-    parser.add_argument("--resume", action="store_true", help="Resume from an existing checkpoint.")
+    parser.add_argument(
+        "--resume", action="store_true",
+        help="Resume from a checkpoint. Older checkpoints without a committed output size are backed up "
+             "and replayed from the start.",
+    )
     parser.add_argument("--keep_db", action="store_true", help="Keep the intermediate DuckDB database file.")
     parser.add_argument("--no_sort", action="store_true", help="Skip AGAT sorting (use if input GFF3 is already sorted).")
     parser.add_argument("--max_length", type=int, default=2048, help="Max generated sequence length (default: 2048). Reduce for faster runs.")
@@ -333,6 +369,8 @@ def _run_annotation(args):
     db_path = _database_path(args.output, run_identity)
     reuse_db = args.resume and os.path.exists(db_path)
     start_index = 0
+    output_size = None
+    replay_legacy = False
     if args.resume:
         try:
             if not os.path.exists(checkpoint_path) and _has_annotation_records(args.output):
@@ -340,9 +378,21 @@ def _run_annotation(args):
                     f"Cannot --resume: checkpoint '{checkpoint_path}' does not exist, "
                     f"but output '{args.output}' already contains annotation records."
                 )
-            start_index = load_checkpoint(checkpoint_path, expected_identity=run_identity)
-            if start_index and not (os.path.isfile(args.output) and os.path.getsize(args.output)):
-                raise ValueError(f"Checkpoint has progress but output '{args.output}' is missing or empty")
+            checkpoint = load_checkpoint(checkpoint_path, expected_identity=run_identity, allow_legacy=True)
+            output_size = checkpoint.get("output_size")
+            replay_legacy = output_size is None and os.path.isfile(checkpoint_path)
+            if output_size is not None:
+                if "model_revision" not in checkpoint:
+                    raise ValueError(f"Checkpoint '{checkpoint_path}' is missing model_revision")
+                start_index = checkpoint["completed"]
+                if not os.path.isfile(args.output):
+                    raise ValueError(f"Checkpoint has progress but output '{args.output}' is missing")
+                size = os.path.getsize(args.output)
+                if size < output_size:
+                    final_sha = checkpoint.get("final_output_sha256")
+                    if not final_sha or _sha256_file(args.output) != final_sha:
+                        raise ValueError(f"Output '{args.output}' is shorter than the checkpoint's committed output")
+                    output_size = size
             if reuse_db:
                 _verify_database_identity(db_path, run_identity)
         except Exception as e:
@@ -438,7 +488,9 @@ def _run_annotation(args):
             raise ValueError(f"Checkpoint completed {start_index} samples, but the dataset only has {len(ds)}")
         if args.resume and start_index and start_index == len(ds):
             # A previous run may have stopped after its last batch but before GFF3 cleanup.
-            dedup_gff3_file(args.output)
+            os.truncate(args.output, output_size)
+            identity = {**run_identity, "model_revision": checkpoint["model_revision"]}
+            _finalize_annotation(args.output, checkpoint_path, start_index, identity)
             if temp_sorted_gff:
                 Path(temp_sorted_gff).unlink(missing_ok=True)
             if not args.keep_db:
@@ -543,8 +595,8 @@ def _run_annotation(args):
         model = AutoModel.from_pretrained(args.model, trust_remote_code=True)
         model_revision = getattr(model.config, "_commit_hash", None)
         checkpoint_identity = {**run_identity, "model_revision": model_revision}
-        if start_index:
-            load_checkpoint(checkpoint_path, expected_identity=checkpoint_identity)
+        if output_size is not None or replay_legacy:
+            load_checkpoint(checkpoint_path, expected_identity=checkpoint_identity, allow_legacy=True)
         model.eval()   # Set model to evaluation mode (disables dropout, etc.).
         model.to(device)
         if args.compile:
@@ -599,20 +651,22 @@ def _run_annotation(args):
     # =========================================================================
     print(f"Running inference on {len(ds)} samples...")
 
-    # Initialize or append to the output GFF3 file.
-    # On a fresh run, write the mandatory GFF3 version header.
-    # On resume, the file already has the header and previously written records,
-    # so we leave it as-is and will append new results.
-    output_exists = os.path.exists(args.output)
-    if args.resume and output_exists and os.path.getsize(args.output) > 0:
-        # File already has content from a previous run; do not overwrite.
-        pass
+    if output_size is not None:
+        # Discard a batch that was appended but never committed by the checkpoint.
+        os.truncate(args.output, output_size)
     else:
-        if not args.resume:
+        if replay_legacy:
+            output_path = Path(args.output).resolve()
+            backup = Path(tempfile.mkdtemp(prefix=f"{output_path.name}.legacy-", dir=output_path.parent))
+            shutil.copy2(checkpoint_path, backup / "checkpoint.json")
+            if output_path.is_file():
+                shutil.copy2(output_path, backup / "output.gff3")
+            print(f"Legacy checkpoint has no committed output size. Replaying from the start. Originals: {backup}")
+        else:
             Path(checkpoint_path).unlink(missing_ok=True)
-        # Start a fresh output file with the GFF3 version pragma.
-        with open(args.output, "w") as f:
-            f.write("##gff-version 3\n")
+        with open(args.output, "wb") as stream:
+            stream.write(GFF3_HEADER)
+        _commit_output(args.output, checkpoint_path, 0, checkpoint_identity)
 
     processed = 0   # Total number of samples processed (including resumed).
     rejected = 0    # Count of predictions that failed GFF3 conversion.
@@ -621,7 +675,7 @@ def _run_annotation(args):
 
     # On resume, rebuild fingerprints from the existing output file so that
     # predictions already written are not duplicated in the appended output.
-    if args.resume and output_exists and os.path.getsize(args.output) > 0:
+    if output_size is not None:
         gene_lines = []
         with open(args.output) as f:
             for line in f:
@@ -836,7 +890,7 @@ def _run_annotation(args):
             # resumability: if the process is interrupted, the checkpoint
             # records exactly how many samples were completed, and SkipSampler
             # will skip them on the next run.
-            save_checkpoint(checkpoint_path, processed, identity=checkpoint_identity)
+            _commit_output(args.output, checkpoint_path, processed, checkpoint_identity)
             progress.set_postfix({"processed": processed})
 
     except Exception as e:
@@ -879,7 +933,7 @@ def _run_annotation(args):
     # replaced an earlier one in seen_fingerprints, leaving both versions in
     # the file.  This pass keeps only the last (longest-UTR) version.
     if os.path.exists(args.output):
-        superseded = dedup_gff3_file(args.output)
+        superseded = _finalize_annotation(args.output, checkpoint_path, processed, checkpoint_identity)
         if superseded:
             print(f"Cleanup: removed {superseded} superseded gene blocks from output")
 

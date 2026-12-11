@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-A2=/home/pgl/scratch1/wyim/wp5_decode/a2
+A2="${A2:-/home/pgl/scratch1/wyim/wp5_decode/a2}"
 D="$A2/dev_rc_seggate_20261205"
 W="$A2/wg_recall_fix_20261205"
 S4_DIR="$A2/step4_unified_20261202"
 BUNDLES="$A2/step4_eval_bundles"
 CLEAN="$BUNDLES/clean_eval_20261205"
 S1="$A2/step1_bench_20261201"
-FA=/home/pgl/scratch1/wyim/transgenic_data/genomes_src/genomes/Athaliana_167_TAIR10.fa
-REF=/home/pgl/scratch1/wyim/transgenic_data/genomes_src/genomes/Athaliana_167_TAIR10.gene.clean.gff3
-PY=/home/wyim/micromamba/envs/transgenic_wp5/bin/python
+FA="${FA:-/home/pgl/scratch1/wyim/transgenic_data/genomes_src/genomes/Athaliana_167_TAIR10.fa}"
+REF="${REF:-/home/pgl/scratch1/wyim/transgenic_data/genomes_src/genomes/Athaliana_167_TAIR10.gene.clean.gff3}"
+PY="${PY:-/home/wyim/micromamba/envs/transgenic_wp5/bin/python}"
 
 EP4_CKPT="$A2/step3_biptr_v2_ep34_20261204/best_valid.pt"
 OUT_B="$D/out/ep4_3727029_phase_b_20261209"
@@ -110,7 +110,10 @@ out_p.write_text("".join(json.dumps(r) + "\n" for r in rows))
 print(f"Combined {len(rows)} Ep4 Chr5 DN D2 tiles -> {out_p}", flush=True)
 PYCOMB
 
-if [ ! -f "$OUT_B/cmp_chr5_unseen_4mb/ep4_chr5_unseen_4mb_summary.json" ]; then
+C5_SEG="$OUT_B/chr5_dn_d2_seggate"
+if [[ ! -s "$C5_SEG/chr4_seggate_summary.json" ||
+      ! -s "$C5_SEG/dn_d2_thr000/pred.cds_only.gff3" ||
+      ! -s "$C5_SEG/dn_d2_seg050/pred.cds_only.gff3" ]]; then
 "$PY" "$D/eval_chr4_seggate.py" \
   --mode denovo \
   --chrom Chr5 \
@@ -126,11 +129,12 @@ if [ ! -f "$OUT_B/cmp_chr5_unseen_4mb/ep4_chr5_unseen_4mb_summary.json" ]; then
   --dn-b2-expected-summary "" \
   --dn-d2-tiles "$C5_COMB" \
   --dn-d2-expected-summary "" \
-  --out-dir "$OUT_B/chr5_dn_d2_seggate"
+  --out-dir "$C5_SEG"
+fi
 
 # Score strictly unseen Chr5 test blocks and centromere empty tiles using the exported predictions.
 "$PY" - "$FA" "$REF" "$OUT_B" "$D/out/ep4_3727029_20261209" "$D" <<'PYC5'
-import json, sys, numpy as np
+import sys, numpy as np
 from pathlib import Path
 fa_p, ref_p, outb_s, outa_s, d_s = [Path(x) for x in sys.argv[1:6]]
 sys.path.insert(0, str(d_s))
@@ -155,7 +159,7 @@ arms = {
     "ep4_dag_de_novo": outa_s / "chr5_oof_rc" / "dag_de_novo" / "pred.cds_only.gff3",
     "helixer": d_s / "out" / "chr5_unseen_20261208" / "helixer_chr5.gff3",
 }
-results = {"n_test_ref_mrna": n_test_mrna, "arms": {}}
+results = {"scoring_version": S4.TEST_BLOCK_SCORING_VERSION, "n_test_ref_mrna": n_test_mrna, "arms": {}}
 ref_tx_t, mrna2g_t = EO.parse_gff3_txs(ref_test, "Chr5")
 rgbounds = {}
 for tid, ivs in ref_tx_t.items():
@@ -185,10 +189,9 @@ for name, gff_p in arms.items():
         "test_gffcompare": S4.run_gffcompare(ref_test, pred_test, out_dir / f"cmp_{name}", gffcmp) if gffcmp else {},
         "chr5_empty_32_tiles": emp_audit,
     }
-(out_dir / "ep4_chr5_unseen_4mb_summary.json").write_text(json.dumps(results, indent=1) + "\n")
+CU.write_json_atomic(out_dir / "ep4_chr5_unseen_4mb_summary.json", results, indent=1, sort_keys=False)
 print("SAVED", out_dir / "ep4_chr5_unseen_4mb_summary.json", flush=True)
 PYC5
-fi
 
 # B3. cohort180 (N=180) & valid240 (N=240) B2 + seg>=0.50 (~2.1h)
 run_b2_bundle cohort180 \

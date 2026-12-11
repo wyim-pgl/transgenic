@@ -1037,6 +1037,10 @@ def score_whole_genome_cds(ref_gff3: Path, pred_gff3: Path, chroms: Optional[Seq
     }
 
 
+# Version the test-block metric because older summaries used only fully contained CDS.
+TEST_BLOCK_SCORING_VERSION = "cds-span-union-v1"
+
+
 def score_test_block_cds(
     ref_cds: Path,
     pred_cds: Path,

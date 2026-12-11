@@ -239,7 +239,7 @@ def get_utr_span(gff_lines: List[str]) -> int:
 	return total
 
 
-def dedup_gff3_file(output_path: str) -> int:
+def dedup_gff3_file(output_path: str, *, before_replace=None) -> int:
 	"""
 	Remove superseded gene blocks from a GFF3 file, keeping the last
 	occurrence of each CDS fingerprint (which has the longest UTR).
@@ -305,6 +305,8 @@ def dedup_gff3_file(output_path: str) -> int:
 					f.write(line + "\n")
 			f.flush()
 			os.fsync(f.fileno())
+		if before_replace is not None:
+			before_replace(temporary)
 		os.replace(temporary, output_path)
 	finally:
 		if os.path.exists(temporary):

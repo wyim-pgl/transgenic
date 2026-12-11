@@ -333,7 +333,7 @@ def test_save_checkpoint_atomic_and_load_checkpoint_validation(tmp_path, monkeyp
     # Equivalent relative path resolves to the same identity.
     monkeypatch.chdir(tmp_path)
     rel_ident = rga.build_checkpoint_identity("genome.fa", "genes.gff3", "org/model-v3", "out.gff3")
-    assert rga.load_checkpoint(str(ckpt), expected_identity=rel_ident) == 7
+    assert rga.load_checkpoint(str(ckpt), expected_identity=rel_ident)["completed"] == 7
 
     # Atomic save: os.replace failure preserves old checkpoint and cleans temp file.
     def boom_replace(src, dst):
@@ -571,7 +571,7 @@ def test_run_genome_annotation_resume_fails_closed_and_resumes_valid(monkeypatch
     assert exc.value.code == 1
 
     # 4) Refuse the correct checkpoint with a database from a different run.
-    rga.save_checkpoint(ckpt, 1, identity={**ident, "model_revision": "old"})
+    rga.save_checkpoint(ckpt, 1, identity={**ident, "model_revision": "old"}, output_size=out.stat().st_size)
     with pytest.raises(SystemExit) as exc:
         rga.main()
     assert exc.value.code == 1
@@ -590,11 +590,54 @@ def test_run_genome_annotation_resume_fails_closed_and_resumes_valid(monkeypatch
     fake_model.config._commit_hash = "old"
     # In resume mode, FakeModel.generate receives only sample 1 (offset 0 in predictions list).
     preds[:] = ["0|CDS1|300|-|A>CDS1"]
+    committed_output = out.read_text()
+    out.write_text("##gff-version 3\n")
+    with pytest.raises(SystemExit) as exc:
+        rga.main()
+    assert exc.value.code == 1 and fake_model.calls == 0
+    out.write_text(committed_output + "Chr1\ttransgenic\tgene\t1\t3\t.\t+\t.\tID=uncommitted\n")
     rga.main()
+    assert "ID=uncommitted" not in out.read_text()
     assert fake_model.calls == 1
     assert json.loads(ckpt.read_text())["completed"] == 2
     final_lines = [ln for ln in out.read_text().splitlines() if not ln.startswith("#") and ln.split("\t")[2] == "gene"]
     assert len(final_lines) == 2
+
+
+@pytest.mark.parametrize("identity_fields", ["count_only", "paths", "no_output_size"])
+def test_legacy_resume_replays_and_preserves_original_files(monkeypatch, tmp_path, identity_fields):
+    rga, torch_mod = _load_run_genome_annotation(monkeypatch)
+    samples = [("g1", "Chr1", 0, 6144), ("g2", "Chr1", 100, 6244)]
+    predictions = ["0|CDS1|300|+|A>CDS1", "0|CDS1|300|-|A>CDS1"]
+    fasta, gff, model = _setup_mock_inference_env(rga, torch_mod, monkeypatch, tmp_path, samples, predictions)
+    output = tmp_path / "run.gff3"
+    checkpoint = tmp_path / "saved.json"
+    original = "##gff-version 3\nChr1\told\tgene\t1\t300\t.\t+\t.\tID=old\n"
+    output.write_text(original)
+    identity = rga.build_checkpoint_identity(fasta, gff, "org/model", output, no_sort=True)
+    fields = {
+        "count_only": {},
+        "paths": {key: identity[key] for key in ("fasta", "gff", "model", "output")},
+        "no_output_size": {**identity, "model_revision": None},
+    }
+    original_checkpoint = json.dumps({**fields[identity_fields], "completed": 1})
+    checkpoint.write_text(original_checkpoint)
+    monkeypatch.setattr(sys, "argv", [
+        "run_genome_annotation.py", str(fasta), str(gff), "-m", "org/model", "-o", str(output),
+        "--checkpoint_path", str(checkpoint), "--resume", "--no_sort", "--device", "cpu", "--num_workers", "0",
+    ])
+
+    rga.main()
+
+    assert model.calls == 2
+    assert "ID=old" not in output.read_text()
+    assert "GM=g1" in output.read_text() and "GM=g2" in output.read_text()
+    backup, = tmp_path.glob("run.gff3.legacy-*")
+    assert (backup / "output.gff3").read_text() == original
+    assert (backup / "checkpoint.json").read_text() == original_checkpoint
+    data = json.loads(checkpoint.read_text())
+    assert data["completed"] == 2
+    assert data["output_size"] == output.stat().st_size
 
 
 def test_resume_final_batch_retries_dedup_without_loading_model(monkeypatch, tmp_path):
@@ -607,14 +650,29 @@ def test_resume_final_batch_retries_dedup_without_loading_model(monkeypatch, tmp
     last = rga.gffString2GFF3("0|CDS1|12|+|A>CDS1", "Chr1", 0, "GM=last")
     output.write_text("\n".join(["##gff-version 3", *first, *last, ""]))
     identity = rga.build_checkpoint_identity(fasta, gff, "org/model", output, no_sort=True)
-    rga.save_checkpoint(f"{output}.ckpt.json", 1, identity)
+    rga.save_checkpoint(f"{output}.ckpt.json", 1, {**identity, "model_revision": None}, output_size=output.stat().st_size)
     monkeypatch.setattr(sys, "argv", [
         "run_genome_annotation.py", str(fasta), str(gff), "-m", "org/model",
         "-o", str(output), "--resume", "--no_sort", "--num_workers", "0",
     ])
 
+    # Lose the process after the GFF3 replacement but before the checkpoint rewrite.
+    replace = rga.os.replace
+
+    def stop_after_publish(source, target):
+        replace(source, target)
+        if Path(target) == output:
+            raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(rga.os, "replace", stop_after_publish)
+        with pytest.raises(KeyboardInterrupt):
+            rga.main()
+
     rga.main()
 
+    checkpoint = json.loads(Path(f"{output}.ckpt.json").read_text())
+    assert checkpoint["output_size"] == output.stat().st_size
     assert "GM=last" in output.read_text() and "GM=first" not in output.read_text()
     assert model.calls == 0
     assert list(tmp_path.glob(f"{output.name}.*.transgenic.db")) == []
