@@ -1,0 +1,11 @@
+dataset	mode	metric	scope	operator	threshold	Ep4	TrackB_step500	TrackB_epoch1	step500_pass	epoch1_pass
+dev	de_novo	tx_f1	all	>=	0.32	0.308988764	0.141263941	0.111111111	FAIL	FAIL
+dev	de_novo	tx_f1	129024_bp	>	0.1897	0.189655172	0.047058824	0.070588235	FAIL	FAIL
+dev	de_novo	ref_hits	163_reference_genes	>=	113	113	52	48	FAIL	FAIL
+dev	de_novo	ex1_exact	41_single_exon	>=	10	10	3	2	FAIL	FAIL
+dev	de_novo	short_lt300_exact	21_short_CDS	>=	1	1	0	0	FAIL	FAIL
+dev	de_novo	emp_fp	12_empty_windows	<=	2	2	0	0	PASS	PASS
+dev	evidence_on	bp_p	all	>	0.823	0.822780547	0.896392475	0.912652059	PASS	PASS
+dev	evidence_on	ref_hits	163_reference_genes	>=	137	137	101	104	FAIL	FAIL
+Chr4	de_novo	tx_f1	all	>	0.5378	0.537817109	0.251574169	0.305678099	FAIL	FAIL
+Chr4	de_novo	missed	4128_reference_genes	<	719	719	2290	2098	FAIL	FAIL
