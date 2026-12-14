@@ -1,0 +1,27 @@
+{
+  "by_species": {
+    "Athaliana": 94,
+    "Bdistachyon": 277,
+    "Gmax": 277,
+    "Osativa": 276,
+    "Ppatens": 276,
+    "Ptrichocarpa": 276,
+    "Sbicolor": 276,
+    "Sitalica": 276,
+    "Vvinifera": 276
+  },
+  "disjoint_from": {
+    "cohort180.jsonl": "7bb1468694027bf8c2bf7c587738009331e08ad78c54e3e17f81554575221a81",
+    "dev_multitier_t1clean_ev.jsonl": "7fb1043939de0bd52209ff7f6e605dddd931ee853baa734c2b43401e0f4ce5da",
+    "dev_valid_48.jsonl": "4e980afbb83acca54edcc187a79b3bb24e63eca96015b2d195c356883c984ca8",
+    "holdout_multitier_t1clean_fresh_ev.jsonl": "a22e4bfc68e5baab51cbeb496ecd8d9dd95e8ca599a9a1eae0afa14c1fec25a5",
+    "test_t1_clean_multitier.jsonl": "367c9168fc93eb29e562cdea9ecee4bcd05282c2256daf800b10aad68532198e",
+    "valid_clean_240.jsonl": "b1657d9f41b6cec11f3725b00fa64048d030ca1a27b312f8583960ca774f2118"
+  },
+  "empty": 188,
+  "evidence_sha256": "c12e792ff77b69282ab92909ab57bc80e11d041f4f89d6a3b773fab9af1ccb65",
+  "indices_sha256": "3403df301351439cc921dc7b0599f6e528d9853e59eadaf5dfc6336871be53f1",
+  "n": 2304,
+  "source_sha256": "8a7414f2c67e94d4a04489df723f6c7b6ed68c8f1e1504dea4dc6c183108ed57",
+  "training_sha256": "27be16d617b1decace38fb5ea85dd5a0910baae27594a92736638bf81fd10ba9"
+}
