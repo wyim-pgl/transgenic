@@ -1,0 +1,6 @@
+stratum	genes	Ep4_exact	K5_exact	Helixer_exact	K5_gained_exact	K5_lost_exact	Ep4_missed	K5_missed	Helixer_missed	K5_gained_hits	K5_lost_hits
+all	4128	2278	2328	2871	65	15	719	719	320	0	0
+single	939	457	477	671	20	0	348	348	170	0	0
+multi	3189	1821	1851	2200	45	15	371	371	150	0	0
+under300	299	43	43	88	1	1	244	244	177	0	0
+under180	94	1	1	5	0	0	91	91	85	0	0

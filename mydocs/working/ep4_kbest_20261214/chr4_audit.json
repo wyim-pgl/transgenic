@@ -1,0 +1,383 @@
+{
+  "evaluation_code": "899bcf3267c0b34dab43a16b994ae1b65e4f74a2",
+  "model_lock_commit": "f7ac33b249539b24866d645f28c291b8411088f0",
+  "model_sha256": "a00e908a3e407a6286d7ba89fa76fd2293468cd1e608991854d438782f546fbd",
+  "all_advancement_gates_passed": false,
+  "Ep4": {
+    "precision": 0.6537578886976477,
+    "recall": 0.4568049709360593,
+    "predicted_chains": 3486,
+    "reference_chains": 4989,
+    "matches": 2279,
+    "transcript_f1": 0.5378171091445427,
+    "exact_genes": 2278,
+    "missed": 719,
+    "pred_sha256": "a60a5a1032442b263b6046fa857cdd1a2b9bff079a0bd4ebd56cab812cb6d67f",
+    "cds_bp_f1": 0.9273749893796477,
+    "intron_chain_exact": 0.5756240822320118,
+    "interval_f1": 0.8396885133375938,
+    "boundary_f1": 0.8812760254630737
+  },
+  "ranked": {
+    "precision": 0.6679093776885575,
+    "recall": 0.4668270194427741,
+    "predicted_chains": 3487,
+    "reference_chains": 4989,
+    "matches": 2329,
+    "transcript_f1": 0.5495516753185464,
+    "exact_genes": 2328,
+    "missed": 719,
+    "pred_sha256": "f64f9fedac1e006ffbfb852b9451a11f649db1865594a8362d24256bc0885a7e",
+    "cds_bp_f1": 0.9284216382843979,
+    "intron_chain_exact": 0.5799529688418578,
+    "interval_f1": 0.8431604891458906,
+    "boundary_f1": 0.883233891644502
+  },
+  "Helixer": {
+    "precision": 0.6860965121834687,
+    "recall": 0.5756664662256965,
+    "predicted_chains": 4186,
+    "reference_chains": 4989,
+    "matches": 2872,
+    "transcript_f1": 0.6260490463215259,
+    "exact_genes": 2871,
+    "missed": 320,
+    "pred_sha256": "572db81e352474b3d2bc2ed2ad5eaad5a917d1e330157a3c6f8ca5eda158561c",
+    "cds_bp_f1": 0.9566296684501739,
+    "intron_chain_exact": 0.6220450797141286,
+    "interval_f1": 0.8612791896373986,
+    "boundary_f1": 0.8982336956521739
+  },
+  "changes": {
+    "predicted_chains": {
+      "shared": 3322,
+      "gained": 165,
+      "lost": 164,
+      "net": 1
+    },
+    "exact_chains": {
+      "shared": 2263,
+      "gained": 66,
+      "lost": 16,
+      "net": 50
+    },
+    "exact_genes": {
+      "shared": 2263,
+      "gained": 65,
+      "lost": 15,
+      "net": 50
+    },
+    "hit_genes": {
+      "shared": 3409,
+      "gained": 0,
+      "lost": 0,
+      "net": 0
+    },
+    "helixer_only_genes_recovered": 57,
+    "both_wrong_genes_recovered": 8,
+    "Helixer_only_now": 781,
+    "ranked_only_now": 238,
+    "both_correct_now": 2090
+  },
+  "strata": {
+    "all": {
+      "genes": 4128,
+      "exact": {
+        "shared": 2263,
+        "gained": 65,
+        "lost": 15,
+        "net": 50
+      },
+      "hit": {
+        "shared": 3409,
+        "gained": 0,
+        "lost": 0,
+        "net": 0
+      },
+      "methods": {
+        "Ep4": {
+          "exact": 2278,
+          "missed": 719
+        },
+        "ranked": {
+          "exact": 2328,
+          "missed": 719
+        },
+        "Helixer": {
+          "exact": 2871,
+          "missed": 320
+        }
+      }
+    },
+    "single": {
+      "genes": 939,
+      "exact": {
+        "shared": 457,
+        "gained": 20,
+        "lost": 0,
+        "net": 20
+      },
+      "hit": {
+        "shared": 591,
+        "gained": 0,
+        "lost": 0,
+        "net": 0
+      },
+      "methods": {
+        "Ep4": {
+          "exact": 457,
+          "missed": 348
+        },
+        "ranked": {
+          "exact": 477,
+          "missed": 348
+        },
+        "Helixer": {
+          "exact": 671,
+          "missed": 170
+        }
+      }
+    },
+    "multi": {
+      "genes": 3189,
+      "exact": {
+        "shared": 1806,
+        "gained": 45,
+        "lost": 15,
+        "net": 30
+      },
+      "hit": {
+        "shared": 2818,
+        "gained": 0,
+        "lost": 0,
+        "net": 0
+      },
+      "methods": {
+        "Ep4": {
+          "exact": 1821,
+          "missed": 371
+        },
+        "ranked": {
+          "exact": 1851,
+          "missed": 371
+        },
+        "Helixer": {
+          "exact": 2200,
+          "missed": 150
+        }
+      }
+    },
+    "under300": {
+      "genes": 299,
+      "exact": {
+        "shared": 42,
+        "gained": 1,
+        "lost": 1,
+        "net": 0
+      },
+      "hit": {
+        "shared": 55,
+        "gained": 0,
+        "lost": 0,
+        "net": 0
+      },
+      "methods": {
+        "Ep4": {
+          "exact": 43,
+          "missed": 244
+        },
+        "ranked": {
+          "exact": 43,
+          "missed": 244
+        },
+        "Helixer": {
+          "exact": 88,
+          "missed": 177
+        }
+      }
+    },
+    "under180": {
+      "genes": 94,
+      "exact": {
+        "shared": 1,
+        "gained": 0,
+        "lost": 0,
+        "net": 0
+      },
+      "hit": {
+        "shared": 3,
+        "gained": 0,
+        "lost": 0,
+        "net": 0
+      },
+      "methods": {
+        "Ep4": {
+          "exact": 1,
+          "missed": 91
+        },
+        "ranked": {
+          "exact": 1,
+          "missed": 91
+        },
+        "Helixer": {
+          "exact": 5,
+          "missed": 85
+        }
+      }
+    }
+  },
+  "target_counts": {
+    "Ep4": {
+      "net_extra_exact_same_count": 374,
+      "perfect_additions": 545
+    },
+    "ranked": {
+      "net_extra_exact_same_count": 325,
+      "perfect_additions": 472
+    }
+  },
+  "exploratory_block_resampling": {
+    "100000": {
+      "n_blocks": 186,
+      "resamples": 10000,
+      "seed": 20261214,
+      "vs_Ep4": {
+        "delta": 0.011734566174003702,
+        "percentiles_2_5_97_5": [
+          0.007443486143504436,
+          0.016113539437783618
+        ]
+      },
+      "vs_Helixer": {
+        "delta": -0.07649737100297949,
+        "percentiles_2_5_97_5": [
+          -0.09161321018792827,
+          -0.061111337351692316
+        ]
+      }
+    },
+    "500000": {
+      "n_blocks": 38,
+      "resamples": 10000,
+      "seed": 20261214,
+      "vs_Ep4": {
+        "delta": 0.011734566174003702,
+        "percentiles_2_5_97_5": [
+          0.007214384493975862,
+          0.016305558989064935
+        ]
+      },
+      "vs_Helixer": {
+        "delta": -0.07649737100297949,
+        "percentiles_2_5_97_5": [
+          -0.08950692758953953,
+          -0.06286397743193822
+        ]
+      }
+    }
+  },
+  "verification": {
+    "validated_tiles": {
+      "non-empty-valid": 530,
+      "empty": 74
+    },
+    "tiles_changed": 239,
+    "summary": {
+      "n_pred_genes": 3487,
+      "gff3_integrity": {
+        "n_genes": 3487,
+        "n_mrnas": 3487,
+        "n_cds": 19573,
+        "dup_g": 0,
+        "dup_m": 0,
+        "bad_coords": 0,
+        "bad_strand": 0,
+        "bad_phase": 0
+      },
+      "scores": {
+        "n_ref_cds": 22632,
+        "n_pred_cds": 19564,
+        "n_ref_tx": 4989,
+        "n_pred_tx": 3487,
+        "cds_bp_f1": 0.9284216382843979,
+        "boundary_f1": 0.883233891644502,
+        "interval_f1": 0.8431604891458906,
+        "cds_tx_exact": 0.5495516753185464,
+        "intron_chain_exact": 0.5799529688418578
+      },
+      "recovery": {
+        "n_ref_genes_with_cds": 4128,
+        "ref_genes_cds_ov1bp_hit": 3409,
+        "ref_genes_cds_ov1bp_miss": 719,
+        "ref_gene_recovery_rate": 0.8258,
+        "covered_prefix_frac": 0.8675,
+        "covered_prefix_ref_cds_bp": 5073144,
+        "covered_prefix_same_strand_cds_recall": 0.8957,
+        "covered_prefix_helixer_same_strand_cds_recall": 0.9662
+      },
+      "orf_and_fusions": {
+        "n_tx": 3487,
+        "n_int_stop_tx": 0,
+        "n_fused_tx": 33,
+        "n_fused_ref_genes": 67,
+        "exact_ref_genes": 2328,
+        "n_ref_genes": 4128
+      },
+      "empty_and_intergenic_fp": {
+        "n_tiles": 604,
+        "n_empty_ref_tiles": 23,
+        "n_empty_ref_tiles_fp": 1,
+        "empty_tile_fp_rate": 0.043478260869565216,
+        "empty_tile_fp_tx": 1,
+        "empty_tile_fp_bp": 1536,
+        "total_ref_cds_bp": 5110698,
+        "total_pred_cds_bp": 4676135,
+        "pred_bp_outside_ref_cds": 130035,
+        "pred_bp_outside_ref_gene_span": 103217
+      },
+      "gffcompare": {
+        "status": "ok",
+        "levels": {
+          "base": {
+            "sn": 88.9,
+            "sp": 97.2,
+            "f1": 92.86491133799032
+          },
+          "exon": {
+            "sn": 79.6,
+            "sp": 91.9,
+            "f1": 85.30892128279883
+          },
+          "intron": {
+            "sn": 83.9,
+            "sp": 94.2,
+            "f1": 88.75216170690624
+          },
+          "intron_chain": {
+            "sn": 49.4,
+            "sp": 70,
+            "f1": 57.92294807370184
+          },
+          "transcript": {
+            "sn": 39.2,
+            "sp": 56.6,
+            "f1": 46.31983298538622
+          },
+          "locus": {
+            "sn": 47.8,
+            "sp": 56.6,
+            "f1": 51.829118773946355
+          }
+        }
+      }
+    },
+    "hashes": {
+      "chr4_oof_rc/dag_de_novo/pred.cds_only.gff3": "f64f9fedac1e006ffbfb852b9451a11f649db1865594a8362d24256bc0885a7e",
+      "chr4_oof_rc/ref.cds_only.gff3": "bbeb5f8033b85c41e9a60f54a84ff8c1c143f33df251aafd31d99f80e138de69",
+      "chr4_oof_rc/step2_dag_chr4.json": "10b760eba7d242e35d406e1c993484261cffd4b951684c484c95fb04dcfbb42c",
+      "chr4_oof_rc/tiles_dag_de_novo.jsonl": "1d3879bb9402b2015c0960f7ab70bba8d544028e05d01bb5a62abe84756c2ce3",
+      "chr4_oof_rc/tiles_dag_de_novo.meta.json": "0f9100d5f9f2cd22274ce3107564a538add802f3ee936bf6e65d4130ff8f838d",
+      "holdout_oof_rc/step2_dag_holdout_rc.json": "282f85323452a1fdd7433f7298ff769f75aeebe2cb78011c1d8265d4ea6433d7"
+    }
+  }
+}

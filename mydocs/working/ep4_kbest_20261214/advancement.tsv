@@ -1,0 +1,4 @@
+metric	comparison	baseline	observed	criterion	result
+holdout_tx_f1	Ep4	0.4037854889589905	0.41009463722397477	>=	PASS
+Chr4_tx_f1	Ep4	0.5378171091445427	0.5495516753185464	>	PASS
+Chr4_missed	Ep4	719	719	<	FAIL

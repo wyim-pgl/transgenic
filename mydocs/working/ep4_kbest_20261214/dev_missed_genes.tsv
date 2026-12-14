@@ -1,0 +1,9 @@
+group	genes	old_exact	new_exact	old_hits	new_hits	newly_missed	recovered	missed	raw_overlap	positive_overlap	eligible_overlap	same_stop_overlap	raw_exact	positive_exact	eligible_exact	same_stop_exact
+all	163	55	59	113	113	0	0	50	48	0	0	0	19	0	0	0
+30720	60	24	26	42	42	0	0	18	17	0	0	0	7	0	0	0
+61440	59	20	21	40	40	0	0	19	18	0	0	0	7	0	0	0
+129024	44	11	12	31	31	0	0	13	13	0	0	0	5	0	0	0
+single	35	8	11	16	16	0	0	19	17	0	0	0	9	0	0	0
+multi	128	47	48	97	97	0	0	31	31	0	0	0	10	0	0	0
+lt300	16	1	1	2	2	0	0	14	12	0	0	0	7	0	0	0
+ge300	147	54	58	111	111	0	0	36	36	0	0	0	12	0	0	0
