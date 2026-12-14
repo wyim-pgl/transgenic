@@ -1,5 +1,7 @@
 # TODO — B6 파일럿 연속 실행 / Delta CPU / 전체 Graphify
 
+- [x] **2026-12-14 Ep4 K-best 및 dev 추가 검출 실험 완료.** Chr4 정확한 유전자 50개 순증가, 누락 수 유지. K=5의 다음 단계 진입을 보류하고 기존 Ep4 유지. [완료·차단·다음 연구](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-14-ep4-k-best)
+
 - [x] **2026-12-09 Ponytail 감사 후속 수정 7건 완료.** 로컬 브랜치 `fix/ponytail-audit-20261209` 커밋 `f3e2b78`에 수정과 검증을 보존했다. 관련 테스트 202개와 subtest 5개 통과. 보관된 Chr5 GFF3의 CDS base F1 재계산을 완료했다. 이 수정에 사용한 신규 GPU job은 없다. [검증 기록](../mydocs/plans/archives/20261209_ponytail_fixes.md)
 
 - [x] 2026-12-05 Chr4 Epoch 2 재검증. EV 누락 1,260개 중 모든 valid 타일의 마지막 예측 좌표 밖 645개, 한 타일 안에 전부 들어간 경우 518개, 일부 겹침 94개, 병합 손실 3개. EV 공백에 DN 560개를 추가해 456개를 회수했다(2,868 → 3,324/4,128). CDS base Sn 72.5 → 82.8%, Sp 90.0 → 88.6%. [탐색적 평가, 누락 목록 및 재현 코드](https://github.com/wyim-pgl/transgenic/blob/08dd44f4e061cbc0600b62dab46374e68ea751b0/mydocs/working/chr4_ep2_recall.md)
