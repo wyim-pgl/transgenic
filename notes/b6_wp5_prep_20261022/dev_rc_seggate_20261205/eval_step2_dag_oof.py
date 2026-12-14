@@ -389,16 +389,31 @@ def score_bundle_subgroups(
     return {"groups": out_groups, "markdown": "\n".join(md) + "\n"}
 
 
+def output_root(args):
+    root = Path(args.out_dir)
+    if not args.rank_model and not args.rank_model_sha256:
+        return root
+    digest = args.rank_model_sha256 or ""
+    if not args.rank_model or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+        raise ValueError("Supply --rank-model and its lowercase --rank-model-sha256 together")
+    return root / f"rank_{digest}"
+
+
 def _load_ranker(args, config, meta):
     if not getattr(args, "rank_model", None):
         return None
     if not args.use_rc_ensemble:
         raise ValueError("The frozen de novo ranker requires the FWD+RC ensemble")
-    from dag_rank import load_ranker
+    from dag_rank import BENCHMARKS, load_ranker
+
+    if "bundle_jsonl_sha256" in meta:
+        inputs = meta["bundle_jsonl_sha256"], meta["ev_npz_sha256"]
+        if BENCHMARKS.get(args.bench_name) != inputs:
+            raise ValueError(f"Unregistered inputs for ranked {args.bench_name} benchmark")
 
     return load_ranker(Path(args.rank_model), config, {
         **meta, "w_rc": args.w_rc, "max_bnd_boost": args.max_bnd_boost,
-    })
+    }, args.rank_model_sha256)
 
 
 def run_holdout_oof(
@@ -824,6 +839,7 @@ def main() -> None:
     ap.add_argument("--chr4-modes", default="de_novo,evidence_on")
     ap.add_argument("--dag-config-json", default="", help="Optional JSON overriding per-mode or shared DagConfig fields")
     ap.add_argument("--rank-model", help="Frozen Ep4 winner.json for de novo structure selection")
+    ap.add_argument("--rank-model-sha256", help="SHA-256 pinned when the dev winner was frozen")
     ap.add_argument("--shared-cfg", action="store_true", help="Use identical de_novo DagConfig for both modes")
     ap.add_argument("--overwrite-cache", action="store_true", help="Ignore existing caches/tiles_jsonl even without meta mismatch")
     ap.add_argument("--out-dir", required=True)
@@ -839,7 +855,7 @@ def main() -> None:
         else:
             cfg_map = {m: dataclasses.replace(c, **raw_cfg) for m, c in cfg_map.items()}
 
-    out_dir = Path(args.out_dir)
+    out_dir = output_root(args)
     bname = args.bench_name
     holdout_sub = f"{bname}_oof_rc" if args.use_rc_ensemble else f"{bname}_oof"
     chr4_sub = f"{args.chrom.lower()}_oof_rc" if args.use_rc_ensemble else f"{args.chrom.lower()}_oof"

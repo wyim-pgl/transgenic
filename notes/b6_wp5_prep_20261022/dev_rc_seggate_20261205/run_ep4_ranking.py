@@ -12,13 +12,12 @@ import numpy as np
 
 import _dag_cache_utils as CU
 import dag_rank as rank
+from dag_rank import DEV_SHA, DEV_EV_SHA
 import diag_trackb_preflight as diagnostics
 import rank_panel
 import step2_dag_decoder as dag
 from audit_ep4_phase_a import AN, DB, S4, rb
 
-DEV_SHA = "7fb1043939de0bd52209ff7f6e605dddd931ee853baa734c2b43401e0f4ce5da"
-DEV_EV_SHA = "921f1f64a053c44a9bacec3b05124a96d4abc42505b91004bf90895858159a76"
 K_VALUES = (1, 3, 5)
 STRENGTHS = (2.0, 8.0, 32.0)
 CONFIG = dag.default_dag_config("de_novo")
@@ -52,8 +51,7 @@ def decode_row(row, root, use_teacher):
     if use_teacher:
         with np.load(root / "evidence_on" / filename, allow_pickle=False) as z:
             seg, bnd = z["seg_logits"], z["bnd_logits"]
-        if not np.isfinite(seg).all() or not np.isfinite(bnd).all():
-            raise ValueError(f"Nonfinite teacher scores in {filename}")
+        rank.validate_logits(len(seq), seg, bnd)
         gsf, _ = dag.decode_window_dag(seq, seg, bnd, dag.default_dag_config("evidence_on"))
         teacher = S4.gsf_cds_structures(gsf, rb)[1]
     return pool, S4.gsf_cds_structures(row["gff"], rb)[1], teacher
@@ -91,19 +89,28 @@ def coverage(examples):
 def evaluate(rows, examples, ranker=None):
     decoded = []
     short = single = 0
-    for row, (pool, _, _) in zip(rows, examples, strict=True):
-        if ranker is None:
-            gsf, _ = rank.render_baseline(pool, CONFIG)
-        else:
+    for row, (pool, gold, _) in zip(rows, examples, strict=True):
+        original, _ = rank.render_baseline(pool, CONFIG)
+        gsf = original
+        if ranker is not None:
             gsf, _ = dag.render_genes([c.gene for c in ranker.pick(pool)], CONFIG)
-        decoded.append({"gff": row["gff"], "gsf": gsf, "length": len(row["sequence"])})
+        old = gold & S4.gsf_cds_structures(original, rb)[1]
+        new = gold & S4.gsf_cds_structures(gsf, rb)[1]
+        decoded.append({"gff": row["gff"], "gsf": gsf, "length": len(row["sequence"]),
+                        "gained": len(new - old), "lost": len(old - new)})
         a, b, _ = diagnostics._count_tx_strata_hits(gsf, DB.extract_tx_cds_list(row["gff"]))
         short += a
         single += b
-    pred_fn = AN._gsf_pred_fn(lambda r: r["gsf"])
-    report = {"all": AN.score_rows_detailed(decoded, pred_fn), "ex1_exact": single, "short_exact": short}
+
+    def metrics(subset):
+        sc = AN.score_rows_detailed(subset, AN._gsf_pred_fn(lambda r: r["gsf"]))
+        sc["gained_exact"] = sum(r["gained"] for r in subset)
+        sc["lost_exact"] = sum(r["lost"] for r in subset)
+        return sc
+
+    report = {"all": metrics(decoded), "ex1_exact": single, "short_exact": short}
     for n in sorted({r["length"] for r in decoded}):
-        report[f"tier_{n}"] = AN.score_rows_detailed([r for r in decoded if r["length"] == n], pred_fn)
+        report[f"tier_{n}"] = metrics([r for r in decoded if r["length"] == n])
     return report
 
 
@@ -155,7 +162,7 @@ def main():
             key = result["all"]["tx_f1"], result["tier_129024"]["tx_f1"], -result["all"]["emp_fp"]
             if not reasons and (best is None or key > best):
                 best = key
-                winner = dict(ranker=ranker.to_dict(), trial=trial, train_sha256=rank.PANEL_SHA,
+                winner = dict(ranker=ranker.to_dict(), trial=trial, train_sha256=rank.PANEL_SHA, dev_sha256=DEV_SHA,
                               encoders=rank.FROZEN_ENCODERS, config=dataclasses.asdict(CONFIG))
             print(mix, k, strength, strategy, key, reasons, flush=True)
     report["winner"] = winner

@@ -4,6 +4,7 @@ from __future__ import annotations
 from bisect import bisect_right
 from collections import defaultdict
 from dataclasses import asdict, dataclass
+import hashlib
 import json
 import math
 
@@ -13,6 +14,15 @@ import step2_dag_decoder as dag
 
 
 PANEL_SHA = "27be16d617b1decace38fb5ea85dd5a0910baae27594a92736638bf81fd10ba9"
+DEV_SHA = "7fb1043939de0bd52209ff7f6e605dddd931ee853baa734c2b43401e0f4ce5da"
+DEV_EV_SHA = "921f1f64a053c44a9bacec3b05124a96d4abc42505b91004bf90895858159a76"
+BENCHMARKS = {
+    "dev": (DEV_SHA, DEV_EV_SHA),
+    "holdout": (
+        "a22e4bfc68e5baab51cbeb496ecd8d9dd95e8ca599a9a1eae0afa14c1fec25a5",
+        "fe24ffa5bee1596240edac95e65be1310d950fde6751f3bd1fb8eee52428e83f",
+    ),
+}
 FROZEN_ENCODERS = {
     "ckpt_sha256": "2b73712a5ed6a6ccb8d6d1076689ae32112554394cb65050923088958bd98fa8",
     "base_v2_sha256": "516cf6d6a8ee7f55841c18725f93231ba416085a3327ab7255fea96a320f7744",
@@ -29,14 +39,26 @@ def check_encoders(meta):
             raise ValueError(f"Expected frozen Ep4 ensemble: mismatch for {key}")
 
 
-def load_ranker(path, config, meta):
+def load_ranker(path, config, meta, expected_sha256):
     check_encoders(meta)
-    artifact = json.loads(path.read_text())
+    payload = path.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != expected_sha256:
+        raise ValueError("Ranker digest differs from the frozen artifact")
+    artifact = json.loads(payload)
+    if not isinstance(artifact, dict) or artifact.get("dev_sha256") != DEV_SHA:
+        raise ValueError("Missing registered development panel")
     if artifact.get("encoders") != FROZEN_ENCODERS or artifact.get("train_sha256") != PANEL_SHA:
         raise ValueError("Ranker belongs to a different checkpoint or training panel")
     if artifact.get("config") != asdict(config):
         raise ValueError("Ranker decoder settings differ from the fitted settings")
-    return Ranker.from_dict(artifact["ranker"])
+    model = Ranker.from_dict(artifact["ranker"])
+    trial = artifact.get("trial")
+    if not isinstance(trial, dict) or trial.get("rejected_by") != []:
+        raise ValueError("Ranker did not pass the registered development gate")
+    settings = (trial.get("k"), trial.get("strength"), trial.get("selection"))
+    if settings != (model.top_k, model.strength, model.selection):
+        raise ValueError("Inconsistent trial and ranker settings")
+    return model
 
 
 @dataclass(frozen=True)
@@ -99,13 +121,16 @@ def _features(gene, path, best, cds, intron, bnd):
     )
 
 
-def propose(seq, seg_logits, bnd_logits, cfg, top_k):
-    """Retain eligible paths ranked within each stop, in genomic coordinates."""
-    n = len(seq)
+def validate_logits(n, seg_logits, bnd_logits):
     if seg_logits.shape != (n, 11) or bnd_logits.shape != (n + 1, 11):
         raise ValueError("Logit shape does not match the input window")
     if not np.isfinite(seg_logits).all() or not np.isfinite(bnd_logits).all():
         raise ValueError("Non-finite cached logits")
+
+
+def propose(seq, seg_logits, bnd_logits, cfg, top_k):
+    """Retain eligible paths ranked within each stop, in genomic coordinates."""
+    validate_logits(len(seq), seg_logits, bnd_logits)
     probs = dag.segment_probabilities(seg_logits)
     pool = []
     for strand in ("+", "-"):
