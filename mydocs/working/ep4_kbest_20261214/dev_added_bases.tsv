@@ -1,0 +1,5 @@
+category	calls	added_cds_bp	matched_cds_bp	unmatched_cds_bp
+exact_match	9	4503	4503	0
+partial_overlap	2	1824	1749	75
+no_same_strand_overlap	11	14232	0	14232
+total	22	20559	6252	14307

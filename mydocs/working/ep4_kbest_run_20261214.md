@@ -126,3 +126,28 @@ The exploratory paired block bootstrap assigns each chain to its lowest genomic 
 [Dev missed-gene audit](ep4_kbest_20261214/dev_missed_genes.tsv) counts genes, with all coding transcripts of a gene grouped. For each gene missed in the final output, check both exact CDS structure and any same-strand CDS overlap at each stage of the pool. These are diagnostic upper bounds using reference labels.
 
 The same 50 of 163 reference genes were missed before and after ranking. In the raw K=5 pool, 48 of those 50 genes overlapped at least one candidate and 19 had an exact candidate. No candidate overlapping any of these 50 genes had positive marginal gain. The positive-gain filter therefore removed every one of these opportunities before ranking. The raw pool also contained candidates in all 12 empty windows, compared with two windows after the filter. This rules out indiscriminate release of the filter as a way to preserve specificity. A separate diagnostic can test prediction of these additional structures using only train data and dev. This result does not identify how many of the 719 missed Chr4 genes have the same cause.
+
+## Detection diagnostic
+
+The [follow-up protocol](https://github.com/wyim-pgl/transgenic/blob/e520d6b31747ab63c5a2f914d39b707e2fde3d1d/mydocs/plans/20261214_ep4_detection.md) confines the diagnostic to train and dev. It does not change the earlier advancement decision. Use [141a525](https://github.com/wyim-pgl/transgenic/commit/141a525df9f1809c38be48cd969c0f5a9e1fe642) in the same environment with the original frozen K=5 model. The additional code has no holdout or chromosome evaluation option.
+
+```bash
+CUDA_VISIBLE_DEVICES="" "$P" run_ep4_detection.py --train-jsonl "$WORK/input/train.jsonl" \
+    --train-cache "$WORK/train_predictions/ensemble" --frozen "$WORK/pilot/winner.json" \
+    --dev-jsonl "$CLEAN/dev_multitier_t1clean_ev.jsonl" --dev-cache "$BASE/dev_ens_cache" \
+    --workers 4 --out-dir "$WORK/detection"
+```
+
+Each raw candidate must have nonpositive marginal gain and a genomic span disjoint from all retained predictions on both strands. The added model uses the same training objective and the same feature definitions, expressing negative marginal scores as nonnegative deficits. It fits 1,844 training rows with 737,518 alternatives of which 616 match reference structures. The 460 reserved training rows include 36 empty windows. The earlier K=5 model saw all 2,304 training rows. The reserved rows only select a cutoff for additions and determine whether to keep the original probability filters.
+
+An exhaustive comparison against 500 synthetic cases checked the calibration decisions. A second review examined 14,782 policy and cutoff combinations in 1,200 synthetic cases. Development measurements remain exploratory.
+
+### Outcome on dev
+
+Calibration selected the learned score alone. The [locked training decision](ep4_kbest_20261214/training_decision.json) had SHA-256 `b81d9e067999f936424ae3c431aec39ebe923fb1bf2e269847d3d71a9d5e69bd`. On the reserved rows the threshold added 69 calls including 28 exact matches, with no additional affected empty windows. The [independent count check](ep4_kbest_20261214/detection_check.tsv) applied the saved coefficients and cutoff directly to candidate features and reproduced both panels.
+
+On dev K=5 produced 141 calls with 59 exact matches. The detector preserved them and added 22 calls, yielding 68 exact matches out of 163 predictions against 215 reference structures. [Transcript F1](ep4_kbest_20261214/dev_detection_comparison.tsv) increased from 0.33146 to 0.35979 overall and from 0.20690 to 0.22034 in 129,024 bp windows. Intron-chain F1 increased from 0.34343 to 0.37013. Hits rose from 113 to 124 of 163 reference genes. [Single-exon exact entries](ep4_kbest_20261214/dev_detection.json) rose from 13 to 16 of 41 and short entries from one to four of 21.
+
+Of [22 new calls](ep4_kbest_20261214/dev_added_bases.tsv), nine matched a reference structure, two overlapped reference coding bases without an exact match and 11 had no same-strand coding overlap. One additional call fell in a window that already had a false positive. The number of affected empty windows remained two of 12. The additions covered 20,559 predicted CDS bases of which 6,252 matched a reference on the same strand. The 11 nonoverlapping calls accounted for 14,232 of 14,307 unmatched new bases. The longest covered 6,711 bases. CDS precision fell from 0.85313 to 0.79754, recall rose from 0.73836 to 0.76801 and base F1 fell from 0.79161 to 0.78250.
+
+The development signal met its registered criteria. These figures describe the exploratory detector on dev only. Neither the holdout nor Chr4 was evaluated with it. The next research question is whether accounting for the cost of extra coding bases on training windows improves precision while retaining new exact calls. A new validation protocol would be needed before any independent comparison. The full suite including this diagnostic passed 892 tests with 23 skips and three deprecation warnings.
