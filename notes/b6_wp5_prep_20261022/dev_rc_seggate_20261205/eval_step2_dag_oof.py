@@ -399,6 +399,35 @@ def output_root(args):
     return root / f"rank_{digest}"
 
 
+def set_bundle_paths(args, out_dir):
+    """Use per-run caches for ranked evaluation and retain legacy defaults otherwise."""
+    base = Path("/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out")
+    ranked = bool(getattr(args, "rank_model", None))
+    name = args.bench_name if ranked else "holdout"
+    root = out_dir if ranked else base / "diag_20261207"
+    if args.helixer_holdout_gff is None:
+        args.helixer_holdout_gff = str(base / f"helixer_{name}.gff3")
+    if args.holdout_cache_dir is None:
+        args.holdout_cache_dir = str(root / f"{name}_dense_cache")
+    if args.holdout_rc_cache_dir is None:
+        args.holdout_rc_cache_dir = str(root / f"{name}_rc_dense_cache")
+    if ranked and not args.holdout_ens_cache_dir:
+        args.holdout_ens_cache_dir = str(root / f"{name}_ens_cache")
+
+
+def guard_ranked_cache(cache, expected, rows, overwrite):
+    if not cache.exists() or not any(cache.iterdir()):
+        return
+    valid, reason = _check_cache_meta(cache / "meta.json", expected, overwrite=overwrite)
+    if not valid:
+        raise ValueError(f"Refusing to replace a prior cache during ranked evaluation: {cache} ({reason})")
+    for mode in ("de_novo", "evidence_on"):
+        for row in rows:
+            path = cache / mode / f"rn_{int(row['rn'])}.npz"
+            if not path.is_file() or not path.stat().st_size:
+                raise ValueError(f"Incomplete prior cache: {path}")
+
+
 def _load_ranker(args, config, meta):
     if not getattr(args, "rank_model", None):
         return None
@@ -430,6 +459,7 @@ def run_holdout_oof(
     import step4_pipeline as P4  # noqa: E402
 
     cfg_map = SD.resolve_mode_configs(cfg)
+    set_bundle_paths(args, out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     cache_dir = Path(args.holdout_cache_dir)
     with open(args.holdout_jsonl, encoding="utf-8") as fh:
@@ -460,6 +490,8 @@ def run_holdout_oof(
     def _encode_holdout_cache(target_dir: Path, is_rc: bool) -> None:
         tag = "holdout rc cache" if is_rc else "holdout cache"
         expected_meta = {**base_cache_meta, "is_rc": bool(is_rc)}
+        if ranker is not None:
+            guard_ranked_cache(target_dir, expected_meta, rows, overwrite)
 
         def _encode_one(r: Dict[str, Any], is_dn: bool) -> Tuple[Any, Any]:
             _ensure()
@@ -514,6 +546,8 @@ def run_holdout_oof(
                 "fwd_cache_meta_sha256": file_sha256(cache_dir / "meta.json"),
                 "rc_cache_meta_sha256": file_sha256(rc_cache_dir / "meta.json"),
             }
+            if ranker is not None:
+                guard_ranked_cache(ens_dir, ens_expected, rows, overwrite)
             ens_meta_path = ens_dir / "meta.json"
             ens_ok, ens_reason = _check_cache_meta(ens_meta_path, ens_expected, overwrite=overwrite)
             if not ens_ok:
@@ -817,9 +851,9 @@ def main() -> None:
     ap.add_argument("--run-chr4", action="store_true")
     ap.add_argument("--holdout-jsonl", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step4_eval_bundles/clean_eval_20261205/holdout_multitier_t1clean_fresh_ev.jsonl")
     ap.add_argument("--holdout-ev-npz", default="/home/pgl/scratch1/wyim/wp5_decode/a2/step4_eval_bundles/clean_eval_20261205/holdout_multitier_t1clean_fresh_ev.npz")
-    ap.add_argument("--helixer-holdout-gff", default="/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/helixer_holdout.gff3")
-    ap.add_argument("--holdout-cache-dir", default="/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/diag_20261207/holdout_dense_cache")
-    ap.add_argument("--holdout-rc-cache-dir", default="/home/pgl/scratch1/wyim/wp5_decode/a2/dev_rc_seggate_20261205/out/diag_20261207/holdout_rc_dense_cache")
+    ap.add_argument("--helixer-holdout-gff")
+    ap.add_argument("--holdout-cache-dir")
+    ap.add_argument("--holdout-rc-cache-dir")
     ap.add_argument("--holdout-ens-cache-dir", default="")
     ap.add_argument("--bench-name", default="holdout")
     ap.add_argument("--bench-label", default="")

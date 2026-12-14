@@ -156,3 +156,30 @@ class RankingEntryPoints(unittest.TestCase):
             eo.output_root(args)
         args.rank_model = args.rank_model_sha256 = None
         self.assertEqual(eo.output_root(args), Path("runs"))
+
+    def test_ranked_defaults_never_point_to_legacy_holdout_cache(self):
+        from argparse import Namespace
+        import eval_step2_dag_oof as eo
+
+        args = Namespace(rank_model="rank.json", bench_name="dev", holdout_cache_dir=None,
+                         holdout_rc_cache_dir=None, holdout_ens_cache_dir=None, helixer_holdout_gff=None)
+        eo.set_bundle_paths(args, Path("run/dev_oof_rc"))
+        self.assertEqual(Path(args.holdout_cache_dir), Path("run/dev_oof_rc/dev_dense_cache"))
+        self.assertEqual(Path(args.holdout_rc_cache_dir), Path("run/dev_oof_rc/dev_rc_dense_cache"))
+        self.assertEqual(Path(args.holdout_ens_cache_dir), Path("run/dev_oof_rc/dev_ens_cache"))
+        self.assertEqual(Path(args.helixer_holdout_gff).name, "helixer_dev.gff3")
+
+    def test_ranked_cache_never_rewrites_stale_or_incomplete_archives(self):
+        import eval_step2_dag_oof as eo
+
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory)
+            eo.guard_ranked_cache(cache, {"ckpt": "Ep4"}, [{"rn": 2}], False)
+            path = cache / "meta.json"
+            path.write_text('{"ckpt": "Ep2"}')
+            with self.assertRaises(ValueError):
+                eo.guard_ranked_cache(cache, {"ckpt": "Ep4"}, [{"rn": 2}], False)
+            self.assertEqual(json.loads(path.read_text()), {"ckpt": "Ep2"})
+            path.write_text('{"ckpt": "Ep4"}')
+            with self.assertRaises(ValueError):
+                eo.guard_ranked_cache(cache, {"ckpt": "Ep4"}, [{"rn": 2}], False)
