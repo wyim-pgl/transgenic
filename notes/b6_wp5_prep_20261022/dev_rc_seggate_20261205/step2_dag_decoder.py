@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import collections
 import dataclasses
+import heapq
 import json
 import os
 import sys
@@ -161,27 +162,58 @@ def build_strand_view(
     return dna, cds_adv, intron_adv, bnd_roles, seg_p_same_cds
 
 
-def _insert_frontier(frontier: List[Tuple[Any, ...]], cand: Tuple[Any, ...]) -> None:
-    """Insert DP state `(score, eff_bp, ...)` keeping a nondominated frontier sorted descending by score."""
-    c_sc, c_eb = cand[0], cand[1]
-    for e_sc, e_eb, *_ in frontier:
-        if e_sc < c_sc:
-            break
-        if e_eb >= c_eb:
-            return
-    new_f: List[Tuple[Any, ...]] = []
-    inserted = False
+@dataclasses.dataclass(frozen=True)
+class StrandPath:
+    """One possible gene at a stop, with and without the best preceding genes."""
+
+    exons: Tuple[Tuple[int, int], ...]
+    gain: float
+    total: float
+    rank: int
+
+
+def _insert_frontier(frontier: List[Tuple[Any, ...]], cand: Tuple[Any, ...], k: int = 1) -> None:
+    """Keep prefixes that may be in the top k for some terminal length requirement."""
+    score, length = cand[:2]
+    pos = 0
+    better = 0
     for entry in frontier:
-        e_sc, e_eb = entry[0], entry[1]
-        if c_sc >= e_sc and c_eb >= e_eb:
-            continue
-        if not inserted and c_sc > e_sc:
-            new_f.append(cand)
-            inserted = True
-        new_f.append(entry)
-    if not inserted:
-        new_f.append(cand)
-    frontier[:] = new_f
+        if entry[0] < score or (entry[0] == score and entry[1] < length):
+            break
+        if entry[1] >= length:
+            better += 1
+            if better == k:
+                return
+        pos += 1
+    frontier.insert(pos, cand)
+    if len(frontier) <= k:
+        return
+    if k == 1:
+        # The single-best frontier has strictly increasing lengths.
+        while pos + 1 < len(frontier) and frontier[pos + 1][1] <= length:
+            del frontier[pos + 1]
+        return
+    # A lower-scoring prefix is useful only if fewer than k better ones are as long.
+    longest = [entry[1] for entry in frontier[:k]]
+    heapq.heapify(longest)
+    kept = k
+    for entry in frontier[k:]:
+        if entry[1] > longest[0]:
+            heapq.heapreplace(longest, entry[1])
+            frontier[kept] = entry
+            kept += 1
+    del frontier[kept:]
+
+
+def _trace_exons(record):
+    _, _, _, last_exon, from_start, acc_rec = record
+    exons = [last_exon]
+    while not from_start:
+        _, _, don_rec, donor, _, _, _ = acc_rec
+        _, _, from_start, acc_rec, exon_start, _, _, _ = don_rec
+        exons.append((exon_start, donor))
+    exons.reverse()
+    return exons
 
 
 def solve_strand_dag(
@@ -190,8 +222,13 @@ def solve_strand_dag(
     intron_adv: np.ndarray,    # [L]
     bnd_roles: np.ndarray,     # [L + 1, 4] (start, stop, donor, acceptor)
     cfg: DagConfig,
+    *,
+    top_k: int = 1,
+    candidates: Optional[List[StrandPath]] = None,
 ) -> List[Tuple[float, List[Tuple[int, int]]]]:
-    """Find optimal non-overlapping phase-valid multi-exon CDS gene set on 5'->3' strand."""
+    """Return the best nonoverlapping chain and optionally collect top-k paths per stop."""
+    if type(top_k) is not int or top_k < 1:
+        raise ValueError("top_k must be a positive integer")
     L = len(dna)
     if L < cfg.min_cds_bp:
         return []
@@ -292,7 +329,17 @@ def solve_strand_dag(
     best_ig_score = 0.0
     best_ig_gene_idx = -1  # index into completed_genes
     completed_genes: List[Tuple[float, int, int, List[Tuple[int, int]]]] = []  # (total_score, prev_gene_idx, u0, exons)
-    dp_stop: List[Optional[Tuple[float, int, int, Tuple[int, int], bool, Optional[Tuple[Any, ...]]]]] = [None] * len(stops_l)
+    dp_stop = [[] for _ in stops_l]
+
+    def offer_stop(index, record):
+        choices = dp_stop[index]
+        if len(choices) == top_k and record[0] <= choices[-1][0]:
+            return
+        i = len(choices)
+        while i and record[0] > choices[i - 1][0]:
+            i -= 1
+        choices.insert(i, record)
+        del choices[top_k:]
     # Entry in dp_donor[d_idx][g]: (score, eff_bp, is_start, prev_acc_rec, u_pos, gene_start, cum_bp, prev_g_idx)
     # Entry in dp_acc[a_idx][g_acc]: (score, eff_bp, prev_don_rec, d_pos, gene_start, cum_bp, prev_g_idx)
     # Entry in dp_stop[s_idx]: (total_score, prev_gene_idx, gene_start, exon_uv, is_start, acc_rec)
@@ -300,21 +347,17 @@ def solve_strand_dag(
     for pos, kind, loc_i in events:
         if kind == 3:
             # STOP node reached: update best_ig if a valid gene finished here!
-            st_rec = dp_stop[loc_i]
-            if st_rec is not None and st_rec[0] > best_ig_score:
-                # Reconstruct exon list of this winning gene via immutable parent state links
-                total_sc, prev_g, gene_u0, last_exon, from_start, acc_rec = st_rec
-                exons = [last_exon]
-                cur_from_start = from_start
-                cur_acc = acc_rec
-                while not cur_from_start:
-                    assert cur_acc is not None
-                    _, _, don_rec, d_p, _, _, _ = cur_acc
-                    _, _, d_from_start, next_acc_rec, exon_u, _, _, _ = don_rec
-                    exons.append((exon_u, d_p))
-                    cur_from_start = d_from_start
-                    cur_acc = next_acc_rec
-                exons.reverse()
+            choices = dp_stop[loc_i]
+            if not choices:
+                continue
+            if candidates is not None:
+                for rank, record in enumerate(choices, 1):
+                    total, previous = record[:2]
+                    prior = completed_genes[previous][0] if previous != -1 else 0.0
+                    candidates.append(StrandPath(tuple(_trace_exons(record)), total - prior, total, rank))
+            if choices[0][0] > best_ig_score:
+                total_sc, prev_g, gene_u0 = choices[0][:3]
+                exons = _trace_exons(choices[0])
                 best_ig_gene_idx = len(completed_genes)
                 completed_genes.append((total_sc, prev_g, gene_u0, exons))
                 best_ig_score = total_sc
@@ -343,6 +386,7 @@ def solve_strand_dag(
                 _insert_frontier(
                     dp_donor[d_i][g],
                     (cand_sc, eff_bp, True, None, u, u, cum_bp, prev_g_idx),
+                    top_k,
                 )
 
             # Single-exon gene u -> STOP s ((s - u) % 3 == 0 and s - u >= min_cds_bp)
@@ -356,9 +400,7 @@ def solve_strand_dag(
                     break  # Monotonic internal stop!
                 ex_sc = cfg.w_seg * (pref_cds[g, s] - b_cds_u) + cfg.w_bnd * float(bnd_roles[s, 1])
                 tot_sc = open_sc + ex_sc
-                cur_s = dp_stop[s_i]
-                if cur_s is None or tot_sc > cur_s[0]:
-                    dp_stop[s_i] = (tot_sc, prev_g_idx, u, (u, s), True, None)
+                offer_stop(s_i, (tot_sc, prev_g_idx, u, (u, s), True, None))
 
         elif kind == 2:
             # DONOR node d = pos -> transition to ACCEPTOR a in [d + min_intron, d + max_intron]
@@ -396,6 +438,7 @@ def solve_strand_dag(
                         _insert_frontier(
                             dp_acc[a_i][g_a],
                             (d_sc + in_sc, eff_bp, don_rec, d, gene_u0, cum_bp, prev_g_idx),
+                            top_k,
                         )
 
         elif kind == 1:
@@ -431,6 +474,7 @@ def solve_strand_dag(
                                 _insert_frontier(
                                     dp_donor[d_i][g_a],
                                     (a_sc + ex_sc, new_eff, False, acc_rec, a, gene_u0, new_cum, prev_g_idx),
+                                    top_k,
                                 )
 
                 # Terminal exon a -> STOP s (multi-exon gene enforces min_len_req)
@@ -442,18 +486,14 @@ def solve_strand_dag(
                     if pref_stop[g_a, max(a, s - 5)] != b_stp_a:
                         break
                     need_prev_bp = min_len_req - (s - a)
-                    best_acc = None
-                    for acc_rec in acc_frontier:
-                        if acc_rec[5] >= need_prev_bp:
-                            best_acc = acc_rec
-                            break
-                    if best_acc is None:
-                        continue
                     ex_sc = cfg.w_seg * (pref_cds[g_a, s] - b_cds_a) + cfg.w_bnd * float(bnd_roles[s, 1])
-                    tot_sc = best_acc[0] + ex_sc
-                    cur_s = dp_stop[s_i]
-                    if cur_s is None or tot_sc > cur_s[0]:
-                        dp_stop[s_i] = (tot_sc, best_acc[6], best_acc[4], (a, s), False, best_acc)
+                    for acc_rec in acc_frontier:
+                        if acc_rec[5] < need_prev_bp:
+                            continue
+                        tot_sc = acc_rec[0] + ex_sc
+                        if len(dp_stop[s_i]) == top_k and tot_sc <= dp_stop[s_i][-1][0]:
+                            break
+                        offer_stop(s_i, (tot_sc, acc_rec[6], acc_rec[4], (a, s), False, acc_rec))
 
     # Backtrack winning chain of non-overlapping genes
     chain: List[Tuple[float, List[Tuple[int, int]]]] = []
@@ -468,39 +508,54 @@ def solve_strand_dag(
     return chain
 
 
+RawGene = Tuple[float, str, Tuple[Tuple[int, int], ...], float, float, int]
+
+
+def filter_path(gain, exons, strand, seg_probs, cfg) -> Optional[RawGene]:
+    """Apply the same per-gene acceptance criteria to winning and alternative paths."""
+    if gain <= 0:
+        return None
+    length = len(seg_probs)
+    genomic = tuple(exons) if strand == "+" else tuple((length - b, length - a) for a, b in reversed(exons))
+    if len(genomic) > 1 and sum(b - a for a, b in genomic) < cfg.min_multi_exon_cds_bp:
+        return None
+    same_cols = [5, 6, 7] if strand == "+" else [8, 9, 10]
+    idx = np.concatenate([np.arange(a, b, dtype=np.int64) for a, b in genomic])
+    p_cds = float(seg_probs[idx][:, same_cols].sum(axis=1).mean())
+    p_ig = float(seg_probs[idx, 0].mean())
+    if p_cds < cfg.min_p_cds_same or p_ig > cfg.max_p_ig:
+        return None
+    return gain, strand, genomic, p_cds, p_ig, int(len(idx))
+
+
+def segment_probabilities(seg_logits):
+    raw = seg_logits.astype(np.float32)
+    return np.exp(raw - _logsumexp_1d(raw, axis=1)[:, None])
+
+
 def decode_window_dag(
     seq: str,
     seg_logits: np.ndarray,
     bnd_logits: np.ndarray,
     cfg: DagConfig,
 ) -> Tuple[str, List[Dict[str, Any]]]:
-    """Decode both strands via phase-exact Semi-Markov DAG, filter by seg>=thr, and return (gsf, gene_feats)."""
-    L = len(seq)
-    seg_p_raw = np.exp(seg_logits[:L].astype(np.float32) - _logsumexp_1d(seg_logits[:L].astype(np.float32), axis=1)[:, None])
+    """Decode both strands and return the selected GSF and gene features."""
+    seg_probs = segment_probabilities(seg_logits[:len(seq)])
+    raw_genes = []
+    for strand in ("+", "-"):
+        dna, cds, intron, bnd, _ = build_strand_view(seq, seg_logits, bnd_logits, strand, cfg)
+        for gain, exons in solve_strand_dag(dna, cds, intron, bnd, cfg):
+            gene = filter_path(gain, exons, strand, seg_probs, cfg)
+            if gene is not None:
+                raw_genes.append(gene)
+    return render_genes(raw_genes, cfg)
 
-    raw_genes: List[Tuple[float, str, List[Tuple[int, int]], float, float, int]] = []
-    for st in ("+", "-"):
-        dna_s, cds_adv, in_adv, bnd_r, _ = build_strand_view(seq, seg_logits, bnd_logits, st, cfg)
-        genes_s = solve_strand_dag(dna_s, cds_adv, in_adv, bnd_r, cfg)
-        for gain_sc, ex_s in genes_s:
-            if gain_sc <= 0.0:
-                continue
-            gen_ivs = ex_s if st == "+" else sorted((L - b, L - a) for a, b in ex_s)
-            if len(gen_ivs) > 1 and sum(b - a for a, b in gen_ivs) < cfg.min_multi_exon_cds_bp:
-                continue
-            same_cols = [5, 6, 7] if st == "+" else [8, 9, 10]
-            cds_idx = np.concatenate([np.arange(a, b, dtype=np.int64) for a, b in gen_ivs])
-            p_cds_same = float(seg_p_raw[cds_idx][:, same_cols].sum(axis=1).mean())
-            if p_cds_same < cfg.min_p_cds_same:
-                continue
-            p_ig = float(seg_p_raw[cds_idx, 0].mean())
-            if p_ig > cfg.max_p_ig:
-                continue
-            raw_genes.append((gain_sc, st, gen_ivs, p_cds_same, p_ig, int(len(cds_idx))))
 
+def render_genes(raw_genes: List[RawGene], cfg: DagConfig) -> Tuple[str, List[Dict[str, Any]]]:
+    """Resolve overlap and emit canonical GSF for the chosen strand paths."""
     # Resolve heavy opposite-strand CDS overlaps if any (> resolve_opposite_strand_ov)
     raw_genes.sort(key=lambda x: x[0], reverse=True)
-    kept: List[Tuple[float, str, List[Tuple[int, int]], float, float, int]] = []
+    kept: List[RawGene] = []
     for cand in raw_genes:
         sc_c, st_c, ivs_c, p_c, _, _ = cand
         len_c = max(1, sum(b - a for a, b in ivs_c))
