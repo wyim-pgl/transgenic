@@ -318,6 +318,8 @@ def score_bundle_subgroups(
     helixer_gff: Path,
     cfg: Optional[Union[SD.DagConfig, Dict[str, SD.DagConfig]]] = None,
     benchmark_label: str = "Benchmark",
+    *,
+    ranker=None,
 ) -> Dict[str, Any]:
     """Compute evidence-tier (with_chains/tracks_only/no_evidence) and per-species DAG vs Helixer scores."""
     cfg_by_mode = SD.resolve_mode_configs(cfg)
@@ -327,12 +329,13 @@ def score_bundle_subgroups(
     decoded_by_mode: Dict[str, List[Dict[str, Any]]] = {}
     for mode in ("de_novo", "evidence_on"):
         mode_cfg = cfg_by_mode[mode]
+        decode = ranker.decode if ranker is not None and mode == "de_novo" else SD.decode_window_dag
         mdir = cache_root / mode
         dec = []
         for r in rows:
             rn = int(r["rn"])
             with np.load(mdir / f"rn_{rn}.npz") as npz:
-                gsf, _ = SD.decode_window_dag(r["sequence"], npz["seg_logits"], npz["bnd_logits"], mode_cfg)
+                gsf, _ = decode(r["sequence"], npz["seg_logits"], npz["bnd_logits"], mode_cfg)
             dec.append({"rn": rn, "locus_id": r["locus_id"], "gff": r["gff"], "gsf": gsf})
         decoded_by_mode[mode] = dec
 
@@ -386,6 +389,18 @@ def score_bundle_subgroups(
     return {"groups": out_groups, "markdown": "\n".join(md) + "\n"}
 
 
+def _load_ranker(args, config, meta):
+    if not getattr(args, "rank_model", None):
+        return None
+    if not args.use_rc_ensemble:
+        raise ValueError("The frozen de novo ranker requires the FWD+RC ensemble")
+    from dag_rank import load_ranker
+
+    return load_ranker(Path(args.rank_model), config, {
+        **meta, "w_rc": args.w_rc, "max_bnd_boost": args.max_bnd_boost,
+    })
+
+
 def run_holdout_oof(
     args,
     cfg: Optional[Union[SD.DagConfig, Dict[str, SD.DagConfig]]],
@@ -412,6 +427,7 @@ def run_holdout_oof(
         "n_rows": len(rows),
     }
 
+    ranker = _load_ranker(args, cfg_map["de_novo"], base_cache_meta)
     _configure_offline_hf()
     model = ctx = ev_lk = ts_mod = None
 
@@ -521,11 +537,12 @@ def run_holdout_oof(
 
     rep = SD.eval_dag_on_dev(
         eval_cache_dir, Path(args.holdout_jsonl), Path(args.helixer_holdout_gff),
-        out_json, cfg_map, benchmark_label=bench_lbl,
+        out_json, cfg_map, benchmark_label=bench_lbl, ranker=ranker,
     )
     if args.score_subgroups:
         sub_rep = score_bundle_subgroups(
-            eval_cache_dir, Path(args.holdout_jsonl), Path(args.helixer_holdout_gff), cfg_map, benchmark_label=bench_lbl
+            eval_cache_dir, Path(args.holdout_jsonl), Path(args.helixer_holdout_gff), cfg_map,
+            benchmark_label=bench_lbl, ranker=ranker,
         )
         rep["subgroups"] = sub_rep["groups"]
         out_json.write_text(json.dumps(rep, indent=1) + "\n")
@@ -609,6 +626,12 @@ def run_chr4_oof(
         "max_bnd_boost": float(args.max_bnd_boost) if args.use_rc_ensemble else 0.0,
     }
 
+    ranker = _load_ranker(args, cfg_map["de_novo"], base_tile_meta)
+    if ranker is not None:
+        if "de_novo" not in modes:
+            raise ValueError("--rank-model requires de_novo in --chr4-modes")
+        results["ranker_sha256"] = CU.json_sha256(ranker.to_dict())
+
     try:
         for mode in modes:
             is_dn = (mode == "de_novo")
@@ -622,6 +645,9 @@ def run_chr4_oof(
                 "genome_ev_sha256": None if is_dn else file_sha256(args.genome_ev),
                 "config": dataclasses.asdict(mode_cfg),
             }
+            if is_dn and ranker is not None:
+                # Keep the digest inside config so legacy cache readers also reject ranked tiles.
+                expected_tile_meta["config"]["ranker_sha256"] = results["ranker_sha256"]
             tile_meta_ok, tile_meta_reason = _check_cache_meta(tiles_meta_path, expected_tile_meta, overwrite=overwrite)
             scored_rows: List[Dict[str, Any]] = []
             reused = False
@@ -664,7 +690,8 @@ def run_chr4_oof(
                         bl = feats["bnd_logits"][0, : L_tile + 1].float().cpu().numpy().astype(np.float16)
                         del feats
 
-                    gsf, gf = SD.decode_window_dag(seq[ws:we], sl, bl, mode_cfg)
+                    decode = ranker.decode if is_dn and ranker is not None else SD.decode_window_dag
+                    gsf, gf = decode(seq[ws:we], sl, bl, mode_cfg)
                     st_str = classify_dag_gsf_status(gsf, L_tile, gsf_grammar)
                     tmp_rows.append({
                         "tile_idx": tidx,
@@ -796,6 +823,7 @@ def main() -> None:
     ap.add_argument("--edge-margin", type=int, default=1000)
     ap.add_argument("--chr4-modes", default="de_novo,evidence_on")
     ap.add_argument("--dag-config-json", default="", help="Optional JSON overriding per-mode or shared DagConfig fields")
+    ap.add_argument("--rank-model", help="Frozen Ep4 winner.json for de novo structure selection")
     ap.add_argument("--shared-cfg", action="store_true", help="Use identical de_novo DagConfig for both modes")
     ap.add_argument("--overwrite-cache", action="store_true", help="Ignore existing caches/tiles_jsonl even without meta mismatch")
     ap.add_argument("--out-dir", required=True)

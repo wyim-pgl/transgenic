@@ -620,6 +620,8 @@ def eval_dag_on_bundle(
     out_json: Path,
     cfg: Optional[Union[DagConfig, Dict[str, DagConfig]]] = None,
     benchmark_label: str = "Clean Dev",
+    *,
+    ranker=None,
 ) -> Dict[str, Any]:
     """Run Semi-Markov DAG decoder across cached windows (de_novo & evidence_on) and score vs Ref/Helixer."""
     cfg_by_mode = resolve_mode_configs(cfg)
@@ -635,9 +637,13 @@ def eval_dag_on_bundle(
         "config": {m: dataclasses.asdict(c) for m, c in cfg_by_mode.items()},
         "modes": {},
     }
+    if ranker is not None:
+        report["ranker_sha256"] = CU.json_sha256(ranker.to_dict())
+        benchmark_label += " (ranked de novo)"
     lines = [f"# Step 2 Semi-Markov DAG Decoder Benchmark on {benchmark_label} (`N={len(rows)}`, `0` Retraining)", ""]
     for mode in ("de_novo", "evidence_on"):
         mode_cfg = cfg_by_mode[mode]
+        decode = ranker.decode if ranker is not None and mode == "de_novo" else decode_window_dag
         mdir = cache_root / mode
         t0 = time.time()
         decoded_rows = []
@@ -645,7 +651,7 @@ def eval_dag_on_bundle(
         for r in rows:
             rn = int(r["rn"])
             with np.load(mdir / f"rn_{rn}.npz") as npz:
-                gsf, gf = decode_window_dag(r["sequence"], npz["seg_logits"], npz["bnd_logits"], mode_cfg)
+                gsf, gf = decode(r["sequence"], npz["seg_logits"], npz["bnd_logits"], mode_cfg)
             oa = DG.count_window_orf_and_fusions(r["sequence"], r["gff"], gsf)
             for k in orf_tot:
                 orf_tot[k] += oa[k]
@@ -696,9 +702,11 @@ def eval_dag_on_dev(
     out_json: Path,
     cfg: Optional[Union[DagConfig, Dict[str, DagConfig]]] = None,
     benchmark_label: str = "Clean Dev",
+    *,
+    ranker=None,
 ) -> Dict[str, Any]:
     """Backwards-compatible alias for `eval_dag_on_bundle`."""
-    return eval_dag_on_bundle(cache_root, dev_jsonl, helixer_gff, out_json, cfg=cfg, benchmark_label=benchmark_label)
+    return eval_dag_on_bundle(cache_root, dev_jsonl, helixer_gff, out_json, cfg=cfg, benchmark_label=benchmark_label, ranker=ranker)
 
 
 def main() -> None:
