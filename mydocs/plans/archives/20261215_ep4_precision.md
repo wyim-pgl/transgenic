@@ -1,6 +1,6 @@
 # Ep4 precision and detection follow-up
 
-Registered on December 15 after the [December 14 dev diagnostic](../working/ep4_kbest_run_20261214.md). This investigation asks whether penalizing incorrectly added coding bases can preserve gains in gene recovery with fewer false calls. Earlier development and evaluation scores are known. There is no new independent test here.
+Registered on December 15 after the [December 14 dev diagnostic](../../working/ep4_kbest_run_20261214.md). This investigation asks whether penalizing incorrectly added coding bases can preserve gains in gene recovery with fewer false calls. Earlier development and evaluation scores are known. There is no new independent test here.
 
 ## Data and freezing order
 

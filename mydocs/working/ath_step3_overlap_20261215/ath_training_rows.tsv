@@ -1,0 +1,8 @@
+chrom	step3_rows	forward	reverse_complement	unique_intervals	step3_label_genes
+Chr1	1487	913	574	913	1924
+Chr2	1461	904	557	904	1637
+Chr3	1305	829	476	829	1688
+Chr4	1114	691	423	691	1337
+Chr5	1736	1077	659	1077	2226
+ChrC	0	0	0	0	0
+ChrM	21	21	0	21	58
