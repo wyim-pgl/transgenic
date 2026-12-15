@@ -49,3 +49,28 @@ class Exposure(unittest.TestCase):
         self.assertEqual(totals["whole"]["tx_f1"],0.5)
         self.assertEqual(totals["seen"]["tx_ref"],4)
         self.assertEqual(totals["whole"]["ic_f1"],"NA")
+
+    def test_visibility_uses_only_coding_bases_and_partitions_every_call(self):
+        a = ((0, 2, "+"), (6, 9, "+"))
+        b = ((0, 2, "-"), (6, 10, "-"))
+        c = ((2, 6, "+"),)
+        rows = s.visibility({"one": {a,b}, "two": {c}}, {a, c}, 10, [(0,2),(6,9)])
+        self.assertEqual(rows["all_acgt"]["tx_ref"], 1)
+        self.assertEqual(rows["all_acgt"]["tx_f1"], 1)
+        self.assertEqual(rows["all_acgt"]["gene_ref"], 0)
+        self.assertEqual(rows["partial_acgt"]["tx_f1"], 0)
+        self.assertEqual(rows["partial_acgt"]["gene_exact"], 1)
+        self.assertEqual(rows["no_acgt"]["gene_exact"], 1)
+
+    def test_visibility_rejects_inconsistent_coverage(self):
+        for runs in [[(0,6),(4,9)], [(-1,2)], [(3,11)]]:
+            with self.assertRaises(ValueError):
+                s.visibility({}, set(), 10, runs)
+
+    def test_pool_visibility_uses_counts_and_requires_both_chromosomes(self):
+        m = dict(stage="step3", group="all_acgt", method="Ep4", visible_bp=4, gene_ref=3,
+                 gene_exact=2, tx_ref=4, tx_pred=2, tx_tp=2, chrom="Chr4")
+        self.assertEqual(s.pooled_visibility([m]), [])
+        out = s.pooled_visibility([m, {**m, "chrom":"Chr5", "tx_ref": 2, "tx_tp": 1}])
+        self.assertAlmostEqual(out[0]["tx_f1"], 6/10)
+        self.assertAlmostEqual(out[0]["gene_recall"], 2/3)

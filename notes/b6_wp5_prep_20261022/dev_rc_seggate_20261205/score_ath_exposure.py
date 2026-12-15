@@ -111,6 +111,36 @@ def gene_scores(ref, calls, assigned, labeled, spans):
         yield dict(group=label, ref_genes=len(genes), exact_genes=exact, exact_recall=exact/len(genes))
 
 
+def visibility(ref, calls, length, runs):
+    """Classify by A/C/G/T evidence in the stored input, allowing masked introns."""
+    visible = np.zeros(length, dtype=bool)
+    end = 0
+    for a, b in runs:
+        if not end <= a < b <= length:
+            raise ValueError("Visible intervals must be ordered, disjoint and in bounds")
+        visible[a:b] = True
+        end = b
+    gold = set().union(*ref.values())
+    classes = {}
+    for chain in gold | calls:
+        n = sum(np.count_nonzero(visible[a:b]) for a, b, _ in chain)
+        size = sum(b-a for a, b, _ in chain)
+        classes[chain] = "all_acgt" if n == size else ("no_acgt" if n == 0 else "partial_acgt")
+    gene_cls = {}
+    for gene, keys in ref.items():
+        groups = {classes[k] for k in keys}
+        gene_cls[gene] = next(iter(groups)) if len(groups) == 1 else "partial_acgt"
+    results = {}
+    for group in ("all_acgt", "no_acgt", "partial_acgt"):
+        subset = {c for c, label in classes.items() if label == group}
+        nr, npred, tp = len(gold & subset), len(calls & subset), len(gold & calls & subset)
+        genes = [g for g, label in gene_cls.items() if label == group]
+        ok = sum(not ref[g].isdisjoint(calls) for g in genes)
+        results[group] = dict(tx_ref=nr, tx_pred=npred, tx_tp=tp, tx_f1=2*tp/(nr+npred) if nr+npred else "NA",
+                              gene_ref=len(genes), gene_exact=ok, gene_recall=ok/len(genes) if genes else "NA")
+    return results
+
+
 def summarize(rows):
     grouped = defaultdict(dict)
     by_region = defaultdict(list)
@@ -137,6 +167,24 @@ def summarize(rows):
     return crossing, sorted(pooled, key=lambda row: row["method"])
 
 
+def pooled_visibility(rows):
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row["method"], row["stage"], row["group"]].append(row)
+    out = []
+    for (method, stage, group), pair in groups.items():
+        if {r["chrom"] for r in pair} != {"Chr4", "Chr5"}:
+            continue
+        result = dict(method=method, stage=stage, group=group)
+        for key in ("visible_bp", "tx_ref", "tx_pred", "tx_tp", "gene_ref", "gene_exact"):
+            result[key] = sum(r[key] for r in pair)
+        n = result["tx_ref"] + result["tx_pred"]
+        result["tx_f1"] = 2 * result["tx_tp"] / n if n else "NA"
+        result["gene_recall"] = result["gene_exact"] / result["gene_ref"] if result["gene_ref"] else "NA"
+        out.append(result)
+    return out
+
+
 def write_table(path, rows):
     with path.open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]), delimiter="\t", lineterminator="\n")
@@ -156,7 +204,9 @@ def main():
             or len({x[0] for x in data["train"]}) != len(data["train"]) or len(data["train"]) != 7124):
         raise ValueError("Unexpected Step 3 source")
     ids = set(data["step3_labeled_ids"])
-    stats, by_gene, intervals, sources = [], [], [], []
+    shown = json.loads((args.inputs / "visible.json").read_text())
+    b6 = json.loads((args.inputs / "train_assigned.json").read_text())
+    stats, by_gene, intervals, sources, visible = [], [], [], [], []
     for chrom, length in (("Chr4", 18585056), ("Chr5", 26975502)):
         paths = {m: Path(p) for ch, m, p in args.gff if ch == chrom}
         if len(paths) != sum(ch == chrom for ch, _, _ in args.gff) or len(paths) < 2 or "reference" not in paths:
@@ -165,6 +215,15 @@ def main():
         windows = [(a, b) for _, ch, a, b, _ in data["train"] if ch == chrom]
         blocks = [(a, b, split) for ch, a, b, split in data["blocks"] if ch == chrom]
         masks = regions(length, windows, blocks)
+        upstream = [(a, b) for _, ch, a, b, _, split, w in b6 if ch == chrom and split == "train" and w > 0]
+        broad = regions(length, upstream, blocks)
+        masks.update(b6_train=broad["seen"], outside_b6=broad["unseen"])
+        for stage, spans in (("step3", windows), ("b6", upstream)):
+            info = shown[chrom][stage]
+            support = union(spans)
+            if not (info["n_rows"] == len(spans) and info["bp"] == sum(b-a for a, b in info["runs"])
+                    and all(any(l <= a < b <= h for l, h in support) for a, b in info["runs"])):
+                raise ValueError(f"Bad {stage} training coverage")
         for name, spans in masks.items():
             intervals.extend(dict(chrom=chrom, region=name, start0=a, end0=b) for a, b in spans)
         ref = chains(paths.pop("reference"), chrom, length)
@@ -174,6 +233,11 @@ def main():
             raise ValueError("Gene IDs or training label assignments differ")
         for method, path in paths.items():
             calls = set().union(*chains(path, chrom, length).values())
+            for stage in ("step3", "b6"):
+                info = shown[chrom][stage]
+                split_scores = visibility(ref, calls, length, info["runs"])
+                visible.extend(dict(chrom=chrom, method=method, stage=stage, visible_bp=info["bp"], group=k, **v)
+                               for k, v in split_scores.items())
             result = scores(ref, calls, length, masks)
             stats.extend(dict(chrom=chrom, method=method, region=name, **s) for name, s in result.items())
             by_gene.extend(dict(chrom=chrom, method=method, **s)
@@ -182,7 +246,9 @@ def main():
     crossing, pooled = summarize(stats)
     if pooled:
         write_table(args.out / "pooled_scores.tsv", pooled)
+        write_table(args.out / "pooled_visible_scores.tsv", pooled_visibility(visible))
     write_table(args.out / "crossing.tsv", crossing)
+    write_table(args.out / "visible_scores.tsv", visible)
     for name, rows in (("regional_scores", stats), ("gene_recovery", by_gene),
                        ("regions", intervals), ("input_hashes", sources)):
         write_table(args.out / (name + ".tsv"), rows)
