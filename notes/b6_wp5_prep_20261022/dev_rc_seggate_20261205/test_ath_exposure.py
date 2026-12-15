@@ -35,3 +35,17 @@ class Exposure(unittest.TestCase):
         m = s.scores({"g": {a, b}}, {a,b}, 8, {"whole": [(0,8)]})["whole"]
         self.assertEqual((m["gene_ref"],m["gene_exact"],m["tx_ref"],m["tx_tp"]), (1,1,2,2))
         self.assertEqual(m["ic_f1"],1.0)
+
+    def test_crossing_counts_do_not_inflate_either_side(self):
+        rows = []
+        for chrom in ("Chr4", "Chr5"):
+            for name, tp, n in (("whole",3,6),("seen",2,2),("unseen",0,3)):
+                rows.append(dict(chrom=chrom,method="K5",region=name,tx_tp=tp,tx_pred=n,tx_ref=n,
+                                 ic_tp=0,ic_pred=0,ic_ref=0,bp_tp=tp,bp_pred=n,bp_ref=n))
+        crossing, combined = s.summarize(rows)
+        self.assertEqual([r["tx_tp"] for r in crossing], [1,1])
+        self.assertEqual([r["tx_pred"] for r in crossing], [1,1])
+        totals = {r["region"]:r for r in combined}
+        self.assertEqual(totals["whole"]["tx_f1"],0.5)
+        self.assertEqual(totals["seen"]["tx_ref"],4)
+        self.assertEqual(totals["whole"]["ic_f1"],"NA")

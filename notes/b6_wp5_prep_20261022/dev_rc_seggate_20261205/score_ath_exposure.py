@@ -111,6 +111,32 @@ def gene_scores(ref, calls, assigned, labeled, spans):
         yield dict(group=label, ref_genes=len(genes), exact_genes=exact, exact_recall=exact/len(genes))
 
 
+def summarize(rows):
+    grouped = defaultdict(dict)
+    by_region = defaultdict(list)
+    for row in rows:
+        grouped[row["chrom"], row["method"]][row["region"]] = row
+        by_region[row["method"], row["region"]].append(row)
+    crossing = []
+    for (chrom, method), groups in sorted(grouped.items()):
+        counts = {k: groups["whole"][k] - groups["seen"][k] - groups["unseen"][k]
+                  for k in ("tx_ref", "tx_pred", "tx_tp")}
+        crossing.append(dict(chrom=chrom, method=method, **counts))
+    pooled = []
+    for (method, region), pair in by_region.items():
+        if {r["chrom"] for r in pair} != {"Chr4", "Chr5"}:
+            continue
+        out = dict(method=method, region=region)
+        for k in pair[0]:
+            if k not in ("method", "chrom", "region") and not k.endswith("_f1"):
+                out[k] = sum(r[k] for r in pair)
+        for unit in ("tx", "ic", "bp"):
+            n = out[unit+"_ref"] + out[unit+"_pred"]
+            out[unit+"_f1"] = 2 * out[unit+"_tp"] / n if n else "NA"
+        pooled.append(out)
+    return crossing, sorted(pooled, key=lambda row: row["method"])
+
+
 def write_table(path, rows):
     with path.open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]), delimiter="\t", lineterminator="\n")
@@ -153,6 +179,10 @@ def main():
             by_gene.extend(dict(chrom=chrom, method=method, **s)
                            for s in gene_scores(ref, calls, assigned, labeled, masks))
     args.out.mkdir(parents=True, exist_ok=False)
+    crossing, pooled = summarize(stats)
+    if pooled:
+        write_table(args.out / "pooled_scores.tsv", pooled)
+    write_table(args.out / "crossing.tsv", crossing)
     for name, rows in (("regional_scores", stats), ("gene_recovery", by_gene),
                        ("regions", intervals), ("input_hashes", sources)):
         write_table(args.out / (name + ".tsv"), rows)
