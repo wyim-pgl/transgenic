@@ -7,8 +7,8 @@
 ### Ep4의 긴 구간 오검출
 
 - [x] 기존 학습 자료 2,160개를 별도 검산하고 기준값을 고정했다. [개발 평가](https://github.com/wyim-pgl/transgenic/blob/2166123ae65a72b38ac0a05070941743639f2aed/mydocs/working/ep4_long_20261216/README.md)에서 102개 창의 전사체 F1이 0.3315에서 0.3912로 올랐다. 13개 기준을 모두 통과했다.
-- [ ] **다음 실행**. 고정된 필터를 기존 holdout(따로 분리한 평가 자료) 102개에 한 번 적용한다. K=5 대비 전사체 F1과 유전자 검출 수 유지, 빈 창 오검출 수 증가 없음, 염기 F1 감소 0.005 이내의 네 조건을 독립 검산한다.
-- [ ] **조건부**. 네 조건을 모두 통과하면 기존 *A. thaliana* Chr4·Chr5의 1,482개 타일에서 K=5를 재현하고 동일한 필터와 병합 절차로 비교한다. 미달하면 여기서 종료하고 원인을 [quarantine](quarantine.md)에 남긴다. 미사용 시험 자료는 보존한다.
+- [x] 기존 [holdout 102개](https://github.com/wyim-pgl/transgenic/blob/ff82c746054b6e3835ecda434c7c73ff7c5722c3/mydocs/working/ep4_long_20261216/README.md)에서 네 조건을 통과했다. K=5 대비 전사체 F1 0.4101 → 0.4381. 염기 정밀도는 0.7806 → 0.7680으로 낮아졌다.
+- [ ] **다음 실행**. 기존 *A. thaliana* Chr4·Chr5 1,482개 타일의 원래 K=5 결과를 복원한다. 같은 기준으로 필터 적용 후 전장과 지정 시험 블록에서 Ep4·K=5·Helixer와 비교한다. 미사용 시험 자료는 보존한다.
 
 ### Helixer·Tiberius·BRAKER3 비교
 

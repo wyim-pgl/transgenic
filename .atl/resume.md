@@ -1,6 +1,6 @@
 # Resume — 현재 B6/C2 모델 완성 우선 / B6 본학습 대기 / Delta CPU 사용 가능
 
-- **2026-12-16 12:55 PST.** [현재 TODO](todo.md)와 [quarantine](quarantine.md)을 함께 확인한다. Ep4 위치 필터는 개발 13/13 통과, 기존 102개 holdout에서 한 번 검증할 단계다. 독립 종 비교는 계획만 작성했다. [진행 근거](../notes/b6_wp5_prep_20261022/PROGRESS.md#ep4-long-20261216)
+- **2026-12-16 13:05 PST.** [현재 TODO](todo.md)와 [quarantine](quarantine.md)을 먼저 확인한다. [Ep4 위치 필터](https://github.com/wyim-pgl/transgenic/blob/ff82c746054b6e3835ecda434c7c73ff7c5722c3/mydocs/working/ep4_long_20261216/README.md)는 기존 개발 13/13 및 holdout 4/4 통과. 다음은 이미 평가한 Chr4·Chr5 비교다. [진행 근거](../notes/b6_wp5_prep_20261022/PROGRESS.md#ep4-long-20261216)
 
 - **2026-12-16 10:27 PST.** Ep4 BF16 특징 추출과 FP32 보정층 2 epochs 완료. 최고 dev F1 0.3770, 정확한 구조 59개에서 72개로 증가. 129,024 bp 구간 F1이 0.2069에서 0.2047로 하락해 기존 Ep4 유지. 보정층의 별도 검증과 전장 평가는 보류했다. [검증 기록](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-16-ep4-boundary-decision)
 
