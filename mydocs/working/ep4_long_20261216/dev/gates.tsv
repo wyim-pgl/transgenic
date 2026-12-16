@@ -1,0 +1,14 @@
+measure	observed	relation	required	result
+transcript F1	0.39118457300275483	>	0.33146067415730335	pass
+long-window transcript F1	0.22413793103448276	>	0.20689655172413793	pass
+reference hits	119	>=	113	pass
+single-exon matches	15	>=	13	pass
+short matches	3	>=	1	pass
+empty windows	2	<=	2	pass
+base precision	0.846086435127531	>=	0.828	pass
+base F1	0.8133368803759865	>=	0.7866078724502379	pass
+intron-chain F1	0.38562091503267976	>=	0.3384343434343434	pass
+tier_30720 transcript F1	0.5079365079365079	>	0.4262295081967213	pass
+tier_61440 transcript F1	0.4297520661157025	>	0.3559322033898305	pass
+unmatched_bp	30033	<	37666	pass
+new_zero	2	<	14	pass
