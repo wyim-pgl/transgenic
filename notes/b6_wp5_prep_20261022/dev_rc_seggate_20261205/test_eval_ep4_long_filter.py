@@ -60,3 +60,16 @@ class FilterDecision(unittest.TestCase):
                 f.CU.write_json_atomic(path,{**data,**patch})
                 with self.assertRaises(ValueError):
                     ev.read_policy(path,f.CU.file_sha256(path))
+
+    def test_score_archive_must_match_even_if_calls_do_not_change(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            file = root/"rn_1.npz"
+            file.write_bytes(b"original")
+            digests = {"rn_1.npz":ev.CU.file_sha256(file)}
+            self.assertEqual(ev.checked(root,"rn_1.npz",digests).read(),b"original")
+            file.write_bytes(b"modified")
+            with self.assertRaisesRegex(ValueError,"logit"):
+                ev.checked(root,"rn_1.npz",digests)
+            with self.assertRaises(ValueError):
+                ev.checked(root,"rn_2.npz",digests)

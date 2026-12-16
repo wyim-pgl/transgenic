@@ -1,5 +1,7 @@
 """Apply a committed training-only filter to cached development calls. No holdout access."""
 import argparse
+import hashlib
+from io import BytesIO
 import json
 import math
 from pathlib import Path
@@ -9,6 +11,7 @@ import numpy as np
 import ep4_long_filter as lf
 from ep4_long_filter import CU, e, rank, HEAD
 
+LOGITS = "f2d6621f35aa063da451ed6f890971a8102a94cce61da1954499c5a7b8d05220"
 ORIGINAL = "25ccd130d567e0c656c809a7403b8e48e88a7eb8bac95ce12ccd32ff1f01a847"
 CALLS = {"k5":"4cc0839cdc37f929fc5b30d686aae4927b7622a118e483c87fc51bc921194e96",
          HEAD:"477c09cb44a68b57c43a55d9f2b74b7b1064a3f6a37f56a6097f2635cab619d9"}
@@ -69,8 +72,20 @@ def totals(records):
     return result
 
 
-def evaluate(a2,base,boundary,frozen,policy,policy_sha,out):
+def checked(folder,name,digests):
+    if name not in digests:
+        raise ValueError(f"Unregistered logit file {name}")
+    data = (folder/name).read_bytes()
+    if hashlib.sha256(data).hexdigest()!=digests[name]:
+        raise ValueError(f"Changed logit file {folder/name}")
+    return BytesIO(data)
+
+
+def evaluate(a2,base,boundary,frozen,policy,policy_sha,logits,out):
     model,threshold = read_policy(policy,policy_sha)
+    if CU.file_sha256(logits)!=LOGITS:
+        raise ValueError("Expected the frozen dev logits manifest")
+    hashes = json.loads(logits.read_text())
     dev = boundary/"score/dev"
     if CU.file_sha256(dev/"report.json")!=ORIGINAL:
         raise ValueError("Original development scores changed")
@@ -92,7 +107,9 @@ def evaluate(a2,base,boundary,frozen,policy,policy_sha,out):
     for r in rows:
         rn = str(r["rn"])
         f = f"rn_{rn}.npz"
-        with np.load(cache/"de_novo"/f,allow_pickle=False) as x, np.load(dev/HEAD/f,allow_pickle=False) as y:
+        original_npz = checked(cache/"de_novo",f,hashes["k5"])
+        corrected_npz = checked(dev/HEAD,f,hashes[HEAD])
+        with np.load(original_npz,allow_pickle=False) as x, np.load(corrected_npz,allow_pickle=False) as y:
             a,b,c,stats = apply(r,(x["seg_logits"],x["bnd_logits"]),(y["seg_logits"],y["bnd_logits"]),
                                 k5,model,threshold)
         if a!=saved["k5"][rn] or b!=saved[HEAD][rn]:
@@ -115,7 +132,7 @@ def evaluate(a2,base,boundary,frozen,policy,policy_sha,out):
             if group["pred_genes"]!=values["calls"] or abs(group["bp_p"]-precision)>1e-10:
                 raise ValueError("Inconsistent transcript or base accounting")
     reasons = reject(control,trial,changes["all"][HEAD],changes["all"]["filtered"])
-    report = dict(panel="dev",data_sha256=rank.DEV_SHA,policy_sha256=policy_sha,baseline=ORIGINAL,
+    report = dict(panel="dev",data_sha256=rank.DEV_SHA,policy_sha256=policy_sha,baseline=ORIGINAL,logits=LOGITS,
                   code=CU.file_sha256(Path(__file__)),k5=control,full=raw,filtered=trial,
                   changes=changes,passed=not reasons,rejected_by=reasons)
     by_id = {str(r["rn"]):c for r,c in zip(rows,filtered,strict=True)}
@@ -127,7 +144,7 @@ def evaluate(a2,base,boundary,frozen,policy,policy_sha,out):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    for key in ("a2","base","boundary","frozen","policy","out"):
+    for key in ("a2","base","boundary","frozen","policy","logits","out"):
         p.add_argument("--"+key,type=Path,required=True)
     p.add_argument("--policy-sha",required=True)
     evaluate(**vars(p.parse_args()))
