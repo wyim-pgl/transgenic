@@ -1,6 +1,6 @@
 # Resume — 현재 B6/C2 모델 완성 우선 / B6 본학습 대기 / Delta CPU 사용 가능
 
-- **2026-12-16 12:55 PST.** [현재 TODO](todo.md)와 [quarantine](quarantine.md)을 함께 확인한다. Ep4 위치 필터는 개발 13/13 통과, 기존 102개 holdout에서 한 번 검증할 단계다. 독립 종 비교는 계획만 작성했다. [진행 근거](../notes/b6_wp5_prep_20261022/PROGRESS.md#ep4-long-20261216)
+- **2026-12-16 13:05 PST.** [현재 TODO](todo.md)와 [quarantine](quarantine.md)을 먼저 확인한다. [Ep4 위치 필터](https://github.com/wyim-pgl/transgenic/blob/ff82c746054b6e3835ecda434c7c73ff7c5722c3/mydocs/working/ep4_long_20261216/README.md)는 기존 개발 13/13 및 holdout 4/4 통과. 다음은 이미 평가한 Chr4·Chr5 비교다. [진행 근거](../notes/b6_wp5_prep_20261022/PROGRESS.md#ep4-long-20261216)
 
 - **2026-12-09 Ponytail 감사 후속 수정 7건 완료.** 로컬 브랜치 `fix/ponytail-audit-20261209` 커밋 `f3e2b78`에 수정과 검증을 보존했다. 관련 테스트 202개와 subtest 5개 통과. 보관된 Chr5 GFF3의 CDS base F1 재계산을 완료했다. 이 수정에 사용한 신규 GPU job은 없다. [검증 기록](../mydocs/plans/archives/20261209_ponytail_fixes.md)
 
