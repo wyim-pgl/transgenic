@@ -1,0 +1,9 @@
+chrom	method	tx_ref	tx_pred	tx_tp
+Chr4	Ep4	11	7	3
+Chr4	Helixer	11	7	2
+Chr4	K5	11	7	3
+Chr4	filtered	11	7	3
+Chr5	Ep4	13	7	5
+Chr5	Helixer	13	8	5
+Chr5	K5	13	7	6
+Chr5	filtered	13	7	6

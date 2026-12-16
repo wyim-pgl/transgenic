@@ -1,0 +1,4 @@
+chrom	Ep4_fused_tx	K5_fused_tx	filtered_fused_tx	Helixer_fused_tx	k5_sets	filtered_sets	common_sets	k5_only_sets	filtered_only_sets	filtered_only_tx	new_signatures_seen_in_helixer	new_signatures_seen_in_ep4	exact_structure_not_in_k5	new_tx_seen_before_reconciliation	protected_in_all_source_tiles	scored_in_all_source_tiles	overlap_two_or_more_any_tile	overlap_two_or_more_every_tile	overlap_only_one_each_tile	genes_in_new_sets	exact_k5_in_new_sets	exact_filtered_in_new_sets	total_exact_gene_gain	total_exact_gene_loss	lost_exact_genes_in_new_sets
+Chr4	33	33	50	11	33	50	32	1	18	18	0	0	25	18	18	0	14	14	4	36	19	0	176	55	19
+Chr5	48	45	64	21	45	64	41	4	23	23	0	3	33	23	23	0	16	16	7	45	17	0	247	81	17
+pooled	81	78	114	32	78	114	73	5	41	41	0	3	58	41	41	0	30	30	11	81	36	0	423	136	36

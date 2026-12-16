@@ -1,0 +1,91 @@
+{
+ "arm_key": "dag_de_novo",
+ "min_p_cds_same": 0.55,
+ "n_tiles": 878,
+ "tile_status": {
+  "non-empty-valid": 805,
+  "empty": 73
+ },
+ "tile_filter_stats": {
+  "raw_valid_tiles": 805,
+  "all_filtered_tiles": 0,
+  "raw_gene_blocks": 10022,
+  "kept_gene_blocks": 10022,
+  "dropped_gene_blocks": 0,
+  "valid_max_end_median": 58450
+ },
+ "raw_candidates": 10022,
+ "n_pred_genes": 5331,
+ "gff3_integrity": {
+  "n_genes": 5331,
+  "n_mrnas": 5331,
+  "n_cds": 29894,
+  "dup_g": 0,
+  "dup_m": 0,
+  "bad_coords": 0,
+  "bad_strand": 0,
+  "bad_phase": 0
+ },
+ "scores": {
+  "n_ref_cds": 34318,
+  "n_pred_cds": 29887,
+  "n_ref_tx": 7587,
+  "n_pred_tx": 5331,
+  "cds_bp_f1": 0.9280883237784744,
+  "boundary_f1": 0.8925853942574772,
+  "interval_f1": 0.8558523479479792,
+  "cds_tx_exact": 0.5726892707849512,
+  "intron_chain_exact": 0.6063912704598597
+ },
+ "gffcompare": {
+  "status": "ok",
+  "levels": {
+   "base": {
+    "sn": 88.5,
+    "sp": 97.5,
+    "f1": 92.78225806451613
+   },
+   "exon": {
+    "sn": 80.9,
+    "sp": 92.7,
+    "f1": 86.39896313364055
+   },
+   "intron": {
+    "sn": 85.2,
+    "sp": 95.0,
+    "f1": 89.83351831298557
+   },
+   "intron_chain": {
+    "sn": 51.9,
+    "sp": 72.7,
+    "f1": 60.56388443017657
+   },
+   "transcript": {
+    "sn": 40.7,
+    "sp": 58.4,
+    "f1": 47.96932391523714
+   },
+   "locus": {
+    "sn": 49.3,
+    "sp": 58.5,
+    "f1": 53.50742115027829
+   }
+  }
+ },
+ "loci_counts": {
+  "missed_loci": 1093,
+  "missed_loci_total": 6312,
+  "novel_loci": 110,
+  "novel_loci_total": 5324
+ },
+ "recovery": {
+  "n_ref_genes_with_cds": 6318,
+  "ref_genes_cds_ov1bp_hit": 5224,
+  "ref_genes_cds_ov1bp_miss": 1094,
+  "ref_gene_recovery_rate": 0.8268,
+  "covered_prefix_frac": 0.9117,
+  "covered_prefix_ref_cds_bp": 7735911,
+  "covered_prefix_same_strand_cds_recall": 0.8913
+ },
+ "pred_cds_sha256": "8e6fec445ce382d65541b78a69d5ed273774a7c9e479dd8fb4ba566c56b15718"
+}
