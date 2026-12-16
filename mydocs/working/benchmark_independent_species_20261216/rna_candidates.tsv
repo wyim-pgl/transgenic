@@ -1,0 +1,9 @@
+species	purpose	status	study_accession	run_accession	sample_accession	first_public	library_strategy	instrument_platform	instrument_model	read_count	base_count	study_runs_passing_screen	link
+Thlaspi arvense	input_short	example_only	PRJNA1135492	SRR29820591	SAMN42484253	2024-12-29	RNA-Seq	ILLUMINA	Illumina NovaSeq 6000	21661165	6498349500	120	https://www.ebi.ac.uk/ena/browser/view/SRR29820591
+Thlaspi arvense	held_out_long	example_only	PRJNA1321825	SRR35332489	SAMN51225852	2025-09-14	RNA-Seq	PACBIO_SMRT	Sequel IIe	2194476	3378061296	2	https://www.ebi.ac.uk/ena/browser/view/SRR35332489
+Juglans regia	input_short	example_only	PRJNA663110	SRR12629107	SAMN16120295	2024-09-11	RNA-Seq	ILLUMINA	Illumina HiSeq 3000	5902251	1180450200	45	https://www.ebi.ac.uk/ena/browser/view/SRR12629107
+Juglans regia	held_out_long	example_only	PRJNA1004621	SRR25617172	SAMN36947581	2023-08-18	RNA-Seq	PACBIO_SMRT	Sequel II	483918	1001535893	14	https://www.ebi.ac.uk/ena/browser/view/SRR25617172
+Paspalum vaginatum	input_short	example_only	PRJNA975139	SRR24771523	SAMN35311115	2023-06-27	RNA-Seq	ILLUMINA	Illumina HiSeq 2000	31565800	9469740000	72	https://www.ebi.ac.uk/ena/browser/view/SRR24771523
+Paspalum vaginatum	held_out_long	example_only	PRJNA1297046	SRR34856585	SAMN50207362	2025-08-05	RNA-Seq	OXFORD_NANOPORE	GridION	291960	746583867	1	https://www.ebi.ac.uk/ena/browser/view/SRR34856585
+Cyperus rotundus	input_short	example_only	PRJNA671562	SRR12887697	SAMN16534199	2020-10-26	RNA-Seq	ILLUMINA	Illumina HiSeq 4000	27778989	8316039262	9	https://www.ebi.ac.uk/ena/browser/view/SRR12887697
+Cyperus rotundus	held_out_long	example_only	PRJNA884884	SRR21821661	SAMN31099412	2024-01-28	RNA-Seq	PACBIO_SMRT	Sequel	774083	6429988422	1	https://www.ebi.ac.uk/ena/browser/view/SRR21821661

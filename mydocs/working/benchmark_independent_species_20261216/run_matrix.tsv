@@ -1,0 +1,21 @@
+run_id	species	assembly	track	tool	model_or_preset	genome_case	short_rna	external_protein	long_rna_input	target_training	status
+13288_TG_DN	Thlaspi arvense	GCA_911865555.2	DNA	TransGenic	Ep4 / Step 2 DAG FWD+RC de_novo	upper	none	none	none	none	proposed
+13288_HEL	Thlaspi arvense	GCA_911865555.2	DNA	Helixer	land_plant_v0.3_a_0080	upper	none	none	none	none	proposed
+13288_TIB	Thlaspi arvense	GCA_911865555.2	DNA	Tiberius	v2.1.0 / angiosperms	upper	none	none	none	none	proposed
+13288_TG_EV	Thlaspi arvense	GCA_911865555.2	ETP	TransGenic	Ep4 / Step 2 DAG FWD+RC evidence_on CandC	upper	shared	shared	none	none	requires_input_validation
+13288_BR3	Thlaspi arvense	GCA_911865555.2	ETP	BRAKER3	v3.0.8 / ETP	softmasked	shared	shared	none	ETP_self_training	requires_input_validation
+51240_TG_DN	Juglans regia	GCF_001411555.2	DNA	TransGenic	Ep4 / Step 2 DAG FWD+RC de_novo	upper	none	none	none	none	proposed
+51240_HEL	Juglans regia	GCF_001411555.2	DNA	Helixer	land_plant_v0.3_a_0080	upper	none	none	none	none	proposed
+51240_TIB	Juglans regia	GCF_001411555.2	DNA	Tiberius	v2.1.0 / angiosperms	upper	none	none	none	none	proposed
+51240_TG_EV	Juglans regia	GCF_001411555.2	ETP	TransGenic	Ep4 / Step 2 DAG FWD+RC evidence_on CandC	upper	shared	shared	none	none	requires_input_validation
+51240_BR3	Juglans regia	GCF_001411555.2	ETP	BRAKER3	v3.0.8 / ETP	softmasked	shared	shared	none	ETP_self_training	requires_input_validation
+158149_TG_DN	Paspalum vaginatum	GCA_026573395.1	DNA	TransGenic	Ep4 / Step 2 DAG FWD+RC de_novo	upper	none	none	none	none	proposed
+158149_HEL	Paspalum vaginatum	GCA_026573395.1	DNA	Helixer	land_plant_v0.3_a_0080	upper	none	none	none	none	proposed
+158149_TIB	Paspalum vaginatum	GCA_026573395.1	DNA	Tiberius	v2.1.0 / angiosperms	upper	none	none	none	none	proposed
+158149_TG_EV	Paspalum vaginatum	GCA_026573395.1	ETP	TransGenic	Ep4 / Step 2 DAG FWD+RC evidence_on CandC	upper	shared	shared	none	none	requires_input_validation
+158149_BR3	Paspalum vaginatum	GCA_026573395.1	ETP	BRAKER3	v3.0.8 / ETP	softmasked	shared	shared	none	ETP_self_training	requires_input_validation
+512623_TG_DN	Cyperus rotundus	GCA_052426515.1	DNA	TransGenic	Ep4 / Step 2 DAG FWD+RC de_novo	upper	none	none	none	none	proposed
+512623_HEL	Cyperus rotundus	GCA_052426515.1	DNA	Helixer	land_plant_v0.3_a_0080	upper	none	none	none	none	proposed
+512623_TIB	Cyperus rotundus	GCA_052426515.1	DNA	Tiberius	v2.1.0 / angiosperms	upper	none	none	none	none	proposed
+512623_TG_EV	Cyperus rotundus	GCA_052426515.1	ETP	TransGenic	Ep4 / Step 2 DAG FWD+RC evidence_on CandC	upper	shared	shared	none	none	requires_input_validation
+512623_BR3	Cyperus rotundus	GCA_052426515.1	ETP	BRAKER3	v3.0.8 / ETP	softmasked	shared	shared	none	ETP_self_training	requires_input_validation
