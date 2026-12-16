@@ -1,5 +1,7 @@
 # TODO — B6 파일럿 연속 실행 / Delta CPU / 전체 Graphify
 
+- [x] **2026-12-15 Ath 학습 구간별 점수 및 추가 검출 정밀도 평가.** Chr4·Chr5 총 1,482개 타일을 확인했다. 추가 검출 보정은 dev 기준 미달. 기존 Ep4 유지, 미사용 시험 자료 보존. [완료와 다음 단계](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-15-ath-training-exposure)
+
 - [x] **2026-12-14 Ep4 K-best 및 dev 추가 검출 실험 완료.** Chr4 정확한 유전자 50개 순증가, 누락 수 유지. K=5의 다음 단계 진입을 보류하고 기존 Ep4 유지. [완료·차단·다음 연구](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-14-ep4-k-best)
 
 - [x] **2026-12-09 Ponytail 감사 후속 수정 7건 완료.** 로컬 브랜치 `fix/ponytail-audit-20261209` 커밋 `f3e2b78`에 수정과 검증을 보존했다. 관련 테스트 202개와 subtest 5개 통과. 보관된 Chr5 GFF3의 CDS base F1 재계산을 완료했다. 이 수정에 사용한 신규 GPU job은 없다. [검증 기록](../mydocs/plans/archives/20261209_ponytail_fixes.md)
