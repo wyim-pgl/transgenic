@@ -38,8 +38,10 @@ def passes(base, combined):
 
 
 def confirmed(record):
-    return (record["policy_sha256"] == POLICY and set(record["results"]) == set(SETS)
-            and all(r["passed"] is True for r in record["results"].values()))
+    return (record["policy_sha256"] == POLICY and record["detector_sha256"] == ep.DETECTOR_SHA
+            and record["k5_sha256"] == det.FROZEN and set(record["results"]) == set(SETS)
+            and all(r["passed"] is True and r["source_sha256"] == bi.PANELS[k][1]
+                    for k,r in record["results"].items()))
 
 
 def evaluate(args):

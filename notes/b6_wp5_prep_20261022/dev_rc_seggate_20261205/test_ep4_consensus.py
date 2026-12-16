@@ -25,8 +25,13 @@ class Consensus(unittest.TestCase):
             self.assertFalse(c.passes(a,{**b,k:v}))
 
     def test_control_digests_match_required_rule_and_scoring_panels(self):
-        record = {"policy_sha256":c.POLICY, "results":{k: {"passed":True} for k in c.SETS}}
+        record = {"policy_sha256":c.POLICY, "detector_sha256":c.ep.DETECTOR_SHA, "k5_sha256":c.det.FROZEN,
+                  "results":{k: {"passed":True, "source_sha256":c.bi.PANELS[k][1]} for k in c.SETS}}
         self.assertTrue(c.confirmed(record))
+        for key in ("detector_sha256", "policy_sha256", "k5_sha256"):
+            self.assertFalse(c.confirmed({**record,key:"wrong"}))
+        record["results"]["valid240"]["source_sha256"] = "wrong"
+        self.assertFalse(c.confirmed(record))
         record["results"]["valid240"]["passed"] = False
         self.assertFalse(c.confirmed(record))
         del record["results"]["valid240"]

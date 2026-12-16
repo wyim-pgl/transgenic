@@ -38,6 +38,7 @@ def validate(data, length):
             or not (np.add.reduceat((seg == -100).astype(np.int64), ends[:-1]) == 1).all()):
         raise ValueError("Invalid labels or missing terminal boundary")
     if (not np.isfinite(w).all() or np.any(w < 1)
+            or np.any(w[(seg == -100) | (role != 0) | (short != 0)] != 1)
             or not np.allclose(np.add.reduceat(w.astype(np.float64), ends[:-1]), length+1, rtol=0, atol=.01)):
         raise ValueError("Invalid inverse inclusion weights")
 

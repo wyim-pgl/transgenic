@@ -9,7 +9,7 @@ import train_boundary_heads as fit
 def valid_arrays():
     return dict(ids=np.array([4,7]), offsets=np.array([0,3,5]), x=np.zeros((5,128), np.int16),
                 logits=np.zeros((5,22),np.int16), targets=np.array(
-                    [[1,5,1],[2,0,1],[0,-100,0],[0,0,0],[0,-100,0]],np.int8),
+                    [[1,5,1],[0,0,0],[0,-100,0],[0,0,0],[0,-100,0]],np.int8),
                 weight=np.array([1,3,1,4,1],np.float32))
 
 
@@ -20,6 +20,14 @@ class CacheAudit(unittest.TestCase):
         for k, col, value in (("x",127,0x7f80),("logits",9,0x7f81),("logits",21,0xff80)):
             a = valid_arrays()
             a[k].view(np.uint16)[3,col] = value
+            with self.assertRaises(ValueError):
+                fit.validate(a,4)
+
+    def test_mandatory_positions_have_unit_weight(self):
+        for j in (0, 2):
+            a = valid_arrays()
+            a['weight'][1] = 1
+            a['weight'][j] = 3
             with self.assertRaises(ValueError):
                 fit.validate(a,4)
 
