@@ -1,0 +1,12 @@
+species	tax_id	orthodb12_proteins	swissprot_reviewed_proteins	training_cache_blocks	blocks_without_train_tile_exclusion	genomes_with_unflagged_blocks
+Vitis piasezkii	228411	0	0	0	0	0
+Periploca sepium	190712	0	0	0	0	0
+Zoysia japonica	309978	0	0	0	0	0
+Cyperus rotundus	512623	0	0	0	0	0
+Thlaspi arvense	13288	25047	3	366205	180890	9
+Juglans regia	51240	30244	4	545137	268756	9
+Paspalum vaginatum	158149	30299	0	491913	249431	9
+Cucumis melo	3656	51810	20	698619	361591	9
+Sesamum indicum	4182	23774	15	450034	223116	9
+Oryza glaberrima	4538	24198	1	471920	238886	9
+Typha angustifolia	59011	0	6	0	0	0

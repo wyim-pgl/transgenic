@@ -4,7 +4,7 @@
 
 **서열만 쓸 때는 Helixer와 Tiberius를 각각 비교하고, RNA와 단백질까지 쓸 때는 BRAKER3를 비교한다.** 종마다 TransGenic을 두 번 실행해 외부 자료를 더한 효과도 측정한다. 모든 도구를 한 순위표에 넣으면 입력 자료의 효과와 모델 차이를 분리하기 어렵다.
 
-추천 규모는 4종의 전체 핵 유전체, 총 20건이다. 현재 완료 범위는 공개 목록·조립본·RNA 등록정보 대조와 실험 설계다. 입력 파일 및 실행 환경, 판정 기준의 최종 승인은 남아 있다. 새 종의 예측이나 채점은 시작하지 않았다.
+추천 규모는 4종의 핵 염색체 전체에 각 5조건을 적용하는 총 20건이다. 현재 완료 범위는 공개 목록·과거 단백질 입력·조립본·RNA 등록정보 대조와 실험 설계다. 입력 파일 및 실행 환경, 판정 기준의 최종 승인은 남아 있다. 새 종의 예측이나 채점은 시작하지 않았다.
 
 ## 1. 어떤 비교가 가능한가
 
@@ -28,21 +28,23 @@
 
 TransGenic 9종, Helixer 개발 77종과 기존 평가 13종, Tiberius 연구 학습 45종·검증 2종·평가 7종을 [120종 대조표](../working/benchmark_independent_species_20261216/species_exposure.tsv)로 합쳤다. `not_listed`는 해당 목록에 기재되지 않았다는 뜻이다. Tiberius 공개 설정의 학습 ID 44개도 검토했다. 서로 다른 품종, 이명, 종 이하 분류도 최종 선정 전에 taxon ID(분류군 번호)로 다시 확인한다. 기반 모델의 사전학습 자료나 비공개 목록을 확인할 수 없는 경우에는 독립성 주장을 공개된 개발·평가 자료 범위로 한정한다.
 
-가까움은 TransGenic 9종에 같은 과가 있는지로 정의한다. 4종 모두 대조한 공개 목록에서 같은 속의 종도 확인되지 않았다. 네 칸은 표본 배치 수단이다. 칸마다 한 종이므로 계통 차이 자체를 통계적으로 검증하지 않는다.
+**과거에 사용한 단백질의 출처도 제외했다.** [초기 후보 4종](https://github.com/wyim-pgl/transgenic/blob/8df87e58bb49644a9b2e4007ebec5191353ecd17/mydocs/plans/benchmark_independent_species_plan_20261216.md) 중 *Thlaspi arvense*, *Juglans regia*, *Paspalum vaginatum*의 단백질 정렬이 TransGenic 학습용 자료에 들어 있었다. [단백질 출처 확인 기록](../working/benchmark_independent_species_20261216/README.md)에 따라 세 종을 교체했다. 아래 네 종은 종과 하위 분류 번호 기준으로 기존 OrthoDB와 Swiss-Prot의 일치 수가 0개이고, [학습 자료에 저장된 해당 종의 단백질 정렬](../working/benchmark_independent_species_20261216/prior_protein_exposure.tsv)도 0건이었다. 게놈과 단백질 자료의 범위를 넘어 모든 사전학습 자료가 미접촉이라고 단정하지 않는다.
 
-| 배치 | 1순위 후보와 과 | 조립본 | 크기 | short / long 등록 건수 | 먼저 확인할 점 |
+가까움은 TransGenic 9종에 같은 과가 있는지로 정의한다. *V. piasezkii*는 개발에 쓰인 *V. vinifera*와 같은 속이다. 네 종의 주분석에 더해 *Vitis*를 뺀 세 종의 차이를 따로 제시한다. 네 칸은 표본 배치 수단이다. 칸마다 한 종이므로 계통 차이 자체를 통계적으로 검증하지 않는다.
+
+| 배치 | 1순위 후보와 과 | 조립본 | 핵 염색체 예정 길이 | short / long 등록 건수 | 먼저 확인할 점 |
 |---|---|---|---:|---:|---|
-| 진정쌍떡잎, 같은 과 | *Thlaspi arvense*, Brassicaceae | [T_arvense_v2](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_911865555.2/) | 525.6 Mb | 628 / 40 | MN106과 품종 차이, 주석용 PRJEB46635 제외 |
-| 진정쌍떡잎, 다른 과 | *Juglans regia*, Juglandaceae | [Walnut 2.0](https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_001411555.2/) | 572.8 Mb | 907 / 23 | Chandler 자료 중복, PRJNA291087 제외 |
-| 외떡잎, 같은 과 | *Paspalum vaginatum*, Poaceae | [P. vaginatum v3.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_026573395.1/) | 646.9 Mb | 255 / 1 | [유일한 long run](https://www.ebi.ac.uk/ena/browser/view/SRR34856585)의 GridION 표기와 `ccs.bam` 제목 대조 |
-| 외떡잎, 다른 과 | *Cyperus rotundus*, Cyperaceae | [ASM5242651v1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_052426515.1/) | 293.0 Mb | 45 / 1 | [별도 GFF3](https://doi.org/10.6084/m9.figshare.29435915.v3)의 사용 조건과 좌표, PRJNA884884 전량 평가용 격리 |
+| 진정쌍떡잎, 같은 과 | *Vitis piasezkii*, Vitaceae | [ASM5023049v1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_050230495.1/) | 524.8 Mb | 8 / 1 | DVIT2027 품종 대조, PRJNA1258375 입력 제외 |
+| 진정쌍떡잎, 다른 과 | *Periploca sepium*, Apocynaceae | [ASM62009544v1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_062009544.1/) | 381.5 Mb | 41 / 1 | 주석 제작에 PRJNA1451429 사용 여부 |
+| 외떡잎, 같은 과 | *Zoysia japonica*, Poaceae | [Nagirizaki Zjn_r1.1](https://plantgarden.jp/en/download/t309978/t309978.G001/) | 273.7 Mb | 131 / 7 | 같은 버전 염색체와 GFF 좌표, 품종과 이용 조건 |
+| 외떡잎, 다른 과 | *Cyperus rotundus*, Cyperaceae | [ASM5242651v1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_052426515.1/) | 275.5 Mb | 45 / 1 | [별도 GFF3](https://doi.org/10.6084/m9.figshare.29435915.v3)의 사용 조건과 좌표, PRJNA884884 입력 제외 |
 
-[조립본과 예비 후보 8종](../working/benchmark_independent_species_20261216/assembly_candidates.tsv) · [종별 입력·검증용 RNA 등록번호 예시 8건](../working/benchmark_independent_species_20261216/rna_candidates.tsv). 위 숫자는 공개 run(시퀀싱 기록) 수다. 서로 독립인 시료 수나 통과한 파일 수를 뜻하지 않는다. 예시 한 건만 골라 성능을 내지 않는다.
+[검토한 조립본 11개](../working/benchmark_independent_species_20261216/assembly_candidates.tsv) · [핵 염색체 파일과 공개 MD5](../working/benchmark_independent_species_20261216/nuclear_inputs.tsv) · [종별 입력·검증용 RNA 등록번호 예시 8건](../working/benchmark_independent_species_20261216/rna_candidates.tsv). 위 숫자는 공개 run(시퀀싱 기록) 수다. 서로 독립인 시료 수나 통과한 파일 수를 뜻하지 않는다. 예시 한 건만 골라 성능을 내지 않는다.
 
 - [NCBI Datasets](https://www.ncbi.nlm.nih.gov/datasets/genome/)의 accession(버전이 붙은 등록번호), 핵 염색체 수준 이상 조립본, 공개 CDS 주석, 총 길이 700 Mb 이하를 요구한다. *C. rotundus* 주석 파일의 등록 MD5는 `5de583e8a84413c8074337f7b9836571`이다. [조립본과 주석의 연결 근거](https://doi.org/10.1038/s41597-025-06126-x)는 PMC12630632의 CC BY-NC-ND 자료이며 철회 표시는 없었다. Figshare API에는 별도 파일 라이선스가 명시되지 않았다.
 - [ENA 검색](https://ena-docs.readthedocs.io/en/latest/retrieval/programmatic-access/advanced-search.html)은 2026-12-16까지 공개된 `read_run`에서 `tax_tree(tax_id)`, `TRANSCRIPTOMIC`을 사용했다. short는 `ILLUMINA`, `RNA-Seq`, `PAIRED`, FASTQ 링크 보유를 모두 요구했다. long은 `PACBIO_SMRT` 또는 `OXFORD_NANOPORE` 플랫폼으로 넓게 찾았다. 실제 전장 전사체인지와 독립 분자 수는 별도 확인한다.
 - [초안](https://github.com/wyim-pgl/transgenic/blob/0768be546222f784b98ca583339fce3f1f2c5961/mydocs/plans/benchmark_independent_species_plan_20261216.md)의 *Aquilegia coerulea*와 *Miscanthus sinensis*는 [Tiberius 연구 보충표 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC13142403/#associated-data)에 학습 종으로 나온다. [*Eleusine coracana*](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_032690845.1/)와 [*Elaeis guineensis*](https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_000442705.2/)의 검토 조립본은 각각 1,112 Mb, 1,842 Mb다.
-- 품질 검증에서 탈락하면 점수를 보기 전에 같은 칸의 대체 종을 찾는다. 예비 4종도 같은 기준을 통과해야 한다. 4칸을 채우지 못하면 2종 예비 비교만 별도 표시하고 4종 판정을 보류한다. 점수 공개 후에는 종을 교체하지 않는다.
+- 품질 검증에서 탈락하면 점수를 보기 전에 같은 칸의 대체 종을 찾는다. 이전 후보를 자동으로 복귀시키지 않는다. 4칸을 채우지 못하면 2종 예비 비교만 별도 표시하고 4종 판정을 보류한다. 점수 공개 후에는 종을 교체하지 않는다.
 
 ## 4. 입력 자료를 맞추고 정답을 분리하는 방법
 
@@ -90,7 +92,7 @@ TransGenic 9종, Helixer 개발 77종과 기존 평가 13종, Tiberius 연구 �
 | 5 | 모든 출력 고정 후 한 번에 채점한다. 기술 오류는 같은 설정으로 복구하고 이력을 남긴다. 일부 실행이 빠지면 해당 종의 비교가 완료될 때까지 판정을 보류한다 | CPU |
 | 6 | 종별 원시 집계, 방법별 차이와 구간, 오류 유형, 자원 표를 각각 TSV로 만들고 요약한다. 결과에 맞춰 도구·기준을 바꾸지 않는다 | 프로젝트 기록 |
 
-4개 조립본 합계는 2,038,262,112 bp다. 기존 RTX 4090의 Chr4·Chr5 DNA 추론은 45,560,558 bp에 약 1,556초였다. 단순 비례하면 TransGenic DNA 한 번에 약 **19 GPU시간**이다. 입력 변환, EV, 두 외부 DNA 모델, BRAKER3와 채점 비용은 포함하지 않았다. pilot에서 각각의 처리율을 재고 남은 디스크와 함께 다시 계산한다. DeltaAI 재학습은 계획에 없다.
+변경한 4개 조립본의 예정 핵 염색체 104개는 합계 1,455,646,106 bp다. 기존 RTX 4090의 Chr4·Chr5 DNA 추론은 45,560,558 bp에 약 1,556초였다. 단순 비례하면 TransGenic DNA 한 번에 **약 14 GPU시간**이다. 입력 변환, EV, 두 외부 DNA 모델, BRAKER3와 채점 비용은 포함하지 않았다. pilot에서 각각의 처리율을 재고 남은 디스크와 함께 다시 계산한다. DeltaAI 재학습은 계획에 없다.
 
 ## 7. 실행 전에 확정할 결정
 

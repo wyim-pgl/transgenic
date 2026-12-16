@@ -1,9 +1,9 @@
 species	purpose	status	study_accession	run_accession	sample_accession	first_public	library_strategy	instrument_platform	instrument_model	read_count	base_count	study_runs_passing_screen	link
-Thlaspi arvense	input_short	example_only	PRJNA1135492	SRR29820591	SAMN42484253	2024-12-29	RNA-Seq	ILLUMINA	Illumina NovaSeq 6000	21661165	6498349500	120	https://www.ebi.ac.uk/ena/browser/view/SRR29820591
-Thlaspi arvense	held_out_long	example_only	PRJNA1321825	SRR35332489	SAMN51225852	2025-09-14	RNA-Seq	PACBIO_SMRT	Sequel IIe	2194476	3378061296	2	https://www.ebi.ac.uk/ena/browser/view/SRR35332489
-Juglans regia	input_short	example_only	PRJNA663110	SRR12629107	SAMN16120295	2024-09-11	RNA-Seq	ILLUMINA	Illumina HiSeq 3000	5902251	1180450200	45	https://www.ebi.ac.uk/ena/browser/view/SRR12629107
-Juglans regia	held_out_long	example_only	PRJNA1004621	SRR25617172	SAMN36947581	2023-08-18	RNA-Seq	PACBIO_SMRT	Sequel II	483918	1001535893	14	https://www.ebi.ac.uk/ena/browser/view/SRR25617172
-Paspalum vaginatum	input_short	example_only	PRJNA975139	SRR24771523	SAMN35311115	2023-06-27	RNA-Seq	ILLUMINA	Illumina HiSeq 2000	31565800	9469740000	72	https://www.ebi.ac.uk/ena/browser/view/SRR24771523
-Paspalum vaginatum	held_out_long	example_only	PRJNA1297046	SRR34856585	SAMN50207362	2025-08-05	RNA-Seq	OXFORD_NANOPORE	GridION	291960	746583867	1	https://www.ebi.ac.uk/ena/browser/view/SRR34856585
+Vitis piasezkii	input_short	example_only	PRJNA1178252	SRR31308318	SAMN44676321	2025-02-15	RNA-Seq	ILLUMINA	Illumina HiSeq 2500	22085544	6584341190	3	https://www.ebi.ac.uk/ena/browser/view/SRR31308318
+Vitis piasezkii	held_out_long	example_only	PRJNA1258375	SRR33464596	SAMN48319754	2025-10-01	FL-cDNA	PACBIO_SMRT	Sequel	282342	658147300	1	https://www.ebi.ac.uk/ena/browser/view/SRR33464596
+Periploca sepium	input_short	example_only	PRJNA1232859	SRR32603978	SAMN47252281	2025-03-23	RNA-Seq	ILLUMINA	Illumina NovaSeq 6000	22767410	6875757820	5	https://www.ebi.ac.uk/ena/browser/view/SRR32603978
+Periploca sepium	held_out_long	example_only	PRJNA1451429	SRR38033593	SAMN57191059	2026-08-30	RNA-Seq	PACBIO_SMRT	Sequel II	31895467	65293000763	1	https://www.ebi.ac.uk/ena/browser/view/SRR38033593
+Zoysia japonica	input_short	example_only	PRJNA604914	SRR11032121	SAMN14001916	2024-02-03	RNA-Seq	ILLUMINA	Illumina HiSeq 4000	24681243	3676147952	24	https://www.ebi.ac.uk/ena/browser/view/SRR11032121
+Zoysia japonica	held_out_long	example_only	PRJNA774118	SRR16979014	SAMN22551504	2022-12-26	RNA-Seq	PACBIO_SMRT	Sequel II	8187356	17782907938	2	https://www.ebi.ac.uk/ena/browser/view/SRR16979014
 Cyperus rotundus	input_short	example_only	PRJNA671562	SRR12887697	SAMN16534199	2020-10-26	RNA-Seq	ILLUMINA	Illumina HiSeq 4000	27778989	8316039262	9	https://www.ebi.ac.uk/ena/browser/view/SRR12887697
 Cyperus rotundus	held_out_long	example_only	PRJNA884884	SRR21821661	SAMN31099412	2024-01-28	RNA-Seq	PACBIO_SMRT	Sequel	774083	6429988422	1	https://www.ebi.ac.uk/ena/browser/view/SRR21821661
