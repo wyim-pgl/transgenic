@@ -1199,3 +1199,11 @@ User instruction (10-22): start WP5 preparation items 1 (input/scoring inventory
 - Ep4 전사체 F1은 두 염색체에서 실제 학습 창 안 0.5431, 밖 0.5798이다. CDS가 실제 염기로 입력에 전부 보인 경우 0.5660, 전혀 보이지 않은 경우 0.5485이다. 기존 test 5개 블록에서 Ep4 0.5809, K=5 0.5931, Helixer 0.6667이었다. K=5에서 Chr4·Chr5의 정확한 유전자는 127개 순증가했으나 누락 유전자가 Chr5에서 2개 더 늘었다.
 - [추가 검출 진단](https://github.com/wyim-pgl/transgenic/blob/bc2bc14a4fed65ff702eacc5f659f78fc4292ac4/mydocs/working/ep4_precision_20261215/README.md). 사전 등록 `51c701d`, 보정 정책 고정 `96c484f`, 검증 결과 `bc2bc14`. 개발 구간 염기 정밀도 79.75%에서 82.39%로 증가. 참조와 겹치지 않는 추가 예측과 오검출 빈 구간이 각각 하나씩 늘어 holdout 및 전장 평가 조건을 충족하지 못했다. 이후 공통 후보 분석은 사후 진단으로 기록했다. 전체 테스트 913개 통과, 23개 건너뜀, 사용 중단 경고 3개.
 - 다음 연구 질문은 두 검출기에서 공통으로 남는 후보가 새 자료에서도 정밀도를 지키는지다. 미사용 시험 집합은 보존했다. WP5 모델 선정과 C2 평가 예산은 별도 결정 대기이다.
+
+
+## 2026-12-15 Ep4 boundary run
+
+- 사용자 승인 후 `exp/ep4-boundary-20261215`에서 [계획](https://github.com/wyim-pgl/transgenic/blob/0654d6f9a56cfb3e288d02e0fa446a936e9867bd/mydocs/plans/20261215_ep4_boundary.md)을 고정했다. 작업 도중 사용자가 현 설정 유지를 재확인했다. BF16 AMP 특징 추출과 FP32 보정층 학습 조건, cuBLAS 및 cuDNN 기본 설정을 그대로 유지한다. 새 Slurm 잡과 DeltaAI GPU 사용은 없다.
+- 16:45 PST pgl-gpu `/home/pgl/scratch1/wyim/wp5_decode/a2/ep4_boundary_20261215`에서 `fffd888` 특징 저장 시작. 프로세스 7840, `features.log`, `features.exit`. 17:01 PST 17/995개 파일, 3,264/190,808행 저장. 메모리 할당 경고 한 번 후 가장 긴 구간의 파일도 정상 저장했다. 상태와 해시를 먼저 확인한 뒤에만 재개한다. 진행 중이면 재제출하지 않는다.
+- [입력과 공통 후보 확인](https://github.com/wyim-pgl/transgenic/blob/78aac450a12c8504f3fe35a346c1e4214edab22a/mydocs/working/ep4_boundary_20261215/README.md). 입력 995개, 190,808개 ID 및 표본 외부 패널 확인. 입력 manifest SHA-256 `6119b76faa188639e433b3a8b77a58d994ebd0f5a3ab4ddc2ae49fa056493814`. 공통 후보 valid240에서 빈 구간 오검출 2개에서 5개로 증가해 제외했다.
+- 다음 작업은 `features.exit` 0 및 완료 표시 확인, `a2830cd` 보정층의 전체 캐시 검증과 2 epochs 학습, `9bc045b` 평가기로 dev 4개 조건 평가이다. 기존 시험 자료와 기본 모델은 보존한다.

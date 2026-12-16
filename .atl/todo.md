@@ -1,5 +1,7 @@
 # TODO — B6 파일럿 연속 실행 / Delta CPU / 전체 Graphify
 
+- [ ] **2026-12-15 Ep4 고정 특징 저장 후 FP32 보정층 2 epochs.** 공통 후보는 제외. 학습 설정은 유지하며 전체 데이터 검증과 dev 판정까지 진행한다. [실행 기록](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-15-ep4-boundary-run)
+
 - [x] **2026-12-15 Ath 학습 구간별 점수 및 추가 검출 정밀도 평가.** Chr4·Chr5 총 1,482개 타일을 확인했다. 추가 검출 보정은 dev 기준 미달. 기존 Ep4 유지, 미사용 시험 자료 보존. [완료와 다음 단계](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-15-ath-training-exposure)
 
 - [x] **2026-12-14 Ep4 K-best 및 dev 추가 검출 실험 완료.** Chr4 정확한 유전자 50개 순증가, 누락 수 유지. K=5의 다음 단계 진입을 보류하고 기존 Ep4 유지. [완료·차단·다음 연구](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-14-ep4-k-best)
