@@ -1204,6 +1204,13 @@ User instruction (10-22): start WP5 preparation items 1 (input/scoring inventory
 ## 2026-12-15 Ep4 boundary run
 
 - 사용자 승인 후 `exp/ep4-boundary-20261215`에서 [계획](https://github.com/wyim-pgl/transgenic/blob/0654d6f9a56cfb3e288d02e0fa446a936e9867bd/mydocs/plans/20261215_ep4_boundary.md)을 고정했다. 작업 도중 사용자가 현 설정 유지를 재확인했다. BF16 AMP 특징 추출과 FP32 보정층 학습 조건, cuBLAS 및 cuDNN 기본 설정을 그대로 유지한다. 새 Slurm 잡과 DeltaAI GPU 사용은 없다.
-- 16:45 PST pgl-gpu `/home/pgl/scratch1/wyim/wp5_decode/a2/ep4_boundary_20261215`에서 `fffd888` 특징 저장 시작. 프로세스 7840, `features.log`, `features.exit`. 17:01 PST 17/995개 파일, 3,264/190,808행 저장. 메모리 할당 경고 한 번 후 가장 긴 구간의 파일도 정상 저장했다. 상태와 해시를 먼저 확인한 뒤에만 재개한다. 진행 중이면 재제출하지 않는다.
+- 16:45 PST pgl-gpu `/home/pgl/scratch1/wyim/wp5_decode/a2/ep4_boundary_20261215`에서 `fffd888` 특징 저장 시작. 프로세스 7840, `features.log`, `features.exit`. 17:01 PST 17/995개 파일, 3,264/190,808행 저장. 메모리 할당 경고 한 번 후 가장 긴 구간의 파일도 정상 저장했다. 이후 [최종 판정](#2026-12-16-ep4-boundary-decision)까지 중단 없이 완료했다.
 - [입력과 공통 후보 확인](https://github.com/wyim-pgl/transgenic/blob/78aac450a12c8504f3fe35a346c1e4214edab22a/mydocs/working/ep4_boundary_20261215/README.md). 입력 995개, 190,808개 ID 및 표본 외부 패널 확인. 입력 manifest SHA-256 `6119b76faa188639e433b3a8b77a58d994ebd0f5a3ab4ddc2ae49fa056493814`. 공통 후보 valid240에서 빈 구간 오검출 2개에서 5개로 증가해 제외했다.
-- 다음 작업은 `features.exit` 0 및 완료 표시 확인, `a2830cd` 보정층의 전체 캐시 검증과 2 epochs 학습, `9bc045b` 평가기로 dev 4개 조건 평가이다. 기존 시험 자료와 기본 모델은 보존한다.
+- 당시 다음 작업은 `features.exit` 0 및 완료 표시 확인, `a2830cd` 보정층의 전체 캐시 검증과 2 epochs 학습, `9bc045b` 평가기로 dev 4개 조건 평가였다.
+
+## 2026-12-16 Ep4 boundary decision
+
+- 연구실 RTX 4090에서 특징 추출 17시간 33분 40초, 전체 캐시 점검과 FP32 학습 2분 35초, 개발 평가 4분 15초였다. 각 단계 종료 코드 0, 로그와 결과 파일 대조 완료. 보정층 외의 매개변수와 연산 모드를 유지했다. 190,808개 학습 ID와 995개 파일의 표본 위치 151,093,004개를 검사했다. 2 epochs에서 각각 1,988회씩 갱신했다. [학습 기록](https://github.com/wyim-pgl/transgenic/commit/43191d920c13a4f8b3897394dab708adf8ceb3c9)
+- 102개 창에서 기준 점수 배열을 재현했다. 첫 epoch의 전체 보정에서 정확한 구조 59개가 모두 유지되고 13개가 추가됐다. 검출 유전자는 113/163개에서 126/163개, 전사체 F1은 0.3315에서 0.3770으로 늘었다. 두 번째 epoch의 전체 보정은 0.3717이었다. [평가 및 수치 대조](https://github.com/wyim-pgl/transgenic/blob/e9b732b00b22237ad958ad4dd033df7f257bd8ce/mydocs/working/ep4_boundary_20261215/README.md) · [연구실 위키](https://github.com/wyim-pgl/wiki/blob/7b908e028ff75d1bbe105adaabb7e4291c68131e/projects/transgenic/updates/2026-12-16_ep4-boundary-heads.md)
+- 긴 구간의 일치 구조는 12개에서 13개로 늘었으나 예측 수가 43개에서 54개로 늘었다. 네 조건이 모두 긴 구간 전사체 F1 기준에 미달했고 첫 epoch 전체 보정의 염기 정밀도도 81.88%로 기준 82.8%보다 낮았다. 개발 기준을 바꾸지 않았다. 별도 평가와 미사용 시험 자료 채점은 진행하지 않았다. 회귀 검사 935개 통과, 25개 건너뜀, 기존 경고 3개. 평가 서버에서 추가 36개 통과.
+- 향후 긴 구간에서 새 후보의 오검출을 줄이고 짧은 구간에서 얻은 정답을 유지할 수 있는지 확인한다. WP5의 B6 모델 확정과 C2 평가 GPU 예산은 별도 결정 대기이다.

@@ -1,6 +1,6 @@
 # TODO — B6 파일럿 연속 실행 / Delta CPU / 전체 Graphify
 
-- [ ] **2026-12-15 Ep4 고정 특징 저장 후 FP32 보정층 2 epochs.** 공통 후보는 제외. 학습 설정은 유지하며 전체 데이터 검증과 dev 판정까지 진행한다. [실행 기록](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-15-ep4-boundary-run)
+- [x] **2026-12-16 Ep4 고정 특징과 FP32 보정층 2 epochs 완료.** 네 조건 모두 긴 구간 기준 미달. 미사용 시험 자료 보존 및 기존 Ep4 유지. [결과와 후속 과제](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-16-ep4-boundary-decision)
 
 - [x] **2026-12-15 Ath 학습 구간별 점수 및 추가 검출 정밀도 평가.** Chr4·Chr5 총 1,482개 타일을 확인했다. 추가 검출 보정은 dev 기준 미달. 기존 Ep4 유지, 미사용 시험 자료 보존. [완료와 다음 단계](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-15-ath-training-exposure)
 
