@@ -44,7 +44,7 @@ def read_manifest(root, chrom):
     return manifest
 
 
-def encode(a2, fasta, out):
+def load_ep4(a2):
     args = argparse.Namespace(
         ckpt=str(a2 / "step3_biptr_v2_ep34_20261204/best_valid.pt"),
         config=str(a2 / "src_head/configs/b6_400m_win_v3.json"),
@@ -55,8 +55,13 @@ def encode(a2, fasta, out):
     blend = dict(w_rc=0.25, max_bnd_boost=0.15)
     rank.check_encoders({**CU.build_model_provenance_meta(args), **blend})
     oof._configure_offline_hf()
-    model, ctx = oof.ED.setup_model_and_ctx(args)
-    ts = oof.RE.load_b6_track_spec(args.repo_dir)
+    return oof.ED.setup_model_and_ctx(args)
+
+
+def encode(a2, fasta, out):
+    model, ctx = load_ep4(a2)
+    blend = dict(w_rc=0.25, max_bnd_boost=0.15)
+    ts = oof.RE.load_b6_track_spec(str(a2 / "src_head"))
     out.mkdir(parents=True, exist_ok=False)
     for chrom in SIZES:
         seq, tiles = chromosome(fasta, chrom)
