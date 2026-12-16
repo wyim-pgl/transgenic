@@ -1,0 +1,11 @@
+{
+  "bases": 11196303360,
+  "coding_bases": 691426939,
+  "coding_boundaries": 5714198,
+  "empty": 22053,
+  "max_cached_positions": 151093027,
+  "rows": 190808,
+  "short_coding_bases": 15888896,
+  "short_coding_boundaries": 233278,
+  "short_rows": 50340
+}
