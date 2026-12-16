@@ -1,0 +1,5 @@
+measure	observed	relation	required	result
+transcript F1	0.4380952380952381	>=	0.41009463722397477	pass
+reference hits	108	>=	108	pass
+empty windows	2	<=	2	pass
+base F1	0.7878284285439507	>=	0.7814460451955259	pass
