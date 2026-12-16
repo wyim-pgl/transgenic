@@ -148,6 +148,7 @@ def evaluate(args):
         if not args.dev_sha256 or CU.file_sha256(path) != args.dev_sha256:
             raise ValueError("The dev result must be pinned before holdout")
         names = [require_winner(json.loads(path.read_text()),args.sha256)]
+    heads = load_heads(args.trained,args.sha256,names)
     out = args.out / args.panel
     rows = bi.panel(args.a2,args.panel)
     cache = args.base / (args.panel+"_ens_cache")
@@ -156,7 +157,6 @@ def evaluate(args):
             or meta["n_rows"] != 102 or len(rows) != 102 or len({r["rn"] for r in rows}) != 102):
         raise ValueError("Wrong benchmark or cache")
     k5 = rank.load_ranker(args.frozen, det.CFG, meta, det.FROZEN)
-    heads = load_heads(args.trained,args.sha256,names)
     model, ctx = enc.load_ep4(args.a2)
     out.mkdir(parents=True,exist_ok=False)
     for i,row in enumerate(rows,1):

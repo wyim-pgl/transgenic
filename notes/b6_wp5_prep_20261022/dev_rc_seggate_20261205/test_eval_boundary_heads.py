@@ -74,3 +74,26 @@ class HeadEvaluation(unittest.TestCase):
         expected = e.enc.oof.RE.ensemble_fwd_rc_logits(*rounded,w_rc=.25,max_bnd_boost=.15)
         for x,y in zip(e.blend(f,r,12,panel=True), expected):
             np.testing.assert_array_equal(x, y.astype(np.float16))
+
+    def test_broken_head_stops_before_loading_holdout_rows(self):
+        import json
+        import sys
+        import tempfile
+        from pathlib import Path
+        from types import SimpleNamespace
+        from unittest.mock import patch,Mock
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            path = root/"dev/report.json"
+            path.parent.mkdir()
+            trials = {k:metrics(.34) for k in e.TRIALS}
+            trials["e1_half"] = metrics()
+            report = dict(trials=trials, k5=metrics(.331,.2069), chosen="e1_half", panel="dev",
+                          k5_sha256=e.det.FROZEN, data_sha256=e.rank.DEV_SHA, training_sha256="test")
+            path.write_text(json.dumps(report))
+            args = SimpleNamespace(panel="holdout", trained=root, out=root, a2=root, base=root, sha256="test",
+                                   dev_sha256=e.CU.file_sha256(path))
+            with patch.dict(sys.modules, torch=Mock()), patch.object(e.bi,"panel",side_effect=AssertionError("panel opened")), \
+                    patch.object(e,"load_heads",side_effect=ValueError("bad head")):
+                with self.assertRaisesRegex(ValueError, "bad head"):
+                    e.evaluate(args)
