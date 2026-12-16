@@ -1,0 +1,46 @@
+{
+  "checkpoints": [
+    "6b9aaf9f578fb279e2e7fc2160ae893219037f988e15bbca8dd3d01be537d436",
+    "e1bc2310d9bf7a686bac5895bc66cd88d523548535f05aa548bd55e236fe834b"
+  ],
+  "history": [
+    {
+      "epoch": 1,
+      "mean_loss": [
+        0.4068695240067524,
+        0.03171341702758037,
+        0.5002081427625727
+      ],
+      "order_sha256": "b47b1925ed6baef979d4dcece9854b80126c5b57c3c875f0eedbc75ee5ada63e",
+      "rows": 190808,
+      "updates": 1988
+    },
+    {
+      "epoch": 2,
+      "mean_loss": [
+        0.4030673087272846,
+        0.0313113731588846,
+        0.49567458084531474
+      ],
+      "order_sha256": "c870e750ea8aa984b5a652112c645e714ed0042bb6ec26eb41d7a33ac18fe0f9",
+      "rows": 190808,
+      "updates": 1988
+    }
+  ],
+  "provenance": {
+    "cache": "d80feded9541e066e2060a071aa6b1b9e117be31d311570194d889c767d64825",
+    "code": "3d405ed4a37571a45d4316103e12f9f7f62e24091d60aae9286698f84b10d9a0",
+    "encoder": {
+      "base_v2_sha256": "516cf6d6a8ee7f55841c18725f93231ba416085a3327ab7255fea96a320f7744",
+      "ckpt_sha256": "2b73712a5ed6a6ccb8d6d1076689ae32112554394cb65050923088958bd98fa8",
+      "config_sha256": "fedc402a26eced1283121b2f03aa87f952475a15a08db5fdc481a5067f46a364",
+      "e22_safetensors_sha256": "da780969ff736726380a4bb51cb9d0d30987a76bcc39e09d069116f6034da630",
+      "max_bnd_boost": 0.15,
+      "w_rc": 0.25
+    },
+    "indices": "3403df301351439cc921dc7b0599f6e528d9853e59eadaf5dfc6336871be53f1",
+    "precision": "highest",
+    "seed": 20261215,
+    "train": "6119b76faa188639e433b3a8b77a58d994ebd0f5a3ab4ddc2ae49fa056493814"
+  }
+}
