@@ -17,10 +17,15 @@ CALLS = {"k5":"4cc0839cdc37f929fc5b30d686aae4927b7622a118e483c87fc51bc921194e96"
          HEAD:"477c09cb44a68b57c43a55d9f2b74b7b1064a3f6a37f56a6097f2635cab619d9"}
 
 
+def verified(path,digest):
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=digest:
+        raise ValueError(f"Digest mismatch at {path}")
+    return raw
+
+
 def read_policy(path,digest):
-    if CU.file_sha256(path)!=digest:
-        raise ValueError("Unpinned policy")
-    p = json.loads(path.read_text())
+    p = json.loads(verified(path,digest))
     expected = dict(code=CU.file_sha256(Path(lf.__file__)),training=lf.TRAINED,panel=lf.PANEL,
                     head=HEAD,k5=e.det.FROZEN,features=list(rank.FEATURES))
     if any(p.get(k)!=v for k,v in expected.items()):
@@ -75,27 +80,18 @@ def totals(records):
 def checked(folder,name,digests):
     if name not in digests:
         raise ValueError(f"Unregistered logit file {name}")
-    data = (folder/name).read_bytes()
-    if hashlib.sha256(data).hexdigest()!=digests[name]:
-        raise ValueError(f"Changed logit file {folder/name}")
-    return BytesIO(data)
+    return BytesIO(verified(folder/name,digests[name]))
 
 
 def evaluate(a2,base,boundary,frozen,policy,policy_sha,logits,out):
     model,threshold = read_policy(policy,policy_sha)
-    if CU.file_sha256(logits)!=LOGITS:
-        raise ValueError("Expected the frozen dev logits manifest")
-    hashes = json.loads(logits.read_text())
+    hashes = json.loads(verified(logits,LOGITS))
     dev = boundary/"score/dev"
-    if CU.file_sha256(dev/"report.json")!=ORIGINAL:
-        raise ValueError("Original development scores changed")
-    reference = json.loads((dev/"report.json").read_text())
+    reference = json.loads(verified(dev/"report.json",ORIGINAL))
     saved = {}
     for name,digest in CALLS.items():
         path = dev/(name+"_calls.json")
-        if CU.file_sha256(path)!=digest:
-            raise ValueError("Reference calls changed")
-        saved[name] = json.loads(path.read_text())
+        saved[name] = json.loads(verified(path,digest))
     cache = base/"dev_ens_cache"
     meta = json.loads((cache/"meta.json").read_text())
     if (meta["bundle_jsonl_sha256"],meta["ev_npz_sha256"])!=rank.BENCHMARKS["dev"]:

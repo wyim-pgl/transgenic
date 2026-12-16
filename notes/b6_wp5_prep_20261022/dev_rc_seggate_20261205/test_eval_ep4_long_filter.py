@@ -69,7 +69,19 @@ class FilterDecision(unittest.TestCase):
             digests = {"rn_1.npz":ev.CU.file_sha256(file)}
             self.assertEqual(ev.checked(root,"rn_1.npz",digests).read(),b"original")
             file.write_bytes(b"modified")
-            with self.assertRaisesRegex(ValueError,"logit"):
+            with self.assertRaisesRegex(ValueError,"Digest mismatch"):
                 ev.checked(root,"rn_1.npz",digests)
             with self.assertRaises(ValueError):
                 ev.checked(root,"rn_2.npz",digests)
+
+    def test_parsed_json_is_always_the_payload_that_was_hashed(self):
+        from unittest.mock import Mock
+        import json
+        import hashlib
+        f = Mock()
+        data = b'{"pinned":true}'
+        f.read_bytes.side_effect = [data,b'{"pinned":false}']
+        self.assertTrue(json.loads(ev.verified(f,hashlib.sha256(data).hexdigest()))["pinned"])
+        f.read_bytes.assert_called_once()
+        with self.assertRaises(ValueError):
+            ev.verified(f,hashlib.sha256(data).hexdigest())
