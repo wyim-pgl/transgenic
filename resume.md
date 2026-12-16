@@ -1,9 +1,9 @@
 # resume — pointer
 
-현재 상태 스냅샷의 정본은 [.atl/resume.md](.atl/resume.md) 이다 (맨 위 **2026-12-09 PST Context Handoff 스냅샷**). 읽는 순서:
+현재 상태는 [.atl/resume.md](.atl/resume.md) 상단에서 확인한다. 다음 작업과 격리 기록을 함께 읽는다.
 [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md) · [README.md](README.md) →
 [.atl/resume.md](.atl/resume.md) → [.atl/todo.md](.atl/todo.md) ([TODO.md](TODO.md)) →
-[ISSUE.md](ISSUE.md) → [.atl/quarantine.md](.atl/quarantine.md) ([QUARANTINE.md](QUARANTINE.md)) →
+[ISSUE.md](ISSUE.md) → [.atl/quarantine.md](.atl/quarantine.md) ([quarantine.md](quarantine.md)) →
 [.atl/intent.md](.atl/intent.md) ([INTENTION.md](INTENTION.md)) → [mydocs/orders/20261209.md](mydocs/orders/20261209.md) →
 [PROGRESS.md](notes/b6_wp5_prep_20261022/PROGRESS.md).
 

@@ -1214,3 +1214,11 @@ User instruction (10-22): start WP5 preparation items 1 (input/scoring inventory
 - 102개 창에서 기준 점수 배열을 재현했다. 첫 epoch의 전체 보정에서 정확한 구조 59개가 모두 유지되고 13개가 추가됐다. 검출 유전자는 113/163개에서 126/163개, 전사체 F1은 0.3315에서 0.3770으로 늘었다. 두 번째 epoch의 전체 보정은 0.3717이었다. [평가 및 수치 대조](https://github.com/wyim-pgl/transgenic/blob/e9b732b00b22237ad958ad4dd033df7f257bd8ce/mydocs/working/ep4_boundary_20261215/README.md) · [연구실 위키](https://github.com/wyim-pgl/wiki/blob/7b908e028ff75d1bbe105adaabb7e4291c68131e/projects/transgenic/updates/2026-12-16_ep4-boundary-heads.md)
 - 긴 구간의 일치 구조는 12개에서 13개로 늘었으나 예측 수가 43개에서 54개로 늘었다. 네 조건이 모두 긴 구간 전사체 F1 기준에 미달했고 첫 epoch 전체 보정의 염기 정밀도도 81.88%로 기준 82.8%보다 낮았다. 개발 기준을 바꾸지 않았다. 별도 평가와 미사용 시험 자료 채점은 진행하지 않았다. 회귀 검사 935개 통과, 25개 건너뜀, 기존 경고 3개. 평가 서버에서 추가 36개 통과.
 - 향후 긴 구간에서 새 후보의 오검출을 줄이고 짧은 구간에서 얻은 정답을 유지할 수 있는지 확인한다. WP5의 B6 모델 확정과 C2 평가 GPU 예산은 별도 결정 대기이다.
+
+<a id="ep4-long-20261216"></a>
+
+## 2026-12-16 기존 Ep4 긴 구간 필터와 비교 과제
+
+- 기존 학습 창 2,160개 검증, 필터 고정 `888ec1c`, [개발 결과 `2166123`](https://github.com/wyim-pgl/transgenic/blob/2166123ae65a72b38ac0a05070941743639f2aed/mydocs/working/ep4_long_20261216/README.md) 13/13 통과. 12:53 PST 102개 창의 전사체 F1 0.3912, 129,024 bp F1 0.2241, 염기 정밀도 0.8461. 기존 K=5 정답 59개를 보존하고 12개를 더 맞혔다. 별도 검산 완료. 실험 코드는 `exp/ep4-long-20261216`에서 관리한다.
+- [독립 종 평가 계획](https://github.com/wyim-pgl/transgenic/blob/2c5c1883bd4b86a0ab68e58c373fd764b51521d0/mydocs/plans/benchmark_independent_species_plan_20261216.md)은 단백질 기록 확인 작업 `6343127` 후 3종을 교체했다. 본체와 batch는 정상이고 `.extern`에만 메모리 경고가 있었다. [검증 내역](https://github.com/wyim-pgl/wiki/blob/4934d257620e624e6758b78be97ee43b686f3c2b/projects/transgenic/updates/2026-12-16c_protein-exposure.md)
+- 12:54 PST 저자 지시로 새 과제 및 막힌 사유는 [TODO](../../.atl/todo.md)에, 재시도 방지 근거와 해제 조건은 [quarantine](../../.atl/quarantine.md)에 유지한다.
