@@ -1,5 +1,7 @@
 # Resume — 현재 B6/C2 모델 완성 우선 / B6 본학습 대기 / Delta CPU 사용 가능
 
+- **2026-12-16 12:55 PST.** [현재 TODO](todo.md)와 [quarantine](quarantine.md)을 함께 확인한다. Ep4 위치 필터는 개발 13/13 통과, 기존 102개 holdout에서 한 번 검증할 단계다. 독립 종 비교는 계획만 작성했다. [진행 근거](../notes/b6_wp5_prep_20261022/PROGRESS.md#ep4-long-20261216)
+
 - **2026-12-09 Ponytail 감사 후속 수정 7건 완료.** 로컬 브랜치 `fix/ponytail-audit-20261209` 커밋 `f3e2b78`에 수정과 검증을 보존했다. 관련 테스트 202개와 subtest 5개 통과. 보관된 Chr5 GFF3의 CDS base F1 재계산을 완료했다. 이 수정에 사용한 신규 GPU job은 없다. [검증 기록](../mydocs/plans/archives/20261209_ponytail_fixes.md)
 
 2026-12-05 Chr4 Epoch 2 재검증. EV 누락 1,260개 중 모든 valid 타일의 마지막 예측 좌표 밖 645개, 한 타일 안에 전부 들어간 경우 518개, 일부 겹침 94개, 병합 손실 3개. EV 공백에 DN 560개를 추가해 456개를 회수했다(2,868 → 3,324/4,128). CDS base Sn 72.5 → 82.8%, Sp 90.0 → 88.6%. [탐색적 평가, 누락 목록 및 재현 코드](https://github.com/wyim-pgl/transgenic/blob/08dd44f4e061cbc0600b62dab46374e68ea751b0/mydocs/working/chr4_ep2_recall.md)

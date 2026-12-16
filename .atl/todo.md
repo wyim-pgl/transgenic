@@ -1,5 +1,24 @@
 # TODO — B6 파일럿 연속 실행 / Delta CPU / 전체 Graphify
 
+## 2026-12-16 현재 진행과 다음 작업
+
+새 후속 작업은 발견 즉시 여기에 추가한다. 막힌 항목에는 이유와 재개 조건을 적고, 검증이 끝난 항목에만 완료 표시를 한다. 재시도 전에 [quarantine](quarantine.md)을 읽는다. 아래 과거 날짜의 대기 기록보다 이 절과 [최신 진행 기록](../notes/b6_wp5_prep_20261022/PROGRESS.md#ep4-long-20261216)을 우선한다.
+
+### Ep4의 긴 구간 오검출
+
+- [x] 기존 학습 자료 2,160개를 별도 검산하고 기준값을 고정했다. [개발 평가](https://github.com/wyim-pgl/transgenic/blob/2166123ae65a72b38ac0a05070941743639f2aed/mydocs/working/ep4_long_20261216/README.md)에서 102개 창의 전사체 F1이 0.3315에서 0.3912로 올랐다. 13개 기준을 모두 통과했다.
+- [ ] **다음 실행**. 고정된 필터를 기존 holdout(따로 분리한 평가 자료) 102개에 한 번 적용한다. K=5 대비 전사체 F1과 유전자 검출 수 유지, 빈 창 오검출 수 증가 없음, 염기 F1 감소 0.005 이내의 네 조건을 독립 검산한다.
+- [ ] **조건부**. 네 조건을 모두 통과하면 기존 *A. thaliana* Chr4·Chr5의 1,482개 타일에서 K=5를 재현하고 동일한 필터와 병합 절차로 비교한다. 미달하면 여기서 종료하고 원인을 [quarantine](quarantine.md)에 남긴다. 미사용 시험 자료는 보존한다.
+
+### Helixer·Tiberius·BRAKER3 비교
+
+- [x] [종 목록과 단백질 기록](https://github.com/wyim-pgl/transgenic/blob/2c5c1883bd4b86a0ab68e58c373fd764b51521d0/mydocs/working/benchmark_independent_species_20261216/README.md)을 대조하고 [4종 20건 계획](https://github.com/wyim-pgl/transgenic/blob/2c5c1883bd4b86a0ab68e58c373fd764b51521d0/mydocs/plans/benchmark_independent_species_plan_20261216.md)을 작성했다. 새 종은 아직 실행 전이다.
+- [ ] **본 실험 확정 전**. 저자가 종, 같은 속 단백질 제외 범위, 허용 격차·비용을 결정한다. *Vitis* 동속 비교, *Periploca* 주석과 검증 자료 중복, *Zoysia* 좌표·이용 조건, *Cyperus* 주석 사용 조건을 확인한다.
+- [ ] **실행 승인 후**. 기존 종에서 TransGenic RNA 입력 변환, Tiberius 버전·가중치, BRAKER3와 전 과정 시간·저장 공간을 확인한다. 참조와 입력을 분리하고 자료·코드·평가 기준을 사전 고정한 뒤 새 종을 한 번 평가한다.
+- [ ] **기존 결정 대기**. #75 AWS 사용·자격증명, #76 다음 코퍼스 마스킹 범위, #77 732 GiB 사본 보관, #78 B6 확정과 C2 예산은 각 조건이 해결될 때 진행한다. #73은 1 epoch 종료로 추가 연장하지 않는다.
+
+## 이전 진행 이력
+
 - [x] **2026-12-09 Ponytail 감사 후속 수정 7건 완료.** 로컬 브랜치 `fix/ponytail-audit-20261209` 커밋 `f3e2b78`에 수정과 검증을 보존했다. 관련 테스트 202개와 subtest 5개 통과. 보관된 Chr5 GFF3의 CDS base F1 재계산을 완료했다. 이 수정에 사용한 신규 GPU job은 없다. [검증 기록](../mydocs/plans/archives/20261209_ponytail_fixes.md)
 
 - [x] 2026-12-05 Chr4 Epoch 2 재검증. EV 누락 1,260개 중 모든 valid 타일의 마지막 예측 좌표 밖 645개, 한 타일 안에 전부 들어간 경우 518개, 일부 겹침 94개, 병합 손실 3개. EV 공백에 DN 560개를 추가해 456개를 회수했다(2,868 → 3,324/4,128). CDS base Sn 72.5 → 82.8%, Sp 90.0 → 88.6%. [탐색적 평가, 누락 목록 및 재현 코드](https://github.com/wyim-pgl/transgenic/blob/08dd44f4e061cbc0600b62dab46374e68ea751b0/mydocs/working/chr4_ep2_recall.md)

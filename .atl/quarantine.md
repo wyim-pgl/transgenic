@@ -1,5 +1,21 @@
 # Quarantine — 현재 C2 복구에서 반복하지 않을 접근
 
+## 2026-12-16 다시 시도하기 전에 확인할 사항
+
+실패한 방법, 판정 보류 사유와 잘못된 가정은 여기에 남기고, 실행할 후속 작업은 [TODO](todo.md)로 연결한다. 대안이 검증되면 기존 기록을 보존하고 해결 근거를 덧붙인다.
+
+| 반복하지 않을 접근 | 근거와 재개 조건 |
+|---|---|
+| 개발 자료를 보며 보정 계수를 바꾸거나 미달한 보정층을 바로 채택 | [첫 실험](https://github.com/wyim-pgl/transgenic/blob/4b88475c1d4da4b5d85a1d2d4db4da2c69f2bb6c/mydocs/working/ep4_boundary_20261215/README.md)에서 긴 창 F1 0.2047, 염기 정밀도 0.81885로 기준 미달. [별도 필터](https://github.com/wyim-pgl/transgenic/blob/2166123ae65a72b38ac0a05070941743639f2aed/mydocs/working/ep4_long_20261216/README.md)는 학습 창만으로 정했다. holdout 또는 염색체 결과로 다시 튜닝하지 않는다. |
+| 예측 문자열만 같으면 필터의 입력 점수도 같다고 판단 | 합성 자료에서 FP16 점수 한 개를 바꿨을 때 원래 예측이 같아도 제거 여부가 달라졌다. [204개 점수 파일 해시](https://github.com/wyim-pgl/transgenic/blob/eff2c55a8b5cbd91903b1be8d2dab81355f69529/mydocs/working/ep4_long_20261216/dev_logits.json)를 고정하고 해시로 확인한 바이트에서 직접 읽도록 수정했다. 파일 생성 당시 해시로 소급하지 않는다. |
+| 코드 버전이 다른 폴더에서 이전 전체 해시 목록을 그대로 검사 | 새 파일이 추가되면 목록 자체의 해시가 다르다. 원래 릴리스에서 목록을 검증하고 새 릴리스에서 공유 소스와 추가 소스를 구분해 대조한다. [검증 기록](https://github.com/wyim-pgl/transgenic/blob/2166123ae65a72b38ac0a05070941743639f2aed/mydocs/working/ep4_long_20261216/README.md) |
+| Helixer 개발 종 목록을 보고 TAIR10 전장이나 특정 시험 좌표가 학습됐다고 단정 | [공개 기록](https://github.com/wyim-pgl/transgenic/blob/2c5c1883bd4b86a0ab68e58c373fd764b51521d0/mydocs/tech/helixer_training_species_overlap_20261215.md)은 종과 버전까지 확인한다. 좌표별 판정은 실제 사용 구간이 있을 때만 한다. |
+| 초기 4종에 단백질 이력이 없다고 가정 | *Thlaspi arvense*, *Juglans regia*, *Paspalum vaginatum*의 단백질 정렬이 [기존 학습용 입력](https://github.com/wyim-pgl/transgenic/blob/2c5c1883bd4b86a0ab68e58c373fd764b51521d0/mydocs/working/benchmark_independent_species_20261216/prior_protein_exposure.tsv)에 있었다. 세 종은 이 이력을 구분한 별도 비교에서만 고려한다. |
+| Illumina BAM을 그대로 EST로 표시하거나 검증용 긴 전사체를 예측에 재사용 | 기존 종에서 변환 의미와 자료 분리가 입증될 때까지 BRAKER3와 동일 원자료 비교를 보류한다. [입력 조건](https://github.com/wyim-pgl/transgenic/blob/2c5c1883bd4b86a0ab68e58c373fd764b51521d0/mydocs/plans/benchmark_independent_species_plan_20261216.md) |
+| Pronghorn의 종료 상태를 한 줄만 보고 재제출 또는 성공 처리 | CPU 집계 6343127의 본체와 batch는 `COMPLETED 0:0`, `.extern`만 `OUT_OF_MEMORY 0:125`였다. 오류 로그가 비고 455개 파일, 3,703행과 완료 표시가 일치했다. 같은 예외는 본체·실행 단계·전체 로그·출력을 모두 확인한 뒤 판단한다. |
+
+## 기존 격리 기록
+
 현재상태는[resume](resume.md)/[handoff](../notes/RESTART_HANDOFF_20261012.md). 과거전체기록은[quarantine_history_20261012.md](quarantine_history_20261012.md)에보존했다. 실패방식과검증된대안을기록하며미완료실행은[todo](todo.md)에둔다.
 
 | 반복하지 않을 접근 | 확인된 사실/대안 |
