@@ -1,4 +1,4 @@
-# TODO — B6 파일럿 연속 실행 / Delta CPU / 전체 Graphify
+# TransGenic 진행 과제
 
 ## 2026-12-16 현재 진행과 다음 작업
 
@@ -8,16 +8,25 @@
 
 - [x] 기존 학습 자료 2,160개를 별도 검산하고 기준값을 고정했다. [개발 평가](https://github.com/wyim-pgl/transgenic/blob/2166123ae65a72b38ac0a05070941743639f2aed/mydocs/working/ep4_long_20261216/README.md)에서 102개 창의 전사체 F1이 0.3315에서 0.3912로 올랐다. 13개 기준을 모두 통과했다.
 - [x] 기존 [holdout 102개](https://github.com/wyim-pgl/transgenic/blob/ff82c746054b6e3835ecda434c7c73ff7c5722c3/mydocs/working/ep4_long_20261216/README.md)에서 네 조건을 통과했다. K=5 대비 전사체 F1 0.4101 → 0.4381. 염기 정밀도는 0.7806 → 0.7680으로 낮아졌다.
-- [ ] **다음 실행**. 기존 *A. thaliana* Chr4·Chr5 1,482개 타일의 원래 K=5 결과를 복원한다. 같은 기준으로 필터 적용 후 전장과 지정 시험 블록에서 Ep4·K=5·Helixer와 비교한다. 미사용 시험 자료는 보존한다.
+- [x] Chr4 604개 타일 재현과 GFF3 검증 완료. 전사체 F1 0.5496 → 0.5743, 누락 719 → 651개.
+- [x] [Chr5 878개와 Chr4·Chr5 합산](https://github.com/wyim-pgl/transgenic/blob/8d530a80afba3dcde2dd33a2ed9cb26820768df3/mydocs/working/ep4_long_20261216/README.md) 완료. DNA 전장 F1은 보정과 필터 0.5862, Helixer 0.6432다. 지정 시험 5개 블록에서는 각각 0.6181, 0.6667이었다. 원래 학습과 겹치는 구간과 겹치지 않는 구간을 나눴다.
+- [x] [융합 오류 확인](https://github.com/wyim-pgl/transgenic/blob/8d530a80afba3dcde2dd33a2ed9cb26820768df3/mydocs/working/ep4_long_20261216/chrom/fusion_changes.tsv) 완료. 78개에서 114개로 늘었다. 새 조합 41개는 모두 기존 위치라 필터 적용에서 제외됐다. 현재 기준값을 조정해도 직접 거를 수 없다.
+- [ ] **후속 설계 결정**. 보정 전 두 구조 이상에 걸친 30개와 한 구조만 겹친 11개를 구분해, 학습 자료에서 이웃 유전자 융합과 정상적인 단일 유전자 복원을 가를 수 있는지 검토한다. 별도 실험으로 진행하려면 비교 대상과 허용할 정답 손실·융합 기준을 먼저 정한다. 이번 결과로 기본 모델을 교체하지 않는다.
 
 ### Helixer·Tiberius·BRAKER3 비교
 
 - [x] [종 목록과 단백질 기록](https://github.com/wyim-pgl/transgenic/blob/2c5c1883bd4b86a0ab68e58c373fd764b51521d0/mydocs/working/benchmark_independent_species_20261216/README.md)을 대조하고 [4종 20건 계획](https://github.com/wyim-pgl/transgenic/blob/2c5c1883bd4b86a0ab68e58c373fd764b51521d0/mydocs/plans/benchmark_independent_species_plan_20261216.md)을 작성했다. 새 종은 아직 실행 전이다.
 - [ ] **본 실험 확정 전**. 저자가 종, 같은 속 단백질 제외 범위, 허용 격차·비용을 결정한다. *Vitis* 동속 비교, *Periploca* 주석과 검증 자료 중복, *Zoysia* 좌표·이용 조건, *Cyperus* 주석 사용 조건을 확인한다.
 - [ ] **실행 승인 후**. 기존 종에서 TransGenic RNA 입력 변환, Tiberius 버전·가중치, BRAKER3와 전 과정 시간·저장 공간을 확인한다. 참조와 입력을 분리하고 자료·코드·평가 기준을 사전 고정한 뒤 새 종을 한 번 평가한다.
-- [ ] **기존 결정 대기**. #75 AWS 사용·자격증명, #76 다음 코퍼스 마스킹 범위, #77 732 GiB 사본 보관, #78 B6 확정과 C2 예산은 각 조건이 해결될 때 진행한다. #73은 1 epoch 종료로 추가 연장하지 않는다.
 
-### GitHub 공개 상태와 실제 남은 일
+### 기존 결정 대기
+
+- [ ] [#78 WP5](https://github.com/wyim-pgl/transgenic/issues/78). C5 자료와 정렬은 준비했다. B6 후보와 C2 평가 GPU 예산이 확정되면 고정된 유전자 위치 300개에서 C2·B6·C5를 비교한다.
+- [ ] [#76 학습 자료](https://github.com/wyim-pgl/transgenic/issues/76). 양방향 마스킹 코드는 마련했다. 다음 코퍼스 구축 때 적용할 범위를 정한다.
+- [ ] [#77 저장소](https://github.com/wyim-pgl/transgenic/issues/77). Pronghorn 사본 732 GiB의 보관 또는 아카이브 결정까지 현재 사본을 유지한다.
+- [ ] [#75 AWS](https://github.com/wyim-pgl/transgenic/issues/75). CloudBank 사용 여부와 GPU 종류를 확정해야 한다. 당장은 보류한다.
+
+### GitHub 이슈와 실제 남은 일
 
 2026-12-16 13:00 PST에 [열린 이슈 33건](../mydocs/working/open_issues_20261216.tsv)을 확인했다. 이슈 상태와 실험 상태를 따로 기록한다. 위 네 가지 결정은 #75~#78에 해당한다. [#73](https://github.com/wyim-pgl/transgenic/issues/73)은 GitHub에서 열려 있으나 파일럿은 [판정 2/10](https://github.com/wyim-pgl/transgenic/blob/0a8b84ea5e13f06169bc1c0e2f13303b6e3b966c/mydocs/working/trackb_3760923_gate_20261213.tsv)으로 끝났다.
 

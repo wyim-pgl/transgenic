@@ -1,4 +1,4 @@
-# Quarantine — 현재 C2 복구에서 반복하지 않을 접근
+# TransGenic quarantine — 반복하지 않을 접근과 재검토 조건
 
 ## 2026-12-16 다시 시도하기 전에 확인할 사항
 
@@ -14,6 +14,8 @@
 | Illumina BAM을 그대로 EST로 표시하거나 검증용 긴 전사체를 예측에 재사용 | 기존 종에서 변환 의미와 자료 분리가 입증될 때까지 BRAKER3와 동일 원자료 비교를 보류한다. [입력 조건](https://github.com/wyim-pgl/transgenic/blob/2c5c1883bd4b86a0ab68e58c373fd764b51521d0/mydocs/plans/benchmark_independent_species_plan_20261216.md) |
 | Pronghorn의 종료 상태를 한 줄만 보고 재제출 또는 성공 처리 | CPU 집계 6343127의 본체와 batch는 `COMPLETED 0:0`, `.extern`만 `OUT_OF_MEMORY 0:125`였다. 오류 로그가 비고 455개 파일, 3,703행과 완료 표시가 일치했다. 같은 예외는 본체·실행 단계·전체 로그·출력을 모두 확인한 뒤 판단한다. |
 | GitHub에서 열려 있는 이슈를 모두 즉시 재실행 | [열린 이슈 목록](../mydocs/working/open_issues_20261216.tsv)에는 1 epoch에서 종료한 #73과 과거 계획이 섞여 있다. 기존 기록, 선행 조건, 저자 결정 및 예산을 먼저 대조한다. #30~#31의 B7은 새 4종 비교와 구분한다. |
+| 전사체 F1이 올랐다는 이유만으로 필터를 기본값으로 변경 | Chr4에서 정확 유전자가 121개 늘었지만 융합 전사체는 33개에서 50개로 늘었다. 융합 오류를 따로 확인하고, 새 변경은 학습·개발 자료로 사전 고정해 별도 검증한 뒤 판단한다. |
+| 융합 오류를 새 위치 후보의 기준값만으로 해결하거나 타일 병합 탓으로 단정 | [두 염색체의 새 융합 조합 41개](https://github.com/wyim-pgl/transgenic/blob/8d530a80afba3dcde2dd33a2ed9cb26820768df3/mydocs/working/ep4_long_20261216/chrom/fusion_changes.tsv)는 모두 병합 전에 나타났고 기존 K=5 예측과 겹쳐 선별 대상에서 빠졌다. 30개는 두 구조 이상, 11개는 한 구조와만 겹쳤다. 새 가설은 기존 위치를 포함하는 학습 자료에서 먼저 검증한다. |
 
 ## 기존 격리 기록
 
