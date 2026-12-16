@@ -1,0 +1,34 @@
+issue	github_state	group	current_scope_ko	dependencies_as_posted	github_updated_utc	issue_title	url
+78	open	author_decision	평가용 정렬과 C5 자료 준비 후 B6 후보 확정, C2 평가 예산 승인 및 WP5 300개 위치 비교	NA	2026-12-08T09:01:52Z	WP5 readiness: finalize C5 spec, A-ONT1/A-CCS23 alignments, and C2/B6 fixed-300-loci pilot evaluation	https://github.com/wyim-pgl/transgenic/issues/78
+77	open	author_decision	Pronghorn 732 GiB 사본의 보관 또는 아카이브 결정	NA	2026-12-08T06:22:48Z	pronghorn storage decision: retain vs archive merged/b6_v1 (732 GiB duplicate of DeltaAI HDD copy)	https://github.com/wyim-pgl/transgenic/issues/77
+76	open	author_decision	구현된 양방향 마스킹을 다음 코퍼스에 적용할 범위 결정	NA	2026-12-08T10:52:39Z	ISSUE T1: unidirectional edge-tile overhang leaks unmasked train CDS into 3.49% valid and 3.61% test rows	https://github.com/wyim-pgl/transgenic/issues/76
+75	open	author_decision	AWS CloudBank 사용 여부와 48/80 GB 경로 결정. 현재 보류	NA	2026-12-08T06:22:44Z	AWS CloudBank setup decision: configure credentials and confirm 48GB (--freeze-hyena-to-2) vs 80GB (p4de) Track B path	https://github.com/wyim-pgl/transgenic/issues/75
+73	open	pilot_stopped	1 epoch 파일럿은 2/10 통과로 연장 중단. 이슈의 성능 목표는 별도	NA	2026-12-10T22:53:50Z	Track B dense-head retraining: close Chr4 de novo gap (-15.07%p tx_f1 vs EV) and EV missed-gene gap (489/4,128)	https://github.com/wyim-pgl/transgenic/issues/73
+52	open	B5_compute	학습 단계별 길이 표본 추출과 프로토콜 개정 여부	#49,#18	2026-09-03T07:19:41Z	Implement the per-epoch tier sampling and amend the protocol first	https://github.com/wyim-pgl/transgenic/issues/52
+51	open	B5_compute	129,024 bp 자원 측정값과 ACCESS 요청 대조	#18,#50	2026-12-08T09:01:41Z	Re-measure the 129,024-nt tier on ACCESS and freeze the compute request	https://github.com/wyim-pgl/transgenic/issues/51
+48	open	B5_compute	문법 제약 디코더 수정 후 B5 비교 실행 범위 확인	#19,#30	2026-12-08T10:52:31Z	Grammar-constrained decoding arm for B5-era inference (protocol A24)	https://github.com/wyim-pgl/transgenic/issues/48
+43	open	follow_up	근거 기반 구조 학습의 후속 조건 확인	#40,#21,#22	2026-09-02T06:59:50Z	Implement the evidence-derived chain objective as follow-up work	https://github.com/wyim-pgl/transgenic/issues/43
+42	open	follow_up	옥수수 검증 이후 토마토 추가 조건 확인	#5	2026-09-02T06:59:47Z	Gate the conditional tomato validation extension	https://github.com/wyim-pgl/transgenic/issues/42
+41	open	follow_up	Protocol M의 사전 예산과 실행 조건 확인	#40,#14,#21	2026-09-02T06:59:44Z	Run the Protocol M oracle gate only within its fixed follow-up budget	https://github.com/wyim-pgl/transgenic/issues/41
+40	open	revision	최종 제출본과 감사 상태 확인	#39	2026-09-02T06:59:42Z	Publish the immutable resubmission package and run the final audit	https://github.com/wyim-pgl/transgenic/issues/40
+39	open	revision	저자 정보·지원 기관·표지 편지·투고 규정 확인	#37,#38	2026-09-02T06:59:39Z	Finalize author metadata, funding, cover letter, and journal checks	https://github.com/wyim-pgl/transgenic/issues/39
+38	open	revision	최종 분석을 반영한 리뷰어 답변 검토	#36	2026-09-02T06:59:37Z	Rewrite the response to reviewers from final analyses	https://github.com/wyim-pgl/transgenic/issues/38
+37	open	revision	최종 결과와 원고 대조	#36	2026-09-02T06:59:35Z	Rewrite the manuscript around the leakage-controlled evidence	https://github.com/wyim-pgl/transgenic/issues/37
+36	open	revision	파일 간 수치와 출처 감사	#35	2026-09-02T06:59:33Z	Run a cross-file numerical and provenance audit	https://github.com/wyim-pgl/transgenic/issues/36
+35	open	revision	기존 B5 결과 재생성 요구와 현재 결과의 관계 확인	#20,#27,#28,#29,#31	2026-09-02T06:59:31Z	Regenerate all main and supplementary results from B5	https://github.com/wyim-pgl/transgenic/issues/35
+34	open	C2	14개 출력 HyenaSegment의 학습 및 평가 조건	#33	2026-12-08T10:52:29Z	Train and gate the 14-output HyenaSegment head	https://github.com/wyim-pgl/transgenic/issues/34
+33	open	C2	C2 라벨 14종과 가중치의 적용 조건	#32,#21,#22	2026-12-08T09:01:34Z	Build gated 14-class C2 labels and evidence weights	https://github.com/wyim-pgl/transgenic/issues/33
+32	open	C2	C2 진행 판정과 WP5의 관계 확인	#16,#19,#27	2026-09-02T06:59:23Z	Record the week-3 C2 go/no-go decision	https://github.com/wyim-pgl/transgenic/issues/32
+31	open	B7	기존 B5로 Arabidopsis 전장과 옥수수 비교. 새 4종 비교와 구분	#30,#19	2026-09-02T06:59:21Z	Complete the required B7 whole-input benchmark	https://github.com/wyim-pgl/transgenic/issues/31
+30	open	B7	기존 B7 입력 창·경계 처리와 도구 버전 고정 여부	#4	2026-09-02T06:59:18Z	Freeze the boundary-aware B7 benchmark harness	https://github.com/wyim-pgl/transgenic/issues/30
+29	open	utility	고정 검토 예산에서의 유용성 평가	#19,#24	2026-09-02T06:59:15Z	Run the fixed-review-budget utility benchmark	https://github.com/wyim-pgl/transgenic/issues/29
+28	open	B1	Arabidopsis 증거 재현	#27,#8	2026-09-02T23:23:14Z	Run the frozen Arabidopsis evidence replication	https://github.com/wyim-pgl/transgenic/issues/28
+27	open	B1	옥수수 대조군과 사전 고정 지표 확인	#26,#24	2026-09-02T06:59:10Z	Run B1 maize P4/P5 controls and frozen outcome scoring	https://github.com/wyim-pgl/transgenic/issues/27
+26	open	B1	옥수수 근거 자료 정렬 및 반영	#25,#21	2026-09-02T17:46:54Z	Align and ingest all preregistered maize evidence runs	https://github.com/wyim-pgl/transgenic/issues/26
+25	open	B1	정렬 전 입력 자료 감사	#9,#10	2026-09-02T17:46:52Z	Complete and freeze the B1 pre-alignment audit	https://github.com/wyim-pgl/transgenic/issues/25
+23	open	B1	구조 단위 추가 예측 기록	#4	2026-09-02T06:59:01Z	Add a frozen per-structure addition dump	https://github.com/wyim-pgl/transgenic/issues/23
+20	open	B5_compute	B5 보조 seed 및 3회 변동 확인	#18	2026-09-02T06:58:53Z	Train B5 confirmatory seeds and report three-seed variation	https://github.com/wyim-pgl/transgenic/issues/20
+19	open	B5_compute	B5 seed 123 학습과 모델 선택 기록 대조	#18	2026-09-02T06:58:50Z	Train and select the primary B5 seed-123 checkpoint	https://github.com/wyim-pgl/transgenic/issues/19
+18	open	B5_compute	B5 처리율과 장비 배정	#16,#17	2026-12-08T09:01:31Z	Benchmark B5 throughput and freeze the compute assignment	https://github.com/wyim-pgl/transgenic/issues/18
+10	open	source_data	EST 서열과 GenBank 메타데이터 대조	#5	2026-09-03T22:31:30Z	Validate EST sequence integrity and collect missing GenBank metadata	https://github.com/wyim-pgl/transgenic/issues/10
+9	open	source_data	기존 long read 출처 재확인	#5,#6,#7,#8	2026-09-02T18:44:01Z	Re-audit downloaded long-read datasets and publish provenance	https://github.com/wyim-pgl/transgenic/issues/9

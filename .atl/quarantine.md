@@ -13,6 +13,7 @@
 | 초기 4종에 단백질 이력이 없다고 가정 | *Thlaspi arvense*, *Juglans regia*, *Paspalum vaginatum*의 단백질 정렬이 [기존 학습용 입력](https://github.com/wyim-pgl/transgenic/blob/2c5c1883bd4b86a0ab68e58c373fd764b51521d0/mydocs/working/benchmark_independent_species_20261216/prior_protein_exposure.tsv)에 있었다. 세 종은 이 이력을 구분한 별도 비교에서만 고려한다. |
 | Illumina BAM을 그대로 EST로 표시하거나 검증용 긴 전사체를 예측에 재사용 | 기존 종에서 변환 의미와 자료 분리가 입증될 때까지 BRAKER3와 동일 원자료 비교를 보류한다. [입력 조건](https://github.com/wyim-pgl/transgenic/blob/2c5c1883bd4b86a0ab68e58c373fd764b51521d0/mydocs/plans/benchmark_independent_species_plan_20261216.md) |
 | Pronghorn의 종료 상태를 한 줄만 보고 재제출 또는 성공 처리 | CPU 집계 6343127의 본체와 batch는 `COMPLETED 0:0`, `.extern`만 `OUT_OF_MEMORY 0:125`였다. 오류 로그가 비고 455개 파일, 3,703행과 완료 표시가 일치했다. 같은 예외는 본체·실행 단계·전체 로그·출력을 모두 확인한 뒤 판단한다. |
+| GitHub에서 열려 있는 이슈를 모두 즉시 재실행 | [열린 이슈 목록](../mydocs/working/open_issues_20261216.tsv)에는 1 epoch에서 종료한 #73과 과거 계획이 섞여 있다. 기존 기록, 선행 조건, 저자 결정 및 예산을 먼저 대조한다. #30~#31의 B7은 새 4종 비교와 구분한다. |
 
 ## 기존 격리 기록
 
