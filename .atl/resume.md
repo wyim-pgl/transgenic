@@ -1,6 +1,6 @@
 # Resume — 현재 B6/C2 모델 완성 우선 / B6 본학습 대기 / Delta CPU 사용 가능
 
-- **2026-12-16 13:21 PST.** [현재 TODO](todo.md)와 [quarantine](quarantine.md) 확인. Chr4 604개 재현 완료, Chr5 진행 중. Chr4 F1 0.5743, 융합 전사체 50개. [기록](../notes/b6_wp5_prep_20261022/PROGRESS.md#ep4-long-20261216)
+- **2026-12-16 13:43 PST.** [위치 필터 비교 완료](https://github.com/wyim-pgl/wiki/blob/48179ddbe211ea2f32a817bf3be9818cd349bbe3/projects/transgenic/updates/2026-12-16d_ep4-location-filter.md). 기존 두 염색체의 정확 유전자 287개 순증가, 융합 36개 증가. 이 실험의 실행 작업은 모두 끝났다. 기존 Ep4 유지. [후속 과제](todo.md)와 [재시도 전 확인 사항](quarantine.md)을 먼저 읽는다. [진행 기록](../notes/b6_wp5_prep_20261022/PROGRESS.md#ep4-long-20261216)
 
 - **2026-12-09 Ponytail 감사 후속 수정 7건 완료.** 로컬 브랜치 `fix/ponytail-audit-20261209` 커밋 `f3e2b78`에 수정과 검증을 보존했다. 관련 테스트 202개와 subtest 5개 통과. 보관된 Chr5 GFF3의 CDS base F1 재계산을 완료했다. 이 수정에 사용한 신규 GPU job은 없다. [검증 기록](../mydocs/plans/archives/20261209_ponytail_fixes.md)
 
