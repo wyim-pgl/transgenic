@@ -87,13 +87,20 @@ def coverage(examples):
 
 
 def evaluate(rows, examples, ranker=None):
+    def calls():
+        for pool, gold, _ in examples:
+            original, _ = rank.render_baseline(pool, CONFIG)
+            gsf = original
+            if ranker is not None:
+                gsf, _ = dag.render_genes([c.gene for c in ranker.pick(pool)], CONFIG)
+            yield gold, original, gsf
+    return score_predictions(rows, calls())
+
+
+def score_predictions(rows, calls):
     decoded = []
     short = single = 0
-    for row, (pool, gold, _) in zip(rows, examples, strict=True):
-        original, _ = rank.render_baseline(pool, CONFIG)
-        gsf = original
-        if ranker is not None:
-            gsf, _ = dag.render_genes([c.gene for c in ranker.pick(pool)], CONFIG)
+    for row, (gold, original, gsf) in zip(rows, calls, strict=True):
         old = gold & S4.gsf_cds_structures(original, rb)[1]
         new = gold & S4.gsf_cds_structures(gsf, rb)[1]
         decoded.append({"gff": row["gff"], "gsf": gsf, "length": len(row["sequence"]),
