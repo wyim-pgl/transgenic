@@ -2,7 +2,7 @@ species	arm	path	state	sha256	transcripts	receipt
 Vpi	TG_DN	results/Vpi/ep4/ANN/TG_DN/pred.gff3	waiting	NA	NA	NA
 Vpi	HEL	results/Vpi/HEL/pred.gff3	verified	04a7dcee6d5f6e61daba27956f4ab69bee84024ebe7afaafd12e2919a2e070fb	32519	9ff84d0ebf72bcd9976bbf598dfa1c9ff7c8f113530ef801843145c4e828c3f5
 Vpi	ANN	results/Vpi/ANN/pred.gff3	verified	10e840de0a78328b4e666f8079ae64957e5d3c3ed5e336a69be36d5e47f269d8	23582	f13d11f2afa1634109c3f0809166dc0eb750588ef7d255941cf8c449437c3459
-Vpi	TIB	results/Vpi/TIB/pred.gff3	unverified	NA	NA	NA
+Vpi	TIB	results/Vpi/TIB/pred.gff3	verified	554af3b539e582e582df3b86aa8403f32f0e4ead9ec2f8c4f98fec2d8aa7d2a6	32076	1ecd4dcbf8b16cb1f6f98fa9f1bf2770fdecab2eb6af96283dd6137802634960
 Vpi	MP	results/Vpi/MP/pred.gff3.gz	waiting	NA	NA	NA
 Vpi	GAL	results/Vpi/GAL/pred.gff3	waiting	NA	NA	NA
 Vpi	TG_PROT	results/Vpi/ep4/TG_PROT/TG_PROT/pred.gff3	waiting	NA	NA	NA
@@ -27,7 +27,7 @@ Pse	TG_DN	results/Pse/ep4/ANN/TG_DN/pred.gff3	verified	479ccd40394698a168b9f69c7
 Pse	HEL	results/Pse/HEL/pred.gff3	verified	d29026e832519caae230251731bdad01626b3a192bdf80cac26b2d18ef6170fb	23353	61ba52318362ba9899fa70ddd7ddbe63b23543eb20f3908c86b9c390b74ca111
 Pse	ANN	results/Pse/ANN/pred.gff3	verified	4a4097b80fdd056e9b36d4c8408a22ccc0372f88e0bbd0a29b8284c5521d3c60	18472	0e1e9aa23ade9e2be16bf7686f8ac8cc3a09be19fddcc0215b3d4d3f51b3f254
 Pse	TIB	results/Pse/TIB/pred.gff3	waiting	NA	NA	NA
-Pse	MP	results/Pse/MP/pred.gff3.gz	waiting	NA	NA	NA
+Pse	MP	results/Pse/MP/pred.gff3.gz	verified	f9e0ff4680e0476de0310575cd8870050eea13b8c838be1229b45412eedad8d8	2492402	1479dc1e605e75276762d2945262e2812eb4cedf61b5517d45efe7b22ffde0a6
 Pse	GAL	results/Pse/GAL/pred.gff3	waiting	NA	NA	NA
 Pse	TG_PROT	results/Pse/ep4/TG_PROT/TG_PROT/pred.gff3	waiting	NA	NA	NA
 Pse	TG_EV	results/Pse/ep4/TG_EV/TG_EV/pred.gff3	waiting	NA	NA	NA
@@ -60,9 +60,9 @@ Zjp	BR3	results/Zjp/BR3/pred.gff3	waiting	NA	NA	NA
 Zjp	A1_HEL	results/Zjp/ep4/HEL/A1_HEL/pred.gff3	waiting	NA	NA	NA
 Zjp	B_lr_ont_HEL	results/Zjp/ep4/HEL/B_lr_ont_HEL/pred.gff3	waiting	NA	NA	NA
 Zjp	Hybrid_HEL	results/Zjp/ep4/HEL/Hybrid_HEL/pred.gff3	waiting	NA	NA	NA
-Zjp	A1_TIB	results/Zjp/ep4/TIB/A1_TIB/pred.gff3	waiting	NA	NA	NA
-Zjp	B_lr_ont_TIB	results/Zjp/ep4/TIB/B_lr_ont_TIB/pred.gff3	waiting	NA	NA	NA
-Zjp	Hybrid_TIB	results/Zjp/ep4/TIB/Hybrid_TIB/pred.gff3	waiting	NA	NA	NA
+Zjp	A1_TIB	results/Zjp/ep4/TIB/A1_TIB/pred.gff3	verified	85170566cf074f8f054bb0bbadc5b10e5b702562a2e1d9c732d49770b3f2a723	28824	4d48dc3e49d879e1a6ad1c72b8a767abd06546da437c1d8360f32f261f46ab30
+Zjp	B_lr_ont_TIB	results/Zjp/ep4/TIB/B_lr_ont_TIB/pred.gff3	verified	9fc353164f67583f986236ffb794335966174cb00e4617b3bf4acb217225cd92	28728	4d48dc3e49d879e1a6ad1c72b8a767abd06546da437c1d8360f32f261f46ab30
+Zjp	Hybrid_TIB	results/Zjp/ep4/TIB/Hybrid_TIB/pred.gff3	verified	f70162716c10cab61baed987aa874776b9f7732463113242ce115507180a472c	29234	4d48dc3e49d879e1a6ad1c72b8a767abd06546da437c1d8360f32f261f46ab30
 Zjp	A1_ANN	results/Zjp/ep4/ANN/A1_ANN/pred.gff3	verified	dfa2cc41c83716ed608c4707ec7c5a0350bdd8ed47534d87b0d84eaf9b89cb35	28808	1ed948d8dde8e5490b43962393ed8a11b5076a60d876a45cefba9801b683b0c3
 Zjp	B_lr_ont_ANN	results/Zjp/ep4/ANN/B_lr_ont_ANN/pred.gff3	verified	9114bcc1408cd476aa4a63ae67acc0497ba3c582acb941ef39e81569ae86c65e	28787	1ed948d8dde8e5490b43962393ed8a11b5076a60d876a45cefba9801b683b0c3
 Zjp	Hybrid_ANN	results/Zjp/ep4/ANN/Hybrid_ANN/pred.gff3	verified	d00d08aba3b36863a045e739cb70635a46ee940d85a50b9f86d2874fc0bb4ab8	29291	1ed948d8dde8e5490b43962393ed8a11b5076a60d876a45cefba9801b683b0c3
@@ -76,7 +76,7 @@ Cro	TG_DN	results/Cro/ep4/ANN/TG_DN/pred.gff3	verified	a36bec9788255830d50893f64
 Cro	HEL	results/Cro/HEL/pred.gff3	verified	73b9c1c0eaae3440ed0fc5d7f52d16ca754151577ac01b4f363869b702251831	27888	3d637eb8cffd6c8ae78c0259cea95bea8f92dadd92e6cfaad5e87f8e8ddaa3d3
 Cro	ANN	results/Cro/ANN/pred.gff3	verified	4c17f58945187755fbe78733fc6987e6ca68308547fc13d23d7b82ead4863439	23453	c0d34ec2d5af87f126ffaf59fe9732e69960006418592369b1a9667162cbfe33
 Cro	TIB	results/Cro/TIB/pred.gff3	verified	2e79b54b9aca94abd3c8fc364dc449c051af1d227cc385b0d1bf029372e6d856	25067	f8090ff97d040a6bf433e847a5ba317af85158ab06f16550f5582e7e5ebd7122
-Cro	MP	results/Cro/MP/pred.gff3.gz	waiting	NA	NA	NA
+Cro	MP	results/Cro/MP/pred.gff3.gz	verified	aea40adec123cb11771cb7f6dadf8e908556323a2206c1a4cb39451fcfee14ce	2605224	a302438f1740c03b8c31dce4a1578fdf31f301283455a31d2ebb8de581e2c7df
 Cro	GAL	results/Cro/GAL/pred.gff3	waiting	NA	NA	NA
 Cro	TG_PROT	results/Cro/ep4/TG_PROT/TG_PROT/pred.gff3	waiting	NA	NA	NA
 Cro	TG_EV	results/Cro/ep4/TG_EV/TG_EV/pred.gff3	waiting	NA	NA	NA
