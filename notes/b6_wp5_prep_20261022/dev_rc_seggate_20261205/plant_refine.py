@@ -16,6 +16,24 @@ from plant_ep4_dna import CU, cache
 TOOLS = ("ANN", "HEL", "TIB", "GAL", "BR3")
 
 
+def check_source(lock, paths):
+    registered = {Path(k).name: h for h, k in (r.split() for r in lock.read_text().splitlines())}
+    for path in paths:
+        digest = CU.file_sha256(path)
+        if registered.get(path.name) != digest:
+            raise ValueError(f"Imported source differs from register: {path} {digest}")
+        print("IMPORT_OK", path.name, digest)
+
+
+@lru_cache(maxsize=1)
+def checked_modules():
+    import os
+    import step0_modes_and_refinement as s
+    lock = Path(os.environ["A2"]).parent / "manifest" / "tg_code.sha256"
+    check_source(lock, [Path(m.__file__) for m in (s, s.SD, s.EO, s.RE, s.S4)])
+    return s
+
+
 def arms(tool):
     if tool not in TOOLS:
         raise ValueError("Unknown external annotation")
@@ -29,8 +47,7 @@ def grammar():
 
 
 def filtered(seq, logits, hints, mode="de_novo"):
-    import step0_modes_and_refinement as s
-
+    s = checked_modules()
     cfg = s.SD.default_dag_config(mode)
     gsf, feats = s.decode_window_dag_with_hints(
         seq, *logits, cfg, ext_hints=hints,
@@ -58,7 +75,7 @@ def decode(tool, seq, base, conditioned, hints):
 
 
 def decode_txs(tool, seq, base, conditioned, txs, start):
-    import step0_modes_and_refinement as s
+    s = checked_modules()
     hints = s.extract_window_ext_hints(txs, start, start+len(seq), collect_cds_phase=True) if txs else None
     return decode(tool, seq, base, conditioned, hints)
 
@@ -104,8 +121,7 @@ def control(root, key, sp, row, task, ids):
 
 def refine(root, task, out, tool, index, digest, pilot):
     import torch
-    import step0_modes_and_refinement as s
-
+    s = checked_modules()
     torch.set_float32_matmul_precision("highest")
     sp, part = dna.partition(task)
     row, seqs, tiles = dna.panel(root, sp)
@@ -150,6 +166,12 @@ def refine(root, task, out, tool, index, digest, pilot):
                 break
             _, chrom, a, b = mark(i, tiles[i])
             seq = seqs[chrom][a:b]
+            if pilot:
+                actual = cache.oof.RE.encode_fwd_rc_logits(
+                    model, ctx, seq, -(i+1), None, tracks, is_denovo=True,
+                    model_len=tiles[i]["model_len"], w_rc=.25, max_bnd_boost=.15)
+                if any(x.tobytes() != y.tobytes() for x, y in zip(actual, base, strict=True)):
+                    raise ValueError(f"DNA logits differ on pilot tile {i}")
             rn = lookup.resolve_tile_rn(i, chrom, a, b)
             txs = lookup.by_chrom[chrom].query(a, b)
             logits = cache.oof.RE.encode_fwd_rc_logits(
@@ -163,6 +185,8 @@ def refine(root, task, out, tool, index, digest, pilot):
             emit()
     if n != len(chosen) or sum(1 for _ in read_calls(path, chosen, tiles, tool)) != n:
         raise ValueError("Incomplete decoded block")
+    if pilot:
+        print("DNA_BYTES_MATCH", n)
     meta = dict(**entry, count=n, task=task, pilot=pilot, register=digest,
                 calls=CU.file_sha256(path), code=CU.file_sha256(Path(__file__)), arms=arms(tool),
                 elapsed=time.monotonic()-start, peak_gpu=torch.cuda.max_memory_allocated(),

@@ -9,6 +9,17 @@ import plant_refine as p
 
 
 class Refinement(unittest.TestCase):
+    def test_imported_source_must_match_lock(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "decoder.py"
+            lock = Path(d) / "tg_code.sha256"
+            path.write_text("expected")
+            lock.write_text(p.CU.file_sha256(path) + "  /host/decoder.py\n")
+            p.check_source(lock, [path])
+            path.write_text("shadowed")
+            with self.assertRaises(ValueError):
+                p.check_source(lock, [path])
+
     def test_pairs_and_dna_control_are_distinct(self):
         with patch.object(p, "filtered", side_effect=lambda seq, logits, hints: (logits, bool(hints))):
             calls = p.decode("ANN", "AAAA", "base", "conditioned", {"x": 1})

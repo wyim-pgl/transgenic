@@ -14,7 +14,7 @@ cd "$DD/a2"
 sed -E '/test_step0_modes_and_refinement.py/d;s,  /home/pgl/scratch1/wyim/wp5_decode/a2/,  ,' ../manifest/tg_code.sha256 |sha256sum -c -
 cd "$DD"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
-echo "f318af76a3c5c4fec0c13062e826cdee0ab7e1446cf99deacbe4435997fbe5f5  src/${SOURCE_COMMIT:?}/plant_refine.py" |sha256sum -c -
+echo "825c94eb44b9375826df46c6eebbef4cfeb2b473068aa3148c3fb81fd6088a0c  src/${SOURCE_COMMIT:?}/plant_refine.py" |sha256sum -c -
 [[ "${REG:?}" =~ ^[0-9a-f]{64}$ ]] && [[ "${TOOL:?}" =~ ^(ANN|HEL|TIB|BR3|GAL)$ ]] || exit 2
 base="results/$TOOL/${SLURM_ARRAY_JOB_ID}_${SLURM_ARRAY_TASK_ID}"
 opts=()
@@ -35,7 +35,7 @@ export Z="$A2/step0_modes_refinement_20261216"
 export PYTHONDONTWRITEBYTECODE=1 LC_ALL=C.UTF-8 PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 umask 077
-export PYTHONPATH="$A2/ep4_long_20261216/src_c336a1d29dbb4522a4542609614dc671162ac7f8:$Z/src:$D:$A2/src_head/src:$S4_DIR:$STEP25_DIR:$V2S_DIR"
+export PYTHONPATH="$D:$Z/src:$A2/ep4_long_20261216/src_c336a1d29dbb4522a4542609614dc671162ac7f8:$A2/src_head/src:$S4_DIR:$STEP25_DIR:$V2S_DIR"
 export HF_HOME=/hf HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 export HF_MODULES_CACHE=/tmp/hfc_$$
 export TOKENIZERS_PARALLELISM=false
