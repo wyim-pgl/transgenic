@@ -7,7 +7,7 @@ Vpi	MP	results/Vpi/MP/pred.gff3.gz	verified	5773b628bf0152d3aa41373e12ec828ec769
 Vpi	GAL	results/Vpi/GAL/pred.gff3	waiting	NA	NA	NA
 Vpi	TG_PROT	results/Vpi/ep4/TG_PROT/TG_PROT/pred.gff3	waiting	NA	NA	NA
 Vpi	TG_EV	results/Vpi/ep4/TG_EV/TG_EV/pred.gff3	waiting	NA	NA	NA
-Vpi	BR3	results/Vpi/BR3/pred.gff3	waiting	NA	NA	NA
+Vpi	BR3	results/Vpi/BR3/pred.gff3	verified	b4114c4b3b6dd63288a80ac5dae483783e50d2c9a242fe413288a6b3ec93095c	23819	3560ecf3ce0c1c14ae806c4a2dc8f3fc5e41042b7bb4861dc2757dd73224e52a
 Vpi	A1_HEL	results/Vpi/ep4/HEL/A1_HEL/pred.gff3	verified	3411206577e7c6003c764db316ede781aab44c23a0663664a7b20c9fbb15b4ef	28253	674f470e7f2d54c2a35a77574e6a47856df0df1a1e79f85174c9dbc897590f6a
 Vpi	B_lr_ont_HEL	results/Vpi/ep4/HEL/B_lr_ont_HEL/pred.gff3	verified	d05e9cf728e8efe852e7360872663e17ac1e0911ab43fe9567d3e35f02a5058a	28382	674f470e7f2d54c2a35a77574e6a47856df0df1a1e79f85174c9dbc897590f6a
 Vpi	Hybrid_HEL	results/Vpi/ep4/HEL/Hybrid_HEL/pred.gff3	verified	73787804f20cf4084f241d531376a167c321bca3ff77afc6d519aa90dac842e9	29631	674f470e7f2d54c2a35a77574e6a47856df0df1a1e79f85174c9dbc897590f6a
