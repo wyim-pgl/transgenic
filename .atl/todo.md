@@ -6,8 +6,7 @@
 - [x] 기존 Step 0의 정량 결과를 대조했다. 개발 표의 참조 검출 수와 정확 일치 수, 빈 타일과 오검출 전사체 수를 분리한다. P4b는 대표 CDS를 복원한 두 사례다. [검토 기록](../mydocs/working/step0_audit_20261216/README.md)
 - [x] [조립본·환경 및 97건 매니페스트](https://github.com/wyim-pgl/transgenic/blob/800f75fdb38f6b0712890594fc419c799dbfab43/mydocs/working/independent_plants_20261216/PROTOCOL.md) 고정. 핵 염색체와 주석 대조, RNA 배정, 표적 속 단백질 제외 방침을 확인했다.
 - [x] [RNA 51건 검증 및 두 종 장독 대조](https://github.com/wyim-pgl/transgenic/blob/6ead697efeacbcdae1f2cc6f550ccd7b280d8e93/mydocs/working/independent_plants_20261216/execution/RNA_QC.md). 네 종 모두 short RNA 2천만 쌍씩 추출했다.
-- [x] 단백질 묶음 48개 중 47개의 종료 상태, 로그, 입력 수, 압축 파일 및 GB10 결과를 대조했다. `6343408`은 완료했다. `6343409` 중 실패한 부분 파일을 격리하고 대체 `6343434`·`6343492`의 성공을 확인했다.
-- [ ] *Zoysia* 묶음 10 재실행 `6343530_40` 검증 후 전체 단백질 채널을 생성해 단독과 조립 RNA 통합을 처리한다.
+- [x] [48개 단백질 입력 검증](https://github.com/wyim-pgl/transgenic/blob/ef569b2f12ee6904082860da79e37ed2a84bf3ce/mydocs/working/independent_plants_20261216/execution/verified_miniprot_shards.tsv). `6343408`·`6343409` 및 중단 후 처음부터 재실행한 `6343434`·`6343492`·`6343530_40`에서 본체, batch, 로그, 48,369,536개 질의, 파일과 GB10 선별 결과를 대조했다. 모두 `extern`에만 메모리 신호가 있었다. 네 종의 투영과 입력 배열 검증 완료.
 - [x] 22:49 PST 저자가 DeltaAI 잔여 할당 병행 사용을 허용했다. GH200 시험 `3801461` 성공. pgl-gpu, GB10, Pronghorn CPU와 병행하며 TransGenic 재학습은 하지 않는다.
 - [x] [DeltaAI DNA 추론 검증](https://github.com/wyim-pgl/transgenic/blob/c0111227e5eb1009e664674b4ebaf22695eb6cd1/mydocs/working/independent_plants_20261216/execution/delta/README.md). `3801507` 36개 작업에서 47,334개 창, 1,502개 파일의 해시를 확인했다. 실행 시간은 9.17 GPU시간이다.
 - [x] ANNEVO 104개 염색체, 전사체 93,127개와 계층·좌표·해시를 확인했다.
@@ -21,7 +20,8 @@
 - [x] 12월 17일 저자 결정으로 AWS·GCP 원본 BAM 유료 전달을 보류한다. 중복 등록은 한 표본으로 구분했다. 독립 분자와 원래 주석 제작 이력이 불명확한 경우 장독 지지율은 미확정이다. 그 경우 4종 종합 판정도 보류한다.
 - [x] ANNEVO 보정·DNA 단독 3종 `3801653`, `3801673`, `3801852`, *Periploca* Helixer 보정 `3801854`, *Zoysia* Tiberius 보정 `3801891`과 장독 단독 `3801795`를 검증했다. *Periploca* 단백질 입력과 통합 입력의 시험 `3802830`에서 32개 창 전부 재계산했다.
 - [x] [50개 출력과 검증 현황](https://github.com/wyim-pgl/transgenic/blob/f443c2c7e91044cadfca560ff3e4b491bdfa1237/mydocs/working/independent_plants_20261216/STATUS.md). *Vitis* ANNEVO 보정 `3801976`, Helixer 보정 `3801983`·`3802215`·`3802399`, *Cyperus* Tiberius 보정 `3802338` 모두 검증했다.
-- [ ] Tiberius 보정 *Vitis* `3802863`, *Periploca* `3803178` 및 단백질과 RNA 통합 *Periploca* `3802845`, *Cyperus* `3802867`, *Vitis* `3803182`의 모든 파일과 종료 상태를 확인한다. 나머지 종, 도구, 채널별 출력을 검증하고 모든 점수 고정 후 위키를 갱신한다. 종별 대표 후보 선정, 원고 제출, 기존 보관 자료 처리와 새 유료 자원 신청은 별도 결정으로 남긴다.
+- [x] [59개 검증 결과](https://github.com/wyim-pgl/transgenic/blob/53d2c6bb911a7f8c4dab2c428fe7684891198105/mydocs/working/independent_plants_20261216/STATUS.md). Tiberius 보정 *Vitis* `3802863`, *Periploca* `3803178` 및 단백질 단독과 RNA 통합 *Periploca* `3802845`의 모든 파일과 종료 상태를 확인했다.
+- [ ] 단백질 단독과 RNA 통합 *Cyperus* `3802867`, *Vitis* `3803182`, *Zoysia* `3803484`의 모든 파일과 종료 상태를 대조한다. 나머지 종, 도구, 채널별 출력을 검증하고 모든 점수 고정 후 위키를 갱신한다. 종별 대표 후보 선정, 원고 제출, 기존 보관 자료 처리와 새 유료 자원 신청은 별도 결정으로 남긴다.
 
 ## 2026-12-16 현재 진행과 다음 작업
 
