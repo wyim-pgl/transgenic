@@ -6,7 +6,7 @@
 - [x] 기존 Step 0의 정량 결과를 대조했다. 개발 표의 참조 검출 수와 정확 일치 수, 빈 타일과 오검출 전사체 수를 분리한다. P4b는 대표 CDS를 복원한 두 사례다. [검토 기록](../mydocs/working/step0_audit_20261216/README.md)
 - [x] [조립본·환경 및 97건 매니페스트](https://github.com/wyim-pgl/transgenic/blob/800f75fdb38f6b0712890594fc419c799dbfab43/mydocs/working/independent_plants_20261216/PROTOCOL.md) 고정. 핵 염색체와 주석 대조, RNA 배정, 표적 속 단백질 제외 방침을 확인했다.
 - [x] [RNA 51건 검증 및 두 종 장독 대조](https://github.com/wyim-pgl/transgenic/blob/6ead697efeacbcdae1f2cc6f550ccd7b280d8e93/mydocs/working/independent_plants_20261216/execution/RNA_QC.md). 네 종 모두 short RNA 2천만 쌍씩 추출했다.
-- [ ] 단백질 정렬 `6343408`, `6343409`와 묶음 5의 대체 `6343434` 및 묶음 8 두 건의 대체 `6343492`에서 48개 조합의 종료 상태·로그·산출물을 검증한다.
+- [ ] 단백질 정렬 `6343408`, `6343409`와 묶음 5의 대체 `6343434` 및 묶음 8 두 건의 대체 `6343492`, 묶음 10의 *Zoysia* 대체 `6343530`에서 48개 조합의 종료 상태·로그·산출물을 검증한다.
 - [x] 22:49 PST 저자가 DeltaAI 잔여 할당 병행 사용을 허용했다. GH200 시험 `3801461` 성공. pgl-gpu, GB10, Pronghorn CPU와 병행하며 TransGenic 재학습은 하지 않는다.
 - [x] [DeltaAI DNA 추론 검증](https://github.com/wyim-pgl/transgenic/blob/c0111227e5eb1009e664674b4ebaf22695eb6cd1/mydocs/working/independent_plants_20261216/execution/delta/README.md). `3801507` 36개 작업에서 47,334개 창, 1,502개 파일의 해시를 확인했다. 실행 시간은 9.17 GPU시간이다.
 - [x] ANNEVO 104개 염색체, 전사체 93,127개와 계층·좌표·해시를 확인했다.
