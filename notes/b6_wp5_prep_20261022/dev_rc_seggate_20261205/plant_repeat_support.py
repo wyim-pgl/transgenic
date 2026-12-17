@@ -152,7 +152,9 @@ def audit(sp, arm, calls, masks, genes, rna, protein, order, weights, reference=
 
 def paired_gap(sp, hel, tg, weights):
     delta = hel-tg
-    out = []
+    total = delta[:, :, :2].sum(axis=(1,2))
+    lo, hi = panel.interval(weights @ total)
+    out = [dict(species=sp, cut="all", component="unique_total", delta=int(total.sum()), low=lo, high=hi)]
     for i, cut in enumerate(red.CUTS, 1):
         above, below = delta[:, i:].sum(axis=1), delta[:, :i].sum(axis=1)
         parts = dict(repeat_total=above[:,0]+above[:,1], repeat_tp=above[:,0],

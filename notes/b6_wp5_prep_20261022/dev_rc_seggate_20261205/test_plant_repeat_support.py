@@ -80,6 +80,17 @@ class Evidence(unittest.TestCase):
         self.assertEqual(rows["repeat_outside_no_evidence"]["delta"],1)
         self.assertEqual(rows["other_fp"]["delta"],-1)
 
+    def test_bootstrap_unique_total_before_quantiles(self):
+        hel = np.zeros((2,6,5),dtype=int)
+        tg = np.zeros_like(hel)
+        # The repeated and non-repeated components trade off exactly.
+        hel[0,3,0] = hel[1,0,1] = 2
+        tg[0,0,1] = tg[1,3,0] = 1
+        weights = np.array([[2,0],[0,2],[1,1]])
+        rows = s.paired_gap("x",hel,tg,weights)
+        row, = (r for r in rows if r["component"]=="unique_total")
+        self.assertEqual((row["cut"],row["delta"],row["low"],row["high"]),("all",2,2,2))
+
     def test_matching_source_disclosure(self):
         for arm in ("HEL","ANN","TIB","TG_DN","Hybrid_HEL","TG_LR"):
             self.assertEqual(s.exposure(arm),"neither")
