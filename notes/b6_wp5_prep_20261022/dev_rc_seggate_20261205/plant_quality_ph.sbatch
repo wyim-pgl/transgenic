@@ -1,0 +1,49 @@
+#!/bin/bash
+# One frozen peptide selection per task. Reuse the identical offline commands on both hosts.
+set -euo pipefail
+umask 077
+cd "${J:?}"
+code="$J/script/${SOURCE_COMMIT:?}/plant_quality.py"
+echo "8686b0252fb8850eff401ad7f8ecea014bdafc4b2e680321eae072ce086fc018  $code" |sha256sum -c -
+image=/data/gpfs/assoc/pgl/data/Deschampsia/sylvan/singularity/Sylvan_20260930_helixer.sif
+db="$J/qtools"
+in="$db/${Q_REGISTER:?}.tsv"
+echo "$Q_REGISTER  $in"|sha256sum -c -
+i=${SLURM_ARRAY_TASK_ID:?}
+read -r idx sp arm taxon count sha rel < <(awk -F'\t' -v i="$i" 'NR>1 && $1==i' "$in")
+test "$idx" -eq "$i"
+case "$sp:$taxon" in
+ Ath:3702|Pse:190712|Zjp:309978|Vpi:228411|Cro:512623) ;;
+ *) exit 2 ;;
+esac
+[[ "$arm" =~ ^[a-zA-Z0-9_]+$ ]] && [[ "$rel" =~ ^([a-zA-Z0-9_]+/)*[a-zA-Z0-9_]+[.]pep$ ]] || exit 3
+pep="$db/$rel"
+echo "$sha  $pep" |sha256sum -c -
+test "$(grep -c '^>' "$pep")" = "$count"
+test "$count" -gt 0
+if [ "$sp" = Ath ];then
+ echo "be38cf023592bd356f3a4efb2b1780a863a832af01cc1343a5cab4a2207c9621  $image"|sha256sum -c -
+ echo "53adf8307e244c3901e8e432e015f16f895efb777ea1f693e739169e0defb242  $db/LUCA.h5"|sha256sum -c -
+ echo "f29bb38d82489cda30852ce273627bc3260cb75eea7a0b182a666d05221156d5  $db/taxa.sqlite"|sha256sum -c -
+ echo "a7d2ffcea91fedfe083993360178c1ec77eeedd522c0dc696940ee5df54b37f8  $db/embryophyta_odb10.sha256"|sha256sum -c -
+ (cd "$db/embryophyta_odb10"; sha256sum --quiet -c ../embryophyta_odb10.sha256)
+else
+ (cd "$db";sha256sum --quiet -c "${TOOL_LOCK:?}")
+fi
+out="$J/protein_qc/${SLURM_ARRAY_JOB_ID}_${idx}"
+mkdir "$out"
+echo "START $sp $arm $count";date -Is
+sed -n '/^INNER = r"""$/,/^"""$/{ /^INNER =/d; /^"""$/d; p; }' "$code" |
+ singularity exec --cleanenv -B "$out:/out" -B "$db:/db:ro" -B "$db/embryophyta_odb10:/embryophyta_odb10:ro" -B "$pep:/query.pep:ro" "$image" bash -s -- "$taxon" "${SLURM_CPUS_PER_TASK:?}" >"$out/tool.log" 2>&1
+cd "$out"
+tail -n5 tool.log
+grep -q '^PIPELINE_DONE$' tool.log
+test -s result/run_embryophyta_odb10/short_summary.txt
+test -s omark/query.sum
+awk -v n="$count" 'BEGIN{x=0}/^[!#]/{next}{x++}END{print "OMAMER_ROWS",x-1,n;exit x!=n+1}' query.omamer
+grep -q 'n:1614' result/run_embryophyta_odb10/short_summary.txt
+grep -q "there are $count proteins" omark/query.sum
+sha256sum result/run_embryophyta_odb10/short_summary.txt omark/query.sum > quality.sha256
+cat quality.sha256
+echo "QUALITY_TASK_DONE $sp $arm $count"
+date -Is
