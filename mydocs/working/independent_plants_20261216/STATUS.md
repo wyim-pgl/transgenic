@@ -1,23 +1,21 @@
 # 식물 4종 벤치마크 실행 현황
 
-2026-12-17 04:34 PST · [평가 기준](PROTOCOL.md) · [입력 명세](manifest/runs.tsv) · [현재 출력별 상태와 SHA-256](execution/predictions.tsv)
+2026-12-17 05:27 PST · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [출력별 SHA-256](execution/predictions.tsv)
 
-**4종의 DNA 추론 47,334개 창을 모두 검증했고, 97개 조건 중 최종 GFF3 36개를 검증했다.** 창별 점수에서 염색체 단위로 구조를 확정한 뒤에만 GFF3 완료 수에 포함한다. 아직 파일을 쓰고 있거나 전송 중인 경우 `unverified`, 정해진 최종 경로에 파일이 없는 경우 `waiting`으로 표기한다. `waiting`에는 예측과 병합이 실행 중인 조건도 포함된다. 유전자 수만으로 모델의 정확도를 비교할 수 없다.
+**네 종의 DNA 단독 예측 16건을 모두 검증했다. 전체 97개 조건 중 최종 GFF3 47개가 검증됐다.** 검사한 104개 핵 염색체에서 TransGenic은 95,697개, Helixer는 117,663개, ANNEVO는 93,127개, Tiberius는 107,867개 전사체를 예측했다. 이 수는 출력 규모를 나타낸다. 예측 정확도는 모든 결과를 고정한 뒤 한 번에 비교한다.
 
-## 검증된 출력
+## 현재 출력
 
-DNA 단독 전장 예측이 네 종 모두 끝났다. TransGenic 95,697개, Helixer 117,663개, ANNEVO 93,127개 전사체다. ANNEVO 입력을 보정한 세 조건에서는 A1 98,403개, B 99,169개, Hybrid 101,459개를 확인했다. Tiberius는 네 번째 종인 *Periploca*를 진행 중이다.
-
-- *Zoysia japonica*는 DNA 단독 28,225개, ANNEVO 27,620개, Tiberius 29,175개, Helixer 33,903개다. ANNEVO 보정에서는 A1 28,808개, B 28,787개, Hybrid 29,291개다. Tiberius 보정에서는 A1 28,824개, B 28,728개, Hybrid 29,234개다. 장독 단독 결과는 27,767개다. 20개 염색체의 8,900개 창을 해독했다.
-- *Cyperus rotundus*는 DNA 단독 21,994개, ANNEVO 23,453개, Helixer 27,888개, Tiberius 25,067개다. ANNEVO 보정에서는 A1 22,789개, B 23,179개, Hybrid 23,834개다. 54개 염색체의 8,947개 창을 해독했다.
-- *Vitis piasezkii*는 ANNEVO 23,582개, Helixer 32,519개, Tiberius 32,076개다. *Periploca sepium*은 DNA 단독 18,616개, ANNEVO 18,472개, Helixer 23,353개다. ANNEVO 보정 A1은 19,146개, B는 19,381개, Hybrid는 19,778개다. *Periploca*의 Helixer 보정에서는 A1 19,492개, B 19,738개, Hybrid 20,521개를 검증했다.
-- [실행 순서](execution/RUNBOOK.md) · [실행 명령과 환경](execution/README.md) · [검증한 DNA 파일 범위](execution/delta/README.md) · [DeltaAI 작업](execution/delta_jobs.tsv) · [단백질 정렬 중 확인된 묶음](execution/verified_miniprot_shards.tsv). 단백질 정렬은 48개 중 45개를 검증했다. 묶음 8의 두 작업과 10의 한 작업에서 48 GiB 한도를 넘었다. 이 세 작업의 부분 파일을 격리하고 원본 입력을 210 GiB와 `-K 128k`로 다시 제출했다. 묶음 5의 네 건은 같은 방식으로 처음부터 다시 계산해 모두 검증했다. `extern` 단계에만 메모리 신호가 있는 경우 본체·batch의 정상 종료와 실행 로그, 정렬 수, 압축 파일을 확인했다.
+- [종별 표](execution/verified_counts.tsv)의 열은 *Vitis piasezkii*, *Periploca sepium*, *Zoysia japonica*, *Cyperus rotundus* 순이다. `waiting`은 최종 경로에 파일이 없는 상태로 실행 중인 작업도 포함한다. `unverified`는 최종 경로에 파일이 있으나 아직 검증을 마치지 않은 상태다. `NA`는 등록 대상에 없는 조건이다.
+- [전장 예측](manifest/runs.tsv)은 DNA 단독 16건, 장독 단독 1건, 단백질 12건, RNA와 단백질 통합 8건, 외부 예측 보정 60건이다. 현재 장독 단독 1건, miniprot 투영 3건, 외부 예측 보정 27건을 DNA 단독 16건과 함께 검증했다.
+- TransGenic DNA 단독은 핵 염색체 47,334개 창의 점수로 해독했다. ANNEVO 보정은 네 종에서 A1(경계 점수 보정) 98,403개, B(합성 채널) 99,169개, Hybrid(두 방식 결합) 101,459개다. *Zoysia*의 장독 단독 결과는 27,767개다.
+- [실행 순서](execution/RUNBOOK.md) · [명령과 환경](execution/README.md) · [DNA 자료 검증](execution/delta/README.md) · [DeltaAI 실행 명세](execution/delta_jobs.tsv)
 
 ## 단백질 입력
 
-- [miniprot 선별 및 입력별 SHA-256](execution/protein_projection.tsv). *Periploca*와 *Cyperus*에는 같은 단백질 목록 12,115,085개를 사용했다. 조건을 만족한 최상위 정렬은 각각 7,106,611개와 7,134,905개다. 가닥과 CDS 구간의 중복을 제거한 투영 결과는 각각 2,492,402개와 2,605,224개다. 같은 locus(유전자 위치)에 여러 구조가 겹칠 수 있어 이 수를 유전자 수로 해석할 수 없다.
-- *Periploca* 창 32개 모두를 단백질 단독 및 RNA 통합으로 각각 다시 계산했다. 두 조건이 DNA에만 의존하는 계산을 한 창 안에서 공유할 때도 경계 점수와 구간 점수가 일치했다. 단백질 단독과 통합 입력은 같은 작업으로 실행한다. 두 종류의 출력을 따로 확인하고 실행 시간은 한 번만 합산한다. `delta_jobs.tsv`의 `paired` 행에는 각각의 입력 파일 목록 해시를 실었다.
-- *Periploca* 11개 및 *Cyperus* 54개 염색체의 단백질과 전사체 입력 배열 130개의 해시를 모두 대조했다. `verified_miniprot_shards.tsv`에서 종별로 12개 묶음을 모아 번호순으로 정렬한 파일이 `placements_sha256`의 원본이다.
+- [miniprot 묶음별 실행 기록](execution/verified_miniprot_shards.tsv)에서 48건 중 47건의 본체와 batch, 로그, 압축 파일, 정렬 수, SHA-256을 대조했다. `extern`에서만 메모리 신호가 있었고 실제 작업이 모두 정상 종료한 경우 이를 별도 기록했다. 48 GiB 메모리 한도를 넘어 본체 작업이 중단된 묶음 5 네 건, 묶음 8 두 건, 묶음 10 한 건의 부분 결과를 격리했다. 210 GiB 및 `-K 128k`로 각각의 전체 입력을 처음부터 다시 제출했다. 재실행한 7건 중 6건을 검증했다. 남은 *Zoysia* 10번 묶음은 실행 중이다.
+- [선별 수와 입력 해시](execution/protein_projection.tsv)의 `accepted`는 B6 조건을 통과한 고유 최상위 정렬 수다. `unique_cds`는 같은 가닥과 CDS(코딩 영역) 구간의 중복을 제거한 투영 수다. 한 유전자 위치에 여러 투영이 겹칠 수 있다. `placements_sha256`은 묶음별 기록을 한 종씩 골라 묶음 번호순으로 정렬한 파일의 해시다.
+- *Periploca*에서 32개 창을 단백질 단독 및 RNA 통합으로 각각 두 번씩 계산했다. 두 조건의 DNA 계산을 공유할 때에도 따로 계산할 때와 경계 및 구간 점수가 같았다. 두 출력을 별도로 검사하고 [실행 명세](execution/delta_jobs.tsv)의 `paired` 작업 시간은 한 번만 집계한다.
 
 ## 자료와 판정
 
