@@ -1,15 +1,15 @@
 # 식물 4종 벤치마크 실행 현황
 
-2026-12-17 01:35 PST · [평가 기준](PROTOCOL.md) · [입력 명세](manifest/runs.tsv) · [현재 출력별 상태와 SHA-256](execution/predictions.tsv)
+2026-12-17 02:39 PST · [평가 기준](PROTOCOL.md) · [입력 명세](manifest/runs.tsv) · [현재 출력별 상태와 SHA-256](execution/predictions.tsv)
 
-**4종의 DNA 추론 47,334개 창을 모두 검증했고, 97개 조건 중 최종 GFF3 16개를 검증했다.** 창별 점수에서 염색체 단위로 구조를 확정한 뒤에만 GFF3 완료 수에 포함한다. 아직 파일을 쓰고 있거나 전송 중인 경우 `unverified`, 정해진 최종 경로에 파일이 없는 경우 `waiting`으로 표기한다. `waiting`에는 예측과 병합이 실행 중인 조건도 포함된다. 유전자 수만으로 모델의 정확도를 비교할 수 없다.
+**4종의 DNA 추론 47,334개 창을 모두 검증했고, 97개 조건 중 최종 GFF3 23개를 검증했다.** 창별 점수에서 염색체 단위로 구조를 확정한 뒤에만 GFF3 완료 수에 포함한다. 아직 파일을 쓰고 있거나 전송 중인 경우 `unverified`, 정해진 최종 경로에 파일이 없는 경우 `waiting`으로 표기한다. `waiting`에는 예측과 병합이 실행 중인 조건도 포함된다. 유전자 수만으로 모델의 정확도를 비교할 수 없다.
 
 ## 검증된 출력
 
-- *Zoysia japonica*는 DNA 단독 28,225개, ANNEVO 27,620개, Tiberius 29,175개다. ANNEVO 보정에서는 A1 28,808개, B 28,787개, Hybrid 29,291개다. 장독 단독 결과는 27,767개다. 20개 염색체의 8,900개 창을 해독했다.
-- *Cyperus rotundus*는 DNA 단독 21,994개, ANNEVO 23,453개다. ANNEVO 보정에서는 A1 22,789개, B 23,179개, Hybrid 23,834개다. 54개 염색체의 8,947개 창을 해독했다.
-- *Vitis piasezkii*는 ANNEVO 23,582개, Helixer 32,519개다. *Periploca sepium*은 ANNEVO 18,472개, Helixer 23,353개다.
-- [실행 순서](execution/RUNBOOK.md) · [실행 명령과 환경](execution/README.md) · [검증한 DNA 파일 범위](execution/delta/README.md) · [DeltaAI 작업](execution/delta_jobs.tsv) · [단백질 정렬 중 확인된 묶음](execution/verified_miniprot_shards.tsv). 단백질 정렬은 48개 중 18개를 검증했다. 묶음 8에서 48 GiB 한도를 초과한 두 작업의 부분 파일을 격리하고 원본 입력을 210 GiB와 `-K 128k`로 다시 제출했다. `extern` 단계에만 메모리 신호가 있는 경우 본체·batch의 정상 종료와 실행 로그, 정렬 수, 압축 파일을 확인했다.
+- *Zoysia japonica*는 DNA 단독 28,225개, ANNEVO 27,620개, Tiberius 29,175개, Helixer 33,903개다. ANNEVO 보정에서는 A1 28,808개, B 28,787개, Hybrid 29,291개다. 장독 단독 결과는 27,767개다. 20개 염색체의 8,900개 창을 해독했다.
+- *Cyperus rotundus*는 DNA 단독 21,994개, ANNEVO 23,453개, Helixer 27,888개, Tiberius 25,067개다. ANNEVO 보정에서는 A1 22,789개, B 23,179개, Hybrid 23,834개다. 54개 염색체의 8,947개 창을 해독했다.
+- *Vitis piasezkii*는 ANNEVO 23,582개, Helixer 32,519개다. *Periploca sepium*은 DNA 단독 18,616개, ANNEVO 18,472개, Helixer 23,353개다. ANNEVO 보정 A1은 19,146개, B는 19,381개, Hybrid는 19,778개다.
+- [실행 순서](execution/RUNBOOK.md) · [실행 명령과 환경](execution/README.md) · [검증한 DNA 파일 범위](execution/delta/README.md) · [DeltaAI 작업](execution/delta_jobs.tsv) · [단백질 정렬 중 확인된 묶음](execution/verified_miniprot_shards.tsv). 단백질 정렬은 48개 중 32개를 검증했다. 묶음 8에서 48 GiB 한도를 초과한 두 작업의 부분 파일을 격리하고 원본 입력을 210 GiB와 `-K 128k`로 다시 제출했다. `extern` 단계에만 메모리 신호가 있는 경우 본체·batch의 정상 종료와 실행 로그, 정렬 수, 압축 파일을 확인했다.
 
 ## 자료와 판정
 
