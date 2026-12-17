@@ -47,7 +47,10 @@ class Reconcile(unittest.TestCase):
             archive = d / "tiles.jsonl.gz"
             with gzip.open(archive, "wt") as g:
                 g.write(json.dumps([0, "x", 0, 3, {"TG_PROT": ""}]) + "\n")
-            tiles = [dict(chrom="x", start0=i, end0=i + 3) for i in range(7)]
+            tiles = [
+                dict(chrom="x", start0=i, end0=i + 3, is_leftmost=(i == 0), is_rightmost=False)
+                for i in range(7)
+            ]
             meta = dict(
                 task=0,
                 count=1,
@@ -73,6 +76,7 @@ class Reconcile(unittest.TestCase):
             self.assertEqual(len(run(meta)), 1)
             for extra in (
                 {"dna_replays": 0},
+                {"dna_replays": 2},
                 {"share_code": "bad"},
                 {"sources": {"pacbio": "p"}},
                 {"mode": "evidence_on"},

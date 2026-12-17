@@ -58,8 +58,10 @@ def load_tasks(incoming, receipts, sp, tool, tiles, genome_sha):
             if info["code"] == "1a434fa7f26ee5d0d682e3e17ead27759c4668f2e55dd6525616acf51d9ec533":
                 if info["share_code"] != "2d5d1093b5e1f9b40efd06755259bdfda3540b227a3fdf8b53f6446fde2465af":
                     raise ValueError("Sharing implementation mismatch")
-                if info["paired"] and (tool=="TG_LR" or info["dna_replays"]<1):
-                    raise ValueError("Missing independent DNA replay")
+                required = sum(i in (ids.start,ids.stop-1) or tiles[i]["is_leftmost"] or tiles[i]["is_rightmost"]
+                               for i in ids)
+                if info["paired"] and (tool=="TG_LR" or info["dna_replays"]!=required):
+                    raise ValueError("Incomplete independent DNA replay")
             elif info["code"] != "6b9545ca4838d592d5f0c0a7346fbde1673f3e1be3e15e1f01bded11f76e9018":
                 raise ValueError("Unregistered channel code")
         else:
@@ -134,6 +136,12 @@ def merge(manifest, fasta, incoming, out, sp, tool):
         del kept,raw
     report = dict(species=sp, tool=tool, fasta=row["nuclear_fasta_sha256"], tiles=len(tiles),
                   receipts=receipts, results=results, code=CU.file_sha256(Path(__file__)))
+    if tool in DIRECT:
+        # All partitions were checked for the same evidence in load_tasks.
+        first = incoming / tool / receipts[0]["job"] / "done.json"
+        if CU.file_sha256(first) != receipts[0]["meta"]:
+            raise ValueError("Changed source receipt")
+        report["sources"] = json.loads(first.read_text())["sources"]
     CU.write_json_atomic(out/"verified.json",report)
     print("MERGE_VERIFIED",sp,tool,len(tiles),CU.file_sha256(out/"verified.json"))
 

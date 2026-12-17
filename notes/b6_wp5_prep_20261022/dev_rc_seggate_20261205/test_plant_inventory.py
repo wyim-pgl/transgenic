@@ -25,3 +25,32 @@ class Freeze(unittest.TestCase):
             report.write_text("Vpi\tANN\t54\t2\t2\t8\t8\t" + inv.digest(path) + "\n")
             with self.assertRaises(ValueError):
                 inv.inspect(w, w, item)
+
+    def test_both_arms_must_use_the_species_protein_receipt(self):
+        import json
+
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            inputs = root / "results/Cro/MP/tracks.json"
+            inputs.parent.mkdir(parents=True)
+            inputs.write_text("registered")
+            arm = "TG_PROT"
+            f = root / inv.prediction_path("Cro", arm)
+            f.parent.mkdir(parents=True)
+            f.write_text("dummy")
+            receipt = f.parent.parent / "verified.json"
+            data = dict(
+                species="Cro",
+                tool=arm,
+                code="7bd66864a7c3374de7ec232ade007e963ec868ef94bb485aecca0b2365e3d767",
+                fasta="ff",
+                sources={"protein": "bad"},
+                results={arm: dict(sha256=inv.digest(f), transcripts=2)},
+            )
+            receipt.write_text(json.dumps(data))
+            row = dict(species="Cro", arm=arm, nuclear_fasta_sha256="ff")
+            with self.assertRaises(ValueError):
+                inv.inspect(root, root, row)
+            data["sources"]["protein"] = inv.digest(inputs)
+            receipt.write_text(json.dumps(data))
+            self.assertEqual(inv.inspect(root, root, row)["state"], "verified")

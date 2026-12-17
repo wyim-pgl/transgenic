@@ -44,9 +44,19 @@ def inspect(root, work, row):
         else:
             if d["tool"] != path.parent.parent.name or d["code"] not in {
                 "7bd66864a7c3374de7ec232ade007e963ec868ef94bb485aecca0b2365e3d767",
-                "e81439ecf0850113902ca06881ef6959d0ad17e98c2b69a4e0865ea17318cd1c",
+                "bb6c9a122f28b5c70268f68191cb6447c1e0f93c22f656b50848f97273685ff2",
             }:
                 raise ValueError("Wrong merge source")
+            if arm in ("TG_PROT", "TG_EV"):
+                mp = root / "results" / sp / "MP" / "tracks.json"
+                if not mp.exists():
+                    return state
+                if d["sources"]["protein"] != digest(mp):
+                    raise ValueError("Protein evidence differs from the species-level projection")
+                if arm == "TG_EV":
+                    proxy = root / "tracks" / sp / "assembly_proxy" / "tracks.json"
+                    if d["sources"]["assembly_proxy"] != digest(proxy):
+                        raise ValueError("RNA evidence differs from the matched assembly")
             expected, count = d["results"][arm]["sha256"], d["results"][arm]["transcripts"]
     if not path.stat().st_size or digest(path) != expected or count < 0:
         raise ValueError(f"Changed prediction: {rel}")
