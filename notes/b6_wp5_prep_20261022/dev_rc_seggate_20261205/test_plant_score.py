@@ -87,3 +87,26 @@ class ExactStructures(unittest.TestCase):
             self.assertEqual((new["tx"]["tp"],new["tx"]["pred"],new["tx"]["ref"]), (1,3,2))
             self.assertEqual(new["intron"]["f1"],1)
             self.assertEqual(new["single"]["f1"],0)
+
+    def test_stop_without_phase_and_unchanged_boundaries(self):
+        with tempfile.TemporaryDirectory() as d:
+            f=Path(d)/"x.gff3"
+            f.write_text("c\tt\tgene\t1\t10\t.\t+\t.\tID=g\n"
+                         "c\tt\tCDS\t1\t7\t.\t+\t.\tParent=g\n"
+                         "c\tt\tstop_codon\t8\t10\t.\t+\t.\tParent=g\n")
+            self.assertIn(("c","+",((0,10),)),sc.read_models(f,{"c":"AATGAAATAA"})[1])
+
+    def test_redundant_stop_does_not_join_existing_segments(self):
+        gene={"a":"ATGAAATAA"}
+        ivs=((0,3),(3,9))
+        self.assertEqual(sc._terminal(gene,"a","+",ivs,[(6,9)],0),ivs)
+        self.assertEqual(sc._terminal(gene,"a","+",((0,3),(3,6)),[(6,9)],0),ivs)
+        self.assertEqual(sc._terminal({"a":"TTATTTCAT"},"a","-",((3,6),(6,9)),[(0,3)],0),((0,6),(6,9)))
+
+    def test_gtf_declarations_can_follow_coding_records(self):
+        with tempfile.TemporaryDirectory() as d:
+            f=Path(d)/"x.gtf"
+            f.write_text("".join(f'c\tt\t{k}\t1\t9\t.\t+\t.\tgene_id "g"; transcript_id "t";\n'
+                                 for k in ("CDS","transcript")))
+            genes,phases,_=sc.read_models(f,{"c":"ATGAAATAA"})
+            self.assertEqual(genes[("c","+","g")],set(phases))

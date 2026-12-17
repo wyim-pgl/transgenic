@@ -20,14 +20,27 @@ def coding_dna(genome, key):
 
 
 def _terminal(genome, ch, st, ivs, stops, phase):
-    merged = tuple(union([*ivs, *stops]))
-    if merged == ivs:
-        return ivs
-    dna = coding_dna(genome, (ch, st, merged))[phase:]
-    if (len(dna) % 3 or dna[-3:] not in STOPS or
-            sum(b-a for a,b in stops) != 3 or sum(b-a for a,b in merged)-sum(b-a for a,b in ivs) > 3):
+    if sum(b-a for a,b in stops)!=3:
         return ivs
     bases = {p for a,b in stops for p in range(a,b)}
+    if len(bases)!=3:
+        return ivs
+    extra = sorted(p for p in bases if not any(a<=p<b for a,b in ivs))
+    if not extra:
+        return ivs
+    # Attach only terminal bases. Adjacent existing CDS features remain separate.
+    tail = union((p,p+1) for p in extra)
+    if st=="+":
+        if extra[0] < ivs[-1][1]:
+            return ivs
+        merged = ivs[:-1] + tuple(union([ivs[-1],*tail]))
+    else:
+        if extra[-1] >= ivs[0][0]:
+            return ivs
+        merged = tuple(union([*tail,ivs[0]])) + ivs[1:]
+    dna = coding_dna(genome, (ch, st, merged))
+    if (phase is not None and (len(dna)-phase)%3) or dna[-3:] not in STOPS:
+        return ivs
     terminal = []
     for a,b in (reversed(merged) if st=="+" else merged):
         end = range(b-1,a-1,-1) if st=="+" else range(a,b)
@@ -40,6 +53,7 @@ def _terminal(genome, ch, st, ivs, stops, phase):
 def read_models(path, genome):
     """Return gene→structures, first phases and counts. A CDS may directly name a gene."""
     genes, tx, cds, stops, audit = set(), {}, defaultdict(dict), defaultdict(set), Counter()
+    declared = set()
     with (gzip.open(path,"rt") if str(path).endswith(".gz") else open(path)) as fh:
         for line in fh:
             if line.startswith("##FASTA"):
@@ -63,17 +77,19 @@ def read_models(path, genome):
             if kind in ("mRNA","transcript"):
                 name = attr.get("ID") or attr.get("transcript_id")
                 gene = attr.get("Parent") or attr.get("gene_id") or name
-                if not name or (ch,st,name) in tx:
+                if not name or (ch,st,name) in declared:
                     raise ValueError(f"Missing or repeated transcript {name}")
-                tx[ch,st,name] = tuple(gene.split(","))
+                declared.add((ch,st,name))
+                if tx.setdefault((ch,st,name),tuple(gene.split(","))) != tuple(gene.split(",")):
+                    raise ValueError(f"Conflicting transcript parents: {name}")
                 continue
             parent = attr.get("Parent") or attr.get("transcript_id")
             if not parent or st not in ("+","-"):
                 raise ValueError("Feature lacks parent or strand")
             for tid in parent.split(","):
                 k = ch,st,tid
-                if "gene_id" in attr:
-                    tx.setdefault(k,(attr["gene_id"],))
+                if "gene_id" in attr and tx.setdefault(k,(attr["gene_id"],)) != (attr["gene_id"],):
+                    raise ValueError(f"Conflicting gene IDs for {tid}")
                 if kind=="stop_codon":
                     stops[k].add((a,b))
                 else:
@@ -94,7 +110,7 @@ def read_models(path, genome):
         audit["unknown_first_phase"] += raw_phase=="."
         first = 0 if raw_phase=="." else int(raw_phase)
         if k in stops:
-            longer = _terminal(genome,ch,st,ivs,stops[k],first)
+            longer = _terminal(genome,ch,st,ivs,stops[k],None if raw_phase=="." else first)
             audit["extended_stop"] += longer!=ivs
             ivs = longer
         key = ch,st,ivs
