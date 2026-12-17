@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+source "$(cd "$(dirname "$0")" && pwd)/plant_libraries.sh"
 : "${W:?}" "${B:?}"
 sp=${1:?}
 case $sp in Vpi|Pse|Zjp|Cro);;*)exit 2;;esac
@@ -14,12 +15,13 @@ test ! -d "$dest"
 mkdir "$dest"
 test -s index/genome.1.ht2
 r1=(); r2=(); n=0
-while read -r s target;do
+rows=$(plant_library_rows "$sp")
+while read -r s target _;do
   prefix="$d/short/$s"
   test -s "$prefix.1.fq.gz" && test -s "$prefix.2.fq.gz" && test -s "$prefix.fastp.json"
   sha256sum "$prefix.1.fq.gz" "$prefix.2.fq.gz" "$prefix.fastp.json" |cut -c1-64 |cmp - <(cut -c1-64 "$prefix.sha256")
   r1+=("$prefix.1.fq.gz");r2+=("$prefix.2.fq.gz");n=$((n+target))
-done < <(awk -F'\t' -v s="$sp" '$1==s&&$2=="short_input"{print $5,$3}' "$W/manifest/rna_roles.tsv")
+done <<< "$rows"
 test "$n" = 20000000; echo "READY $sp $n ${#r1[@]}"
 r1s=$(IFS=,;echo "${r1[*]}")
 r2s=$(IFS=,;echo "${r2[*]}")

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Raw SRA, pass logs and the paired outputs are retained. Expanded intermediates are scratch files.
 set -euo pipefail
+source "$(cd "$(dirname "$0")" && pwd)/plant_libraries.sh"
 check_ids() (
  local prefix=$1 expected=$2 suffix=$3 ids m
  ids=$(mktemp -d)
@@ -37,10 +38,13 @@ case "$sp" in Vpi|Pse|Zjp|Cro);; *) exit 2;; esac
 dir="$B/prepped/$sp/short"
 mkdir -p "$dir"
 verified=0
-while read -r run amount; do
- f="$sp/short_input/$run/$run.sra"
- test -s "$f.sha256" || { echo "WAITING_FOR_ARCHIVE $run";exit 42; }
- sha256sum --quiet -c "$f.sha256"
+rows=$(plant_library_rows "$sp")
+while read -r run amount r1 r2 barcode spots; do
+ for acc in "$r1" ${r2:+"$r2"};do
+   f="$sp/short_input/$acc/$acc.sra"
+   test -s "$f.sha256" || { echo "WAITING_FOR_ARCHIVE $acc";exit 42; }
+   sha256sum --quiet -c "$f.sha256"
+ done
  prefix=$dir/$run
  if test -s "$prefix.sha256"; then
     check_receipt "$prefix" "$amount"
@@ -49,7 +53,12 @@ while read -r run amount; do
  fi
  temp=$(mktemp -d "$W/temp/rna.${run}.XXXXXXXX")
  echo "BEGIN $run $amount $temp $(date -Is)"
- fasterq-dump -e 3 --split-files --skip-technical -t "$temp" -O "$temp" "$f" > "$prefix.fasterq.log" 2>&1 || { tail -12 "$prefix.fasterq.log";exit 5; }
+ if [ "$sp" = Zjp ];then
+   plant_split_library "$temp" "$run" "$r1" "$r2" "$barcode" "$spots" > "$prefix.fasterq.log" 2>&1
+   tail -n1 "$prefix.fasterq.log"
+ else
+   fasterq-dump -e 3 --split-files --skip-technical -t "$temp" -O "$temp" "$f" > "$prefix.fasterq.log" 2>&1 || { tail -12 "$prefix.fasterq.log";exit 5; }
+ fi
  fastp -w 2 -l 35 -q 20 -u 40 -n 5 --detect_adapter_for_pe --dont_eval_duplication \
      -i "$temp/${run}_1.fastq" -I "$temp/${run}_2.fastq" -o "$temp/clean1.fq" -O "$temp/clean2.fq" \
      -j "$prefix.fastp.json" -h "$prefix.fastp.html" 2>"$prefix.fastp.log" || { tail -13 "$prefix.fastp.log";exit 6; }
@@ -69,6 +78,6 @@ while read -r run amount; do
  fi
  verified=$((verified+amount))
  echo "PAIRS_MATCH $run $amount $(date -Is)"
-done < <(awk -F'\t' -v s="$sp" '$1==s && $2=="short_input" {print $5,$3}' "$W/manifest/rna_roles.tsv")
+done <<< "$rows"
 test "$verified" -eq 20000000
 echo "PREPARED $sp 20000000"
