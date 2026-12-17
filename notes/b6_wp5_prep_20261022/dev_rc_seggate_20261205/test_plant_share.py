@@ -48,3 +48,58 @@ class Share(unittest.TestCase):
         self.model.training = True
         with torch.inference_mode(), self.assertRaises(ValueError), shared_dna(self.model):
             pass
+
+    def test_paired_run_keeps_two_output_receipts(self):
+        import gzip, json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        import numpy as np
+        import plant_channels as c
+
+        class Dummy:
+            def eval(self):
+                return self
+
+            def requires_grad_(self, flag):
+                return self
+
+            def window(self, ch, a, b):
+                return np.ones((b - a, 7), np.float16)
+
+        def stream(dna, model, context, spec, seq, rn, lookups, verify):
+            self.assertTrue(verify)
+            self.assertEqual(set(lookups), {"TG_PROT", "TG_EV"})
+            return {arm: (np.zeros((3, 11)), np.zeros((4, 11))) for arm in lookups}
+
+        def make_track(root, sp, k, h, fa, seqs, spec):
+            w = 1 if k == "protein" else 7
+            return SimpleNamespace(window=lambda ch, a, b: np.ones((b - a, w), np.float16))
+
+        dummy = SimpleNamespace(TRACK_SPEC_SHA="abc")
+        tile = dict(chrom="a", start0=0, end0=3, model_len=3, is_leftmost=True, is_rightmost=True)
+        panel = dict(nuclear_fasta_sha256="ff"), {"a": "ATG"}, [tile] * 7
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with (
+                patch.object(c, "checked_modules"),
+                patch.object(c.dna, "panel", return_value=panel),
+                patch.object(c.cache.oof.RE, "load_b6_track_spec", return_value=dummy),
+                patch.object(c.cache, "load_ep4", return_value=(Dummy(), None)),
+                patch.object(c, "Tracks", side_effect=make_track),
+                patch("plant_share.paired_logits", side_effect=stream),
+                patch.object(c, "filtered", side_effect=lambda s, l, h, mode: mode),
+                patch.object(torch.cuda, "max_memory_allocated", return_value=0),
+            ):
+                c.run(root, 0, root / "TG_EV" / "foo", "TG_EV", ["xx", "yy"], False, paired=True)
+            for arm in ("TG_PROT", "TG_EV"):
+                d = root / arm / "foo"
+                meta = json.loads((d / "done.json").read_text())
+                self.assertEqual(
+                    meta["sources"],
+                    {"protein": "yy"} if arm == "TG_PROT" else {"protein": "yy", "assembly_proxy": "xx"},
+                )
+                self.assertEqual(meta["dna_replays"], 1)
+                with gzip.open(d / "tiles.jsonl.gz", "rt") as f:
+                    r = json.loads(f.read())
+                self.assertEqual(r[-1], {arm: "de_novo" if arm == "TG_PROT" else "evidence_on"})

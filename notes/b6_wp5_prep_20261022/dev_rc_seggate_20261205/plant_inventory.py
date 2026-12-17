@@ -11,7 +11,9 @@ def inspect(root, work, row):
     sp, arm = row["species"], row["arm"]
     rel = prediction_path(sp, arm)
     path = root / rel
-    state = dict(species=sp, arm=arm, path=str(rel), state="waiting", sha256="", transcripts="", receipt="")
+    state = dict(
+        species=sp, arm=arm, path=str(rel), state="waiting", sha256="", transcripts="", receipt=""
+    )
     if not path.exists():
         return state
     state["state"] = "unverified"
@@ -40,10 +42,10 @@ def inspect(root, work, row):
                 raise ValueError("Incomplete protein source")
             expected, count = d["gff"], d["unique"]
         else:
-            if (
-                d["tool"] != path.parent.parent.name
-                or d["code"] != "7bd66864a7c3374de7ec232ade007e963ec868ef94bb485aecca0b2365e3d767"
-            ):
+            if d["tool"] != path.parent.parent.name or d["code"] not in {
+                "7bd66864a7c3374de7ec232ade007e963ec868ef94bb485aecca0b2365e3d767",
+                "e81439ecf0850113902ca06881ef6959d0ad17e98c2b69a4e0865ea17318cd1c",
+            }:
                 raise ValueError("Wrong merge source")
             expected, count = d["results"][arm]["sha256"], d["results"][arm]["transcripts"]
     if not path.stat().st_size or digest(path) != expected or count < 0:

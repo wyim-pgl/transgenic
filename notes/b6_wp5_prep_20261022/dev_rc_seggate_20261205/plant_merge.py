@@ -50,9 +50,18 @@ def load_tasks(incoming, receipts, sp, tool, tiles, genome_sha):
         if any(info[k] != v for k,v in expected.items()) or len(ids) != int(r["windows"]):
             raise ValueError("Partial, pilot or wrong partition")
         if tool in DIRECT:
-            if info["fasta"] != genome_sha or info["code"] != "6b9545ca4838d592d5f0c0a7346fbde1673f3e1be3e15e1f01bded11f76e9018":
-                raise ValueError("Channel provenance mismatch")
             key = info["sources"]
+            sources = {"TG_PROT":{"protein"}, "TG_EV":{"protein","assembly_proxy"}, "TG_LR":{"pacbio"}}
+            if (info["fasta"] != genome_sha or set(key)!=sources[tool]
+                    or info["mode"] != ("de_novo" if tool=="TG_PROT" else "evidence_on")):
+                raise ValueError("Channel provenance mismatch")
+            if info["code"] == "1a434fa7f26ee5d0d682e3e17ead27759c4668f2e55dd6525616acf51d9ec533":
+                if info["share_code"] != "2d5d1093b5e1f9b40efd06755259bdfda3540b227a3fdf8b53f6446fde2465af":
+                    raise ValueError("Sharing implementation mismatch")
+                if info["paired"] and (tool=="TG_LR" or info["dna_replays"]<1):
+                    raise ValueError("Missing independent DNA replay")
+            elif info["code"] != "6b9545ca4838d592d5f0c0a7346fbde1673f3e1be3e15e1f01bded11f76e9018":
+                raise ValueError("Unregistered channel code")
         else:
             if info["code"] != "825c94eb44b9375826df46c6eebbef4cfeb2b473068aa3148c3fb81fd6088a0c":
                 raise ValueError("Decoder changed")

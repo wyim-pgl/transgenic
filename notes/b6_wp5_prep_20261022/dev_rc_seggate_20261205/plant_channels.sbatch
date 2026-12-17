@@ -15,9 +15,10 @@ sed -E '/test_step0_modes_and_refinement.py/d;s,  /home/pgl/scratch1/wyim/wp5_de
 cd "$DD"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
 echo "825c94eb44b9375826df46c6eebbef4cfeb2b473068aa3148c3fb81fd6088a0c  src/${SOURCE_COMMIT:?}/plant_refine.py" |sha256sum -c -
-echo "6b9545ca4838d592d5f0c0a7346fbde1673f3e1be3e15e1f01bded11f76e9018  src/$SOURCE_COMMIT/plant_channels.py" |sha256sum -c -
+echo "1a434fa7f26ee5d0d682e3e17ead27759c4668f2e55dd6525616acf51d9ec533  src/$SOURCE_COMMIT/plant_channels.py" |sha256sum -c -
 [[ "${REG:?}" =~ ^[0-9a-f]{64}$ ]] && [[ "${TOOL:?}" =~ ^(TG_LR|TG_PROT|TG_EV)$ ]] || exit 2
 base="results/$TOOL/${SLURM_ARRAY_JOB_ID}_${SLURM_ARRAY_TASK_ID}"
+echo "2d5d1093b5e1f9b40efd06755259bdfda3540b227a3fdf8b53f6446fde2465af  src/$SOURCE_COMMIT/plant_share.py" |sha256sum -c -
 opts=()
 if [ "$TOOL" = TG_EV ];then
  [[ "${PROTEIN:?}" =~ ^[0-9a-f]{64}$ ]] || exit 3
@@ -26,6 +27,10 @@ fi
 if [ "${PILOT:-0}" = 1 ];then
  base="pilot/$TOOL/${SLURM_ARRAY_JOB_ID}_${SLURM_ARRAY_TASK_ID}"
  opts+=(--pilot)
+fi
+if [ "${PAIRED:-0}" = 1 ];then
+ test "$TOOL" = TG_EV
+ opts+=(--paired)
 fi
 test -n "${SOURCE_COMMIT:?}" && [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
 test "$(cat "src/$SOURCE_COMMIT/SOURCE_COMMIT")" = "$SOURCE_COMMIT"
@@ -47,5 +52,9 @@ export TOKENIZERS_PARALLELISM=false
 python -u "/bench/src/$1/plant_channels.py" /bench "$2" "/bench/$3" "$4" "${@:5}"
 IN19
 test -s "$base/done.json" && test -s "$base/tiles.jsonl.gz" || exit 4
+if [ "${PAIRED:-0}" = 1 ];then
+ paired="${base/\/TG_EV\//\/TG_PROT\/}"
+ test -s "$paired/done.json" && test -s "$paired/tiles.jsonl.gz" || exit 5
+fi
 echo "CHANNEL_BATCH_DONE $SLURM_ARRAY_JOB_ID $SLURM_ARRAY_TASK_ID"
 date -Is
