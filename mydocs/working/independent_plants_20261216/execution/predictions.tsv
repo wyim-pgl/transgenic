@@ -78,8 +78,8 @@ Cro	ANN	results/Cro/ANN/pred.gff3	verified	4c17f58945187755fbe78733fc6987e6ca683
 Cro	TIB	results/Cro/TIB/pred.gff3	verified	2e79b54b9aca94abd3c8fc364dc449c051af1d227cc385b0d1bf029372e6d856	25067	f8090ff97d040a6bf433e847a5ba317af85158ab06f16550f5582e7e5ebd7122
 Cro	MP	results/Cro/MP/pred.gff3.gz	verified	aea40adec123cb11771cb7f6dadf8e908556323a2206c1a4cb39451fcfee14ce	2605224	a302438f1740c03b8c31dce4a1578fdf31f301283455a31d2ebb8de581e2c7df
 Cro	GAL	results/Cro/GAL/pred.gff3	waiting	NA	NA	NA
-Cro	TG_PROT	results/Cro/ep4/TG_PROT/TG_PROT/pred.gff3	waiting	NA	NA	NA
-Cro	TG_EV	results/Cro/ep4/TG_EV/TG_EV/pred.gff3	waiting	NA	NA	NA
+Cro	TG_PROT	results/Cro/ep4/TG_PROT/TG_PROT/pred.gff3	verified	7a2d4b70b193655d75bb50aaf9b6717bc85471665f573a9c9348930b3ca8da64	24069	c88cc287114019fa23d83c9d72eec3a763308c3133203b7a7092840eefeedc3f
+Cro	TG_EV	results/Cro/ep4/TG_EV/TG_EV/pred.gff3	verified	33ed68d7f350aea6edec8fcaec7a1b3babde21c81a3b0b81236a8e1286c74f3e	23246	d9e2ca982204f707d8efb09857ccd5d5bcd419e86c1daaa4e8830c5ededbc621
 Cro	BR3	results/Cro/BR3/pred.gff3	waiting	NA	NA	NA
 Cro	A1_HEL	results/Cro/ep4/HEL/A1_HEL/pred.gff3	verified	0c7320625d06c6a39d6df3589ad6070c337d4fda78ad5d96db36622f70ed2e6c	23139	4b3b061d3d736d139193bdbbe79a35c68510481581af9df73066731a352764dd
 Cro	B_lr_ont_HEL	results/Cro/ep4/HEL/B_lr_ont_HEL/pred.gff3	verified	e2205871a2041161991898b326629fecb095104c277d267d9a0cadd7838c280b	23701	4b3b061d3d736d139193bdbbe79a35c68510481581af9df73066731a352764dd

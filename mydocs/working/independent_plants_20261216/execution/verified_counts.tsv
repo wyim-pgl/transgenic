@@ -5,8 +5,8 @@ DNA	ANN	23582	18472	27620	23453	4	4
 DNA	TIB	32076	21549	29175	25067	4	4
 protein	MP	2601104	2492402	2703968	2605224	4	4
 protein	GAL	waiting	waiting	waiting	waiting	0	4
-protein	TG_PROT	waiting	20398	waiting	waiting	1	4
-ETP	TG_EV	waiting	19969	waiting	waiting	1	4
+protein	TG_PROT	waiting	20398	waiting	24069	2	4
+ETP	TG_EV	waiting	19969	waiting	23246	2	4
 ETP	BR3	waiting	waiting	waiting	waiting	0	4
 refinement	A1_HEL	28253	19492	29247	23139	4	4
 refinement	B_lr_ont_HEL	28382	19738	29282	23701	4	4
