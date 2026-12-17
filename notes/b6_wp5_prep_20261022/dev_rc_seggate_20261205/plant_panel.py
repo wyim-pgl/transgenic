@@ -31,22 +31,36 @@ def write(path, rows):
             w.writerow({k: ("NA" if v is None else v) for k, v in row.items()})
 
 
+def prediction_path(sp, arm):
+    parent = Path("results") / sp
+    if arm in ("ANN", "HEL", "TIB", "GAL", "BR3", "MP"):
+        return parent / arm / ("pred.gff3.gz" if arm == "MP" else "pred.gff3")
+    # The ANN shard writes a separate unconditional DNA call from the frozen baseline logits.
+    batch = "ANN" if arm == "TG_DN" else arm if arm.startswith("TG_") else arm.rsplit("_", 1)[1]
+    return parent / "ep4" / batch / arm / "pred.gff3"
+
+
 def verify_inputs(root, inventory, expected):
     paths = {}
     root = Path(root).resolve()
+    reserved = [f for f in (root / "ref").glob("*.nuclear.gff3") if f.is_file()]
     for row in inventory:
         key = (row["species"], row["arm"])
         p = (root / row["path"]).resolve()
         if (
             key in paths
             or key not in expected
-            or not p.is_relative_to(root)
+            or not p.is_relative_to(root / "results")
+            or p != root / prediction_path(*key)
+            or p in paths.values()
             or not p.is_file()
             or not p.stat().st_size
+            or any(p.samefile(other) for other in reserved)
             or digest(p) != row["sha256"]
         ):
             raise ValueError(f"Duplicate or unverified predictions: {key}")
         paths[key] = p
+        reserved.append(p)
     if paths.keys() != set(expected):
         raise ValueError(f"Missing registered results: {set(expected)-paths.keys()}")
     return paths
@@ -93,17 +107,18 @@ def proteome(genes, phases, genome, path, table):
     with path.open("x") as fh:
         for key, phase in sorted(phases.items()):
             aa = translate(key, phase, genome, table)
-            stops += "*" in aa[:-1]
-            partial += not (aa.startswith("M") and aa.endswith("*") and (sc.lengths(key) - phase) % 3 == 0)
+            terminal = aa.endswith("*") and (sc.lengths(key) - phase) % 3 == 0
+            protein = aa[:-1] if terminal else aa
+            stops += "*" in protein
+            partial += not (aa.startswith("M") and terminal)
             if key in chosen:
-                seq = aa.removesuffix("*").replace("*", "X")
+                seq = protein.replace("*", "X")
                 if seq:
                     for _ in range(chosen[key]):
                         primary += 1
                         fh.write(f">p{primary}\n{seq}\n")
-    if primary == 0:
-        raise ValueError("No translatable models")
     return dict(
+        proteome_status="ready" if primary else "no_translatable_models",
         internal_stop_tx=stops,
         incomplete_end_tx=partial,
         representative_proteins=primary,

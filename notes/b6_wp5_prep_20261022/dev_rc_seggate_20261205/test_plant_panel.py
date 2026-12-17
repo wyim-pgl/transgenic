@@ -29,17 +29,18 @@ class Decision(unittest.TestCase):
 
     def test_readonly_freeze(self):
         with tempfile.TemporaryDirectory() as folder:
-            f = Path(folder) / "x"
+            f = Path(folder) / "results/a/HEL/pred.gff3"
+            f.parent.mkdir(parents=True)
             f.write_text("predictions")
             d = p.digest(f)
-            inventory = [dict(species="a", arm="X", path="x", sha256=d)]
-            self.assertEqual(p.verify_inputs(folder, inventory, {("a", "X")})[("a", "X")], f)
+            inventory = [dict(species="a", arm="HEL", path="results/a/HEL/pred.gff3", sha256=d)]
+            self.assertEqual(p.verify_inputs(folder, inventory, {("a", "HEL")})[("a", "HEL")], f)
             for bad in ([], inventory * 2):
                 with self.assertRaises(ValueError):
-                    p.verify_inputs(folder, bad, {("a", "X")})
+                    p.verify_inputs(folder, bad, {("a", "HEL")})
             f.write_text("changed")
             with self.assertRaises(ValueError):
-                p.verify_inputs(folder, inventory, {("a", "X")})
+                p.verify_inputs(folder, inventory, {("a", "HEL")})
 
     def test_longest_translation_per_gene_even_shared_coordinate(self):
         with tempfile.TemporaryDirectory() as d:
@@ -97,10 +98,19 @@ class Decision(unittest.TestCase):
                     dict(species=sp, nuclear_fasta_sha256=p.digest(fa), nuclear_gff_sha256=p.digest(rg))
                 )
                 for arm in arms + (["TG_LR"] if sp == "Zjp" else []):
-                    fi = root / f"{sp}_{arm}.gff"
-                    fi.write_text(gff("chr", int(arm in ("ANN", "HEL"))))
+                    fi = root / p.prediction_path(sp, arm)
+                    fi.parent.mkdir(parents=True)
+                    text = gff("chr", int(arm in ("ANN", "HEL")))
+                    if arm == "MP":
+                        import gzip
+
+                        fi.write_bytes(gzip.compress(text.encode()))
+                    else:
+                        fi.write_text(text)
                     mat.append(dict(species=sp, arm=arm))
-                    inv.append(dict(species=sp, arm=arm, path=fi.name, sha256=p.digest(fi)))
+                    inv.append(
+                        dict(species=sp, arm=arm, path=str(fi.relative_to(root)), sha256=p.digest(fi))
+                    )
             p.write(m / "runs.tsv", mat)
             p.write(m / "assemblies.tsv", groups)
             p.write(root / "freeze.tsv", inv)
@@ -120,3 +130,39 @@ class Decision(unittest.TestCase):
                 if r["baseline"] == "ANN"
             )
             assert len(list(out.glob("*/*.pep"))) == 101
+
+    def test_reference_and_alias_paths_are_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            f = root / "ref/a.nuclear.gff3"
+            f.parent.mkdir()
+            f.write_text("not predictions")
+            inventory = [
+                dict(species="a", arm=arm, path="ref/a.nuclear.gff3", sha256=p.digest(f))
+                for arm in ("HEL", "ANN")
+            ]
+            with self.assertRaises(ValueError):
+                p.verify_inputs(root, inventory, {("a", "HEL"), ("a", "ANN")})
+            for item in inventory:
+                dst = root / "results" / "a" / item["arm"] / "pred.gff3"
+                dst.parent.mkdir(parents=True)
+                dst.symlink_to(f)
+                item["path"] = str(dst.relative_to(root))
+            with self.assertRaises(ValueError):
+                p.verify_inputs(root, inventory, {("a", "HEL"), ("a", "ANN")})
+
+    def test_fragment_is_retained_without_protein(self):
+        with tempfile.TemporaryDirectory() as d:
+            fragment = ("a", "+", ((0, 2),))
+            report = p.proteome({"g": {fragment}}, {fragment: 0}, {"a": "AA"}, Path(d) / "p", {})
+            self.assertEqual(report["representative_proteins"], 0)
+            self.assertEqual(report["proteome_status"], "no_translatable_models")
+
+    def test_stop_before_trailing_partial_codon(self):
+        with tempfile.TemporaryDirectory() as d:
+            key = ("a", "+", ((0, 7),))
+            report = p.proteome(
+                {"g": {key}}, {key: 0}, {"a": "ATGTAAC"}, Path(d) / "p", {"ATG": "M", "TAA": "*"}
+            )
+            self.assertEqual(report["internal_stop_tx"], 1)
+            self.assertEqual((Path(d) / "p").read_text(), ">p1\nMX\n")
