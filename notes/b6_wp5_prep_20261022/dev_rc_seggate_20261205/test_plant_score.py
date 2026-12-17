@@ -110,3 +110,14 @@ class ExactStructures(unittest.TestCase):
                                  for k in ("CDS","transcript")))
             genes,phases,_=sc.read_models(f,{"c":"ATGAAATAA"})
             self.assertEqual(genes[("c","+","g")],set(phases))
+
+    def test_abutting_features_are_not_splice_events(self):
+        fragments=("c","+",((0,3),(3,9)))
+        whole=("c","+",((0,9),))
+        qc=sc.structures({fragments},{whole})
+        self.assertEqual(qc["tx"]["tp"],0)
+        self.assertEqual(qc["single"]["ref"], 1)
+        self.assertEqual(qc["multi"]["ref"], 0)
+        self.assertEqual(qc["ic"]["ref"], 0)
+        self.assertEqual(qc["intron"]["ref"],0)
+        self.assertEqual(sc.introns(((0,3),(3,9),(17,30))), ((9,17),))

@@ -166,7 +166,8 @@ def longest(genes):
 
 
 def introns(ivs):
-    return tuple((x[1],y[0]) for x,y in zip(ivs,ivs[1:]))
+    blocks = union(ivs)
+    return tuple((x[1],y[0]) for x,y in zip(blocks,blocks[1:]))
 
 
 def structures(ref, pred):
@@ -175,9 +176,9 @@ def structures(ref, pred):
         "tx":lambda s:s,
         "exon":lambda s:{(ch,st,x) for ch,st,ivs in s for x in ivs},
         "intron":lambda s:{(ch,st,x) for ch,st,ivs in s for x in introns(ivs)},
-        "ic":lambda s:{(ch,st,introns(ivs)) for ch,st,ivs in s if len(ivs)>1},
-        "single":lambda s:{k for k in s if len(k[2])==1},
-        "multi":lambda s:{k for k in s if len(k[2])>1},
+        "ic":lambda s:{(ch,st,gaps) for ch,st,ivs in s if (gaps:=introns(ivs))},
+        "single":lambda s:{k for k in s if not introns(k[2])},
+        "multi":lambda s:{k for k in s if introns(k[2])},
         "cds_lt1kb":lambda s:{k for k in s if lengths(k)<1000},
         "cds_ge1kb":lambda s:{k for k in s if lengths(k)>=1000},
     }
