@@ -51,7 +51,7 @@ Zjp	TG_DN	results/Zjp/ep4/ANN/TG_DN/pred.gff3	verified	1d0325e78153716cd4ca46786
 Zjp	HEL	results/Zjp/HEL/pred.gff3	waiting	NA	NA	NA
 Zjp	ANN	results/Zjp/ANN/pred.gff3	verified	2dc3717008048c0646242a7298c00ee510843b71342bc9a73633118ac722aab3	27620	dc52d80e466b7a02fd9b5903da2f78bec450a018446b532d04857f7c5be0e9e5
 Zjp	TIB	results/Zjp/TIB/pred.gff3	verified	c71916534320bf084e3018f6230a042e46187a6d2c545353baac736521861dcf	29175	9afb90c5a9c4499402fcb76a33777d2b0c944e5b5b07dd34aa9ea4f3f49e9f44
-Zjp	TG_LR	results/Zjp/ep4/TG_LR/TG_LR/pred.gff3	waiting	NA	NA	NA
+Zjp	TG_LR	results/Zjp/ep4/TG_LR/TG_LR/pred.gff3	verified	4059167ba75213110f94840d96578b4f6e35f9898da98085732ab9f886205e1e	27767	3d952601298798003b4daf36e19aee0e4f4aa5e7dc004e4e46da446e52ee2720
 Zjp	MP	results/Zjp/MP/pred.gff3.gz	waiting	NA	NA	NA
 Zjp	GAL	results/Zjp/GAL/pred.gff3	waiting	NA	NA	NA
 Zjp	TG_PROT	results/Zjp/ep4/TG_PROT/TG_PROT/pred.gff3	waiting	NA	NA	NA
