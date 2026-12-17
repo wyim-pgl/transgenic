@@ -1,0 +1,21 @@
+run	project	strategy	platform	spots	bases	sample	title	original_files
+SRR28830271	PRJNA1105926	RNA-Seq	ILLUMINA	22165775	6649732500	Baishui-40,leaf	RNA-seq of Vitis piasezkii: 48 hpi-replicate 1	PM-BS-48-1-hun_1_1.clean.fq.gz,PM-BS-48-1-hun_1_2.clean.fq.gz
+SRR28830272	PRJNA1105926	RNA-Seq	ILLUMINA	29532548	8859764400	Baishui-40,leaf	RNA-seq of Vitis piasezkii: 24 hpi-replicate 3	PM-BS-24-1-hun_3_1.clean.fq.gz,PM-BS-24-1-hun_3_2.clean.fq.gz
+SRR28830273	PRJNA1105926	RNA-Seq	ILLUMINA	22216796	6665038800	Baishui-40,leaf	RNA-seq of Vitis piasezkii: 24 hpi-replicate 2	PM-BS-24-1-hun_2_1.clean.fq.gz,PM-BS-24-1-hun_2_2.clean.fq.gz
+SRR28830274	PRJNA1105926	RNA-Seq	ILLUMINA	22546588	6763976400	Baishui-40,leaf	RNA-seq of Vitis piasezkii: 24 hpi-replicate 1	PM-BS-24-1-hun_1_1.clean.fq.gz,PM-BS-24-1-hun_1_2.clean.fq.gz
+SRR28830275	PRJNA1105926	RNA-Seq	ILLUMINA	20766349	6229904700	Baishui-40,leaf	RNA-seq of Vitis piasezkii: 12 hpi-replicate 3	PM-BS-12-1-hun_3_1.clean.fq.gz,PM-BS-12-1-hun_3_2.clean.fq.gz
+SRR28830276	PRJNA1105926	RNA-Seq	ILLUMINA	22194711	6658413300	Baishui-40,leaf	RNA-seq of Vitis piasezkii: 12 hpi-replicate 2	PM-BS-12-1-hun_2_1.clean.fq.gz,PM-BS-12-1-hun_2_2.clean.fq.gz
+SRR28830277	PRJNA1105926	RNA-Seq	ILLUMINA	24961850	7488555000	Baishui-40,leaf	RNA-seq of Vitis piasezkii: 12 hpi-replicate 1	PM-BS-12-1-hun_1_1.clean.fq.gz,PM-BS-12-1-hun_1_2.clean.fq.gz
+SRR28830288	PRJNA1105926	RNA-Seq	ILLUMINA	24546473	7363941900	Baishui-40,leaf	RNA-seq of Vitis piasezkii: 0 hpi-replicate 3	PM-BS-0-1-hun_3_1.clean.fq.gz,PM-BS-0-1-hun_3_2.clean.fq.gz
+SRR28830294	PRJNA1105926	RNA-Seq	ILLUMINA	22237083	6671124900	Baishui-40,leaf	RNA-seq of Vitis piasezkii: 72 hpi-replicate 3	PM-BS-72-1-hun_3_1.clean.fq.gz,PM-BS-72-1-hun_3_2.clean.fq.gz
+SRR28830295	PRJNA1105926	RNA-Seq	ILLUMINA	21285975	6385792500	Baishui-40,leaf	RNA-seq of Vitis piasezkii: 72 hpi-replicate 2	PM-BS-72-1-hun_2_1.clean.fq.gz,PM-BS-72-1-hun_2_2.clean.fq.gz
+SRR28830296	PRJNA1105926	RNA-Seq	ILLUMINA	22614966	6784489800	Baishui-40,leaf	RNA-seq of Vitis piasezkii: 72 hpi-replicate 1	PM-BS-72-1-hun_1_1.clean.fq.gz,PM-BS-72-1-hun_1_2.clean.fq.gz
+SRR28830297	PRJNA1105926	RNA-Seq	ILLUMINA	21356595	6406978500	Baishui-40,leaf	RNA-seq of Vitis piasezkii: 48 hpi-replicate 3	PM-BS-48-1-hun_3_1.clean.fq.gz,PM-BS-48-1-hun_3_2.clean.fq.gz
+SRR28830298	PRJNA1105926	RNA-Seq	ILLUMINA	24682211	7404663300	Baishui-40,leaf	RNA-seq of Vitis piasezkii: 48 hpi-replicate 2	PM-BS-48-1-hun_2_1.clean.fq.gz,PM-BS-48-1-hun_2_2.clean.fq.gz
+SRR28830299	PRJNA1105926	RNA-Seq	ILLUMINA	21986953	6596085900	Baishui-40,leaf	RNA-seq of Vitis piasezkii: 0 hpi-replicate 2	PM-BS-0-1-hun_2_1.clean.fq.gz,PM-BS-0-1-hun_2_2.clean.fq.gz
+SRR28830300	PRJNA1105926	RNA-Seq	ILLUMINA	21452967	6435890100	Baishui-40,leaf	RNA-seq of Vitis piasezkii: 0 hpi-replicate 1	PM-BS-0-1-hun_1_1.clean.fq.gz,PM-BS-0-1-hun_1_2.clean.fq.gz
+SRR31308318	PRJNA1178252	RNA-Seq	ILLUMINA	22085544	6584341190	AGIS_01,not collected,not collected,leaf3_RNA	RNA-seq rep3 of Vitis piasezkii	vp3_RNA_R1.fq.gz,vp3_RNA_R2.fq.gz
+SRR31308319	PRJNA1178252	RNA-Seq	ILLUMINA	22366401	6673470329	AGIS_01,not collected,not collected,leaf2_RNA	RNA-seq rep2 of Vitis piasezkii	vp2_RNA_R1.fq.gz,vp2_RNA_R2.fq.gz
+SRR31308320	PRJNA1178252	RNA-Seq	ILLUMINA	22098089	6592554652	AGIS_01,not collected,not collected,leaf1_RNA	RNA-seq rep1 of Vitis piasezkii	vp1_RNA_R1.fq.gz,vp1_RNA_R2.fq.gz
+SRR33464595	PRJNA1258375	RNA-Seq	ILLUMINA	29824064	3012230464	DVIT2027,Leaf	RNA-Seq of Vitis piasezkii DVIT2027 leaves	Piazeskii_S14_L003_R1_001.fastq.gz
+SRR33464596	PRJNA1258375	FL-cDNA	PACBIO_SMRT	282342	658147300	DVIT2027,Leaf	PacBio Iso-Seq reads of Vitis piasezkii DVIT2027 leaves	fl.datastore.bc1006_5p__bc1006_3p.bam
