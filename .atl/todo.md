@@ -8,9 +8,11 @@
 - [ ] **진행 중**. RNA 51건의 중복 및 분자 상태를 확인한다. 단백질 정렬 `6343408`, `6343409`와 실패 4건의 대체 `6343434`에서 48개 조합의 종료 상태·로그·산출물을 검증한다.
 - [x] 22:49 PST 저자가 DeltaAI 잔여 할당 병행 사용을 허용했다. GH200 시험 `3801461` 성공. pgl-gpu, GB10, Pronghorn CPU와 병행하며 TransGenic 재학습은 하지 않는다.
 - [ ] DeltaAI `3801507` 36개 작업에서 47,334개 창, 1,502개 파일의 해시를 검증한다. 외부 예측별 A1에 동일한 DNA 출력을 쓴다.
-- [ ] pgl-gpu의 ANNEVO 4종 출력과 Helixer·Tiberius 진행분 검증, Pronghorn GALBA `6343444`, *Vitis* BRAKER3 `6343450` 점검. 나머지 세 종의 RNA를 준비하고 BRAKER3 실행을 잇는다.
+- [ ] pgl-gpu의 ANNEVO 4종 출력과 Helixer·Tiberius 진행분 검증, Pronghorn GALBA `6343444`, *Vitis* BRAKER3 `6343450`과 *Periploca* `6343455` 점검. 나머지 두 종의 RNA를 준비하고 BRAKER3 실행을 잇는다.
 - [ ] DNA 단독, 별도 장독 입력, 단백질 단독, 공통 RNA와 단백질, 외부 예측 보정을 구분해 실행·검증·집계한다. 비교 불가능한 조건과 막힌 사유는 명시한다.
-- [ ] 전체 환경과 결과를 위키에 반영한다. 종별 대표 후보 선정, 원고 제출, 기존 보관 자료 처리와 새 유료 자원 신청은 별도 결정으로 남긴다.
+- [x] [설치 현황과 중간 결과](https://github.com/wyim-pgl/wiki/blob/fd8886d9d9b6462f270854f21d3c2ae3dc54e1b8/projects/transgenic/updates/2026-12-16e_step0-independent.md) 및 [NCBI 원본과 비용](https://github.com/wyim-pgl/transgenic/blob/610c233d56257f40a3041f61a790c158f38050e3/mydocs/working/independent_plants_20261216/original_rna/README.md)을 기록했다. 원본 이전은 요청하지 않았다.
+- [ ] `SRR16979014`와 `SRR16991519`는 동일한 read 8,187,356개로 1회만 검토한다. 원본 BAM과 분자 이력 확보 전에는 subread를 독립 지지율에 사용하지 않는다. *Vitis*의 전장 자료 범위와 품종 구분, *Cyperus* 동봉 파일의 시료 이력을 확인한다.
+- [ ] `3801653`, `3801673`은 검증된 import 경로로 시작한 *Zoysia*와 *Cyperus* 보정 작업이다. 나머지 종, 도구, 채널별 출력을 검증하고 모든 점수 고정 후 위키를 갱신한다. 종별 대표 후보 선정, 원고 제출, 기존 보관 자료 처리와 새 유료 자원 신청은 별도 결정으로 남긴다.
 
 ## 2026-12-16 현재 진행과 다음 작업
 
