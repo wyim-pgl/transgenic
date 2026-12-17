@@ -15,6 +15,10 @@ def prepare(original, directory):
     # Skipping an overlap can leave a local ID larger than the retained count.
     source = source.replace("if int_gid <= len(self.genes):",
                             "if int_gid != len(self.genes) + 1:", 1)
+    # Upstream replaces the ID throughout the gene block, including the sequence column.
+    source = source.replace("old_id = self.id",
+                            'if self.id in self.sequence: raise ValueError("unsafe sequence name")\n'
+                            '        old_id = self.id', 1)
     marker = "                file.write(g.txt)"
     check = '''
         if any(g.id != f"g{i}" for i,g in enumerate(self.genes, 1)):

@@ -28,8 +28,8 @@ cat "prot/batch_${PROT_ID:?}/${grp}_"{0..11}.faa > "$folder/input.faa"
 echo "$ref  $folder/input.faa" |sha256sum -c -
 echo "GALBA_START $sp $queries";date -Is
 joins="$J/script/${SOURCE_COMMIT:?}"
-echo "964cacd1862e079fa6fbe084eb44fb9f5624caeda60fe0dd1299e921627d84d4  $joins/plant_galba_ids.py" | sha256sum -c -
-echo "347e6c7dd8af1755112af4af93495b46a98402c934399953c5adb52c8199ca3a  $joins/test_plant_galba_ids.py" | sha256sum -c -
+echo "4257d366ee3941f4a70d67daad8a5adb3b13b4ef3bca0b71e6685c3e6d7a9e12  $joins/plant_galba_ids.py" | sha256sum -c -
+echo "fa8dfd7282bc778fe060a007a9e60fb94368e049ea98a1f0aa35fec252451ed3  $joins/test_plant_galba_ids.py" | sha256sum -c -
 singularity exec --cleanenv -B "$joins:/join:ro" -B "$folder:/job" "$J/tool/GALBA.sif" bash -s -- "tg19${sp}" "${SLURM_CPUS_PER_TASK:?}" <<'GAL'
 set -euo pipefail
 cd /job
@@ -38,7 +38,7 @@ python3 /join/plant_galba_ids.py "$gff" /job/lib
 export PYTHONPATH="/job/lib${PYTHONPATH:+:$PYTHONPATH}"
 module=$(python3 -c 'from pygustus import gff_methods as g;print(g.__file__)')
 test "$module" = /job/lib/pygustus/gff_methods.py
-echo "932ea8ca755e5b3977685f90971fbdc72623d3f292b8e7b5e443b02e591d7dd0  $module" | sha256sum -c -
+echo "b76c0d1ad4c1f9dcd5589d91b7f9d05b12359fabd32abd391c284ee5935d82f2  $module" | sha256sum -c -
 python3 /join/test_plant_galba_ids.py "$module"
 export GALBA_ID_QC=/job/join_checks.tsv
 mkdir bin
@@ -50,7 +50,7 @@ export HOME=/job/home; export TMPDIR=/job/tmp;mkdir "$HOME" "$TMPDIR"
 galba.pl --genome=/job/genome.fa --prot_seq=/job/input.faa --species="$1" --gff3 --threads="$2" --workingdir=/job/galba --AUGUSTUS_CONFIG_PATH=/job/config --AUGUSTUS_BIN_PATH=/opt/Augustus/bin --AUGUSTUS_SCRIPTS_PATH=/opt/Augustus/scripts --MINIPROT_PATH=/job/bin
 GAL
 cd "$folder/galba"
-awk '$1=="/job/galba/augustus.hints.gff" && $2>0{n++; print "JOINED_IDS",$2}END{exit n<2}' "$folder/join_checks.tsv"
+awk '$1=="/job/galba/augustus.hints.gff" && $2~/^[1-9][0-9]*$/{n++; print "JOINED_IDS",$2}END{exit n!=2 || NR!=2}' "$folder/join_checks.tsv"
 awk -F'\t' '$3=="gene"{if (g[$9]++) exit 1} $3=="transcript"{if (t[$9]++) exit 1} END{print "FINAL_JOIN",length(g),length(t);if (!length(g) || !length(t)) exit 1}' archive/augustus.hints.gff
 test -s GALBA.log
 tail -n7 GALBA.log

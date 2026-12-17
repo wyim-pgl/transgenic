@@ -5,10 +5,10 @@ import runpy
 from tempfile import TemporaryDirectory
 
 
-def scenario(module):
+def scenario(module,chrom="CM1"):
     def block(num, start, isoforms=1):
         name = f"g{num}"
-        prefix = "CM1\tAUGUSTUS\t"
+        prefix = f"{chrom}\tAUGUSTUS\t"
         suffix = f"\t{start}\t{start+8}\t.\t+\t"
         text = f"# start gene {name}\n{prefix}gene{suffix}.\t{name}\n"
         for t in range(1, isoforms+1):
@@ -44,4 +44,10 @@ def test_unknown_source_rejected():
 if __name__ == "__main__":
     import sys
     scenario(Path(sys.argv[1]))
+    try:
+        scenario(Path(sys.argv[1]), "contig3")
+    except ValueError as exc:
+        assert "sequence name" in str(exc)
+    else:
+        raise AssertionError("unsafe literal replacement was accepted")
     print("UNIQUE_JOIN_TEST_OK")
