@@ -1,0 +1,11 @@
+species	role	accession	prefix_bytes	complete_records	ordinal_headers	transcript_headers	prefix_sha256	ena_fastq
+Zjp	lr_holdout	SRR16979014	262144	338	338	0	c590af14537bd972fc6c0e7583ce0d86fb9d4e8876ff2876c85d52cced6b9b62	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR169/014/SRR16979014/SRR16979014_subreads.fastq.gz
+Zjp	lr_duplicate_check	SRR16991519	262144	338	338	0	e83c944823569cee89fdb8fb12cd0a2bdcebab4ef67ff1dff4c5eb999ca6c388	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR169/019/SRR16991519/SRR16991519_subreads.fastq.gz
+Cro	lr_holdout	SRR21821661	262144	76	76	0	b71e6dbd0d75180494856ba4cc202c46f748ccefc825bc4a3c94294b53d0e46b	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR218/061/SRR21821661/SRR21821661_subreads.fastq.gz
+Zjp	lr_holdout	SRR29758218	262144	468	468	0	a83e48386ad2bb775442935a08ce1ecfa84a67bfcd3194549b7a54bfb8ee16d7	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR297/018/SRR29758218/SRR29758218_subreads.fastq.gz
+Vpi	lr_holdout	SRR33464596	262144	414	414	0	282e5639b1b77fd8d2e4767b07d4c5cb226a48e43ae7fafcf26e9e83fe107b19	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR334/096/SRR33464596/SRR33464596_subreads.fastq.gz
+Zjp	lr_input	SRR35247226	262144	135	0	135	8809f91e8896fc865dda0b001d9ffa27e9e3a8f2cbb404be7711f62d27a8e5e0	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR352/026/SRR35247226/SRR35247226_subreads.fastq.gz
+Zjp	lr_input	SRR35247227	262144	131	0	131	8cdf335a5b0a1661e1751561d89ac6db7febcd4194aadcb4ac21c8de20d4ab8e	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR352/027/SRR35247227/SRR35247227_subreads.fastq.gz
+Zjp	lr_input	SRR35247228	262144	132	0	132	f05343ee26a5a07269c64ddaa15b08e04605f08c5c1e80c9c4fd13507218f0ca	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR352/028/SRR35247228/SRR35247228_subreads.fastq.gz
+Zjp	lr_input	SRR35247229	262144	150	0	150	bf9eeca72179ca2da0d9360e3f06dba70e5852587ab859c89c26387d9a4eefcc	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR352/029/SRR35247229/SRR35247229_subreads.fastq.gz
+Pse	lr_holdout	SRR38033593	262144	408	408	0	923c929e863425c05e22ec7d145ebef3040dcd6e313e3c5a5e4202a9f4c39062	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR380/093/SRR38033593/SRR38033593_subreads.fastq.gz
