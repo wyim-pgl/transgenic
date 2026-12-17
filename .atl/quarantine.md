@@ -17,6 +17,7 @@
 | *Zoysia* PRJNA604914를 등록별 양끝 read로 풀거나 한 라이브러리의 모든 바코드가 같다고 전제 | `pairsZjp19`에서 R1이 누락됐다. 한 accession에 한쪽 read만 있고 파일명 IP2의 R1과 R2는 연속된 등록도 아니다. `pairsZjp19b`는 IP1의 261번째 spot에서 관측 index가 달라 종료했다. [원본 파일명과 매칭 표](https://github.com/wyim-pgl/transgenic/blob/69fb8cd0f4c81215683dfd68f1a14e36179e4d0b/mydocs/working/independent_plants_20261216/execution/zjp_libraries.tsv)를 사용한다. 순번과 방향을 검사하고 양쪽 바코드 전체 순서가 같은 경우만 허용한다. |
 | 경로에 이름이 같은 코드가 있어도 디스크의 파일 하나만 확인 | `3801637`은 실행 전에 철회했다. [실행 코드](https://github.com/wyim-pgl/transgenic/commit/0b233ed0b01c5c790e3788272e67d1678abe98a0)에서 고정 decoder 디렉터리를 앞에 두고 부모·작업 프로세스가 각각 불러온 모듈의 실제 해시를 검사한다. `3801647`은 32개 창의 DNA 바이트와 두 시험의 출력이 일치했다. |
 | 등록 파일의 종류만 보고 모두 BAM으로 요청 | SRR21821661에 포함된 `Cyperus_esculentus.fasta`도 NCBI 종류에 bam으로 표기됐다. 원본 파일명과 MD5를 별도로 대조한다. |
+| 독립 분자 지원을 단순 SRA read 수로 대체 | 2026-12-17 저자 결정으로 유료 원본 전송을 보류했다. read 기준은 별도 진단이며 분자 단위 독립성을 확인하기 전에는 4종의 종합 승리로 집계하지 않는다. |
 
 ## 2026-12-16 다시 시도하기 전에 확인할 사항
 
