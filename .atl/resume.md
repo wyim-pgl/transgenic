@@ -1,5 +1,7 @@
 # Resume — 현재 B6/C2 모델 완성 우선 / B6 본학습 대기 / Delta CPU 사용 가능
 
+- **2026-12-16 22:29 PST.** [Step 0 독립 재검산](../mydocs/working/step0_audit_20261216/README.md) 완료. 저자가 4종 본실험을 승인해 [97개 실행 조건](https://github.com/wyim-pgl/transgenic/blob/800f75fdb38f6b0712890594fc419c799dbfab43/mydocs/working/independent_plants_20261216/manifest/runs.tsv)을 고정했다. GPU 작업 폴더는 `/home/pgl/scratch1/wyim/wp5_decode/a2/independent_20261216`, 대용량 입력·출력은 `/data/sda1/wyim/transgenic_benchmark_20261216`이다. [진행 현황](../notes/b6_wp5_prep_20261022/PROGRESS.md#independent-20261216) · [남은 작업](todo.md) · [주의 사항](quarantine.md)
+
 - **2026-12-16 13:43 PST.** [위치 필터 비교 완료](https://github.com/wyim-pgl/wiki/blob/48179ddbe211ea2f32a817bf3be9818cd349bbe3/projects/transgenic/updates/2026-12-16d_ep4-location-filter.md). 기존 두 염색체의 정확 유전자 287개 순증가, 융합 36개 증가. 이 실험의 실행 작업은 모두 끝났다. 기존 Ep4 유지. [후속 과제](todo.md)와 [재시도 전 확인 사항](quarantine.md)을 먼저 읽는다. [진행 기록](../notes/b6_wp5_prep_20261022/PROGRESS.md#ep4-long-20261216)
 
 - **2026-12-16 10:27 PST.** Ep4 BF16 특징 추출과 FP32 보정층 2 epochs 완료. 최고 dev F1 0.3770, 정확한 구조 59개에서 72개로 증가. 129,024 bp 구간 F1이 0.2069에서 0.2047로 하락해 기존 Ep4 유지. 보정층의 별도 검증과 전장 평가는 보류했다. [검증 기록](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-16-ep4-boundary-decision)

@@ -1225,3 +1225,13 @@ User instruction (10-22): start WP5 preparation items 1 (input/scoring inventory
 - 13:05 PST. 기존 holdout 102개의 4개 조건을 모두 통과했다. [단일 평가 및 별도 검산 `ff82c74`](https://github.com/wyim-pgl/transgenic/blob/ff82c746054b6e3835ecda434c7c73ff7c5722c3/mydocs/working/ep4_long_20261216/README.md). 전사체 F1 0.4101 → 0.4381, 염기 정밀도 0.7806 → 0.7680. Chr4·Chr5 이외의 새 시험 집합은 열지 않는다.
 - 13:21 PST. [기존 두 염색체 비교 코드](https://github.com/wyim-pgl/transgenic/blob/c336a1d29dbb4522a4542609614dc671162ac7f8/notes/b6_wp5_prep_20261022/dev_rc_seggate_20261205/eval_ep4_long_chrom.py)로 Chr4 604개 타일을 재현했다. GFF3 형식과 gffcompare, 원본 점수, K=5 파일 해시, 보정 점수 604개를 검증했다. 정확 유전자 2,449개, 누락 651개, 융합 전사체 50개.
 - 13:36:50 PST. [Chr4·Chr5와 지정 블록 점수 `8d530a8`](https://github.com/wyim-pgl/transgenic/blob/8d530a80afba3dcde2dd33a2ed9cb26820768df3/mydocs/working/ep4_long_20261216/README.md) 및 [위키 `48179dd`](https://github.com/wyim-pgl/wiki/blob/48179ddbe211ea2f32a817bf3be9818cd349bbe3/projects/transgenic/updates/2026-12-16d_ep4-location-filter.md) 반영. 실행 단계 5개 모두 종료 코드 0, 타일 1,482개·전체 및 구간별 수치 재현, 956개 테스트 통과, 25개 건너뜀. 학습 창 안/밖 전사체 F1 0.5759/0.6186. K=5 대비 정확 유전자 6,027 → 6,314, 누락 1,813 → 1,639. 융합 78 → 114개. 새 조합 41개 모두 같은 가닥의 K=5와 겹쳐 현재 필터 적용 대상에서 빠졌다. 후속 설계 결정과 4종 비교 실행 조건은 TODO, 피해야 할 재시도는 quarantine에 남겼다. 새 종과 미사용 시험 자료 보존.
+
+<a id="independent-20261216"></a>
+
+## 2026-12-16 Step 0 독립 검산과 식물 4종 본실험
+
+- 21:49 PST 사용자가 `ssh gpu` 설치, micromamba 사용, 문서 및 매니페스트 작성, 본실험과 필요 시 GB10 보조 사용을 요청했다.
+- [Step 0 감사](../../mydocs/working/step0_audit_20261216/README.md)에서 개발 16개 조건과 시험 블록 37개 조건, GSF 33행을 검증했다. 개발 자료의 일부 겹침과 구조 일치, 빈 타일 수와 전사체 수 및 대안 이소폼과 대표 CDS를 분리했다. 원래 Step 0 코드나 원고는 수정하지 않았다.
+- [고정한 자료 및 조건](https://github.com/wyim-pgl/transgenic/blob/800f75fdb38f6b0712890594fc419c799dbfab43/mydocs/working/independent_plants_20261216/PROTOCOL.md). 실험 브랜치는 `exp/independent-plants-20261216`, 매니페스트 커밋은 `800f75f`다. 기존 Helixer H5를 확인했다. 대문자 핵 염색체 FASTA 104개 총 1,455,646,106 bp에 대한 해시와 GFF3 좌표를 검증했다.
+- 22:29 PST. PGL에서 전용 micromamba 환경과 Helixer, BRAKER3, GALBA 이미지를 준비했다. ANNEVO, Helixer, Tiberius는 1.03 Mb 환경 시험 후 본실험을 시작했다. Pronghorn 입력 준비 `6343403`은 24개 파일의 전체 개수와 해시를 검증했고 본체·batch `COMPLETED 0:0`, `.extern`만 `OUT_OF_MEMORY 0:125`였다. 단백질 정렬 `6343408`, `6343409` 48개는 진행 중이다. 실행 완료 여부는 개별 종료 코드·로그·파일 검증 후 갱신한다.
+- 22:33 PST. miniprot 묶음 5의 네 작업 `6343409_20–23`이 `OUT_OF_MEMORY`로 중단됐다. 실행한 48개 중 나머지 작업은 유지하고, 2만 서열에 대한 두 설정의 출력 바이트가 일치함을 확인한 뒤 실패분은 `6343434_20–23`으로 원본에서 다시 시작했다. 210 GiB에 `-K 128k`를 사용하며 생물학적 필터는 유지한다.
