@@ -8,13 +8,13 @@
 - [x] [RNA 51건 검증 및 두 종 장독 대조](https://github.com/wyim-pgl/transgenic/blob/6ead697efeacbcdae1f2cc6f550ccd7b280d8e93/mydocs/working/independent_plants_20261216/execution/RNA_QC.md). 네 종 모두 short RNA 2천만 쌍씩 추출했다.
 - [ ] 단백질 정렬 `6343408`, `6343409`와 실패 4건의 대체 `6343434`에서 48개 조합의 종료 상태·로그·산출물을 검증한다.
 - [x] 22:49 PST 저자가 DeltaAI 잔여 할당 병행 사용을 허용했다. GH200 시험 `3801461` 성공. pgl-gpu, GB10, Pronghorn CPU와 병행하며 TransGenic 재학습은 하지 않는다.
-- [ ] DeltaAI `3801507` 36개 작업에서 47,334개 창, 1,502개 파일의 해시를 검증한다. 외부 예측별 A1에 동일한 DNA 출력을 쓴다.
+- [x] [DeltaAI DNA 추론 검증](https://github.com/wyim-pgl/transgenic/blob/c0111227e5eb1009e664674b4ebaf22695eb6cd1/mydocs/working/independent_plants_20261216/execution/delta/README.md). `3801507` 36개 작업에서 47,334개 창, 1,502개 파일의 해시를 확인했다. 실행 시간은 9.17 GPU시간이다.
 - [x] ANNEVO 104개 염색체, 전사체 93,127개와 계층·좌표·해시를 확인했다.
-- [ ] Helixer·Tiberius 진행분 검증, Pronghorn GALBA `6343444`, *Vitis* BRAKER3 `6343450`과 *Periploca* `6343455` 점검. 나머지 두 종의 정렬 확인 후 BRAKER3 실행을 잇는다.
+- [ ] Helixer·Tiberius 진행분 검증, Pronghorn GALBA `6343444`, *Vitis* BRAKER3 `6343450`과 *Periploca* `6343455` 점검. *Zoysia* `6343470`, *Cyperus* `6343474`도 실행 중이다.
 - [ ] DNA 단독, 별도 장독 입력, 단백질 단독, 공통 RNA와 단백질, 외부 예측 보정을 구분해 실행·검증·집계한다. 비교 불가능한 조건과 막힌 사유는 명시한다.
 - [x] [설치 현황과 중간 결과](https://github.com/wyim-pgl/wiki/blob/fd8886d9d9b6462f270854f21d3c2ae3dc54e1b8/projects/transgenic/updates/2026-12-16e_step0-independent.md) 및 [NCBI 원본과 비용](https://github.com/wyim-pgl/transgenic/blob/610c233d56257f40a3041f61a790c158f38050e3/mydocs/working/independent_plants_20261216/original_rna/README.md)을 기록했다. 원본 이전은 요청하지 않았다.
 - [x] 12월 17일 저자 결정으로 AWS·GCP 원본 BAM 유료 전달을 보류한다. 중복 등록은 한 표본으로 구분했다. 독립 분자와 원래 주석 제작 이력이 불명확한 경우 장독 지지율은 미확정이다. 그 경우 4종 종합 판정도 보류한다.
-- [ ] `3801653`, `3801673`은 *Zoysia*와 *Cyperus*의 ANNEVO 보정, `3801795`는 *Zoysia* 장독 전용 작업이다. 나머지 종, 도구, 채널별 출력을 검증하고 모든 점수 고정 후 위키를 갱신한다. 종별 대표 후보 선정, 원고 제출, 기존 보관 자료 처리와 새 유료 자원 신청은 별도 결정으로 남긴다.
+- [ ] ANNEVO 보정과 DNA 단독 해독 `3801653`, `3801673`, `3801852`, `3801976`, Helixer 보정 `3801854`, `3801983`, Tiberius 보정 `3801891`, 장독 단독 `3801795`의 모든 파일과 종료 상태를 확인한다. 나머지 종, 도구, 채널별 출력을 검증하고 모든 점수 고정 후 위키를 갱신한다. 종별 대표 후보 선정, 원고 제출, 기존 보관 자료 처리와 새 유료 자원 신청은 별도 결정으로 남긴다.
 
 ## 2026-12-16 현재 진행과 다음 작업
 
