@@ -1,0 +1,11 @@
+{
+  "snapshot": "982c2c055376847f33ff48ae5aabec7cd61860b93c1fa631972929c6159eb26e",
+  "inputs": "02b72a88aafb8603cc7c6e50f1689b64b78555a7f76806f261d9fcb092e85474",
+  "code": "0b39a15c305cb7e1ab7d8519a1ea87298c06ba55b371f6fbe14cbed343d83b65",
+  "scorer": "31d0435231a2e361b755cc2784bdf0a7ca9a367012ca96cc0e8cb00536204452",
+  "reference_opened": false,
+  "outputs": {
+    "count_gap.tsv": "ca99e662ec450c8eefde66bc9d13096627548f7925fd54ece8dc80c5b312e18d",
+    "composition.tsv": "dd4bc3ee7692042028ef9d711c62ae87d953773e4d15b348e57567bc5d73d0f6"
+  }
+}
