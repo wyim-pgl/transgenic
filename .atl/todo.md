@@ -22,8 +22,10 @@
 - [x] ANNEVO 보정·DNA 단독 3종 `3801653`, `3801673`, `3801852`, *Periploca* Helixer 보정 `3801854`, *Zoysia* Tiberius 보정 `3801891`과 장독 단독 `3801795`를 검증했다. *Periploca* 단백질 입력과 통합 입력의 시험 `3802830`에서 32개 창 전부 재계산했다.
 - [x] [50개 출력과 검증 현황](https://github.com/wyim-pgl/transgenic/blob/f443c2c7e91044cadfca560ff3e4b491bdfa1237/mydocs/working/independent_plants_20261216/STATUS.md). *Vitis* ANNEVO 보정 `3801976`, Helixer 보정 `3801983`·`3802215`·`3802399`, *Cyperus* Tiberius 보정 `3802338` 모두 검증했다.
 - [x] [59개 검증 결과](https://github.com/wyim-pgl/transgenic/blob/53d2c6bb911a7f8c4dab2c428fe7684891198105/mydocs/working/independent_plants_20261216/STATUS.md). Tiberius 보정 *Vitis* `3802863`, *Periploca* `3803178` 및 단백질 단독과 RNA 통합 *Periploca* `3802845`의 모든 파일과 종료 상태를 확인했다.
-- [ ] 단백질 단독과 RNA 통합 *Vitis* `3803182`, *Zoysia* `3803484`, BRAKER3 보정 `3803825`·`3804308`·`3804518`·`3805033`의 모든 파일과 종료 상태를 대조한다. 나머지 종, 도구, 채널별 출력을 검증하고 모든 점수 고정 후 위키를 갱신한다. 종별 대표 후보 선정, 원고 제출, 기존 보관 자료 처리와 새 유료 자원 신청은 별도 결정으로 남긴다.
+- [x] [75개 출력 검증](https://github.com/wyim-pgl/transgenic/blob/7619f6691d894ce57c44a8c6097a92b67729b558/mydocs/working/independent_plants_20261216/STATUS.md). 단백질 및 RNA 조건 `3803182`·`3803484`와 *Cyperus* 및 *Periploca* BRAKER3 보정 `3803825`·`3804518`에서 전체 창과 염색체를 확인했다.
+- [ ] *Vitis*·*Zoysia* BRAKER3 보정 `3804308`·`3805033`의 남은 조각이 정상 종료되면 각 3개 출력을 병합한다. 나머지 종, 도구, 채널별 출력을 검증하고 모든 점수 고정 후 위키를 갱신한다. 종별 대표 후보 선정, 원고 제출, 기존 보관 자료 처리와 새 유료 자원 신청은 별도 결정으로 남긴다.
 - [x] [62개 출력 검증](https://github.com/wyim-pgl/transgenic/blob/f6341dab5dc7848c0a59d4df9f3f4f534486d296/mydocs/working/independent_plants_20261216/STATUS.md). *Cyperus*의 `3802867`, `6343474_1`과 54개 염색체 파일을 대조했다. [반복서열 및 CDS 길이 분포](https://github.com/wyim-pgl/transgenic/blob/b06d3f511a39bae442aa678c00c9e5a1856578aa/mydocs/working/independent_plants_20261216/repeat/README.md)는 정답 주석을 읽지 않고 두 구현에서 160개 집계가 일치하는지 확인했다.
+- [ ] *Zoysia* GALBA `6343444_0`이 실제 시간 초과되면 `6343791` 검증 정렬의 재사용은 저자 결정에 따른다. 승인 없이 중간 결과를 사용하지 않는다.
 - [ ] 저자 요청으로 원본을 보존한 반복서열 가상 필터 효과를 비교한다. 97개 검증과 원래 채점 완료 후 `plant_repeat_support.py`로 같은 가닥 참조 일치와 겹침, RNA·단백질 관측, 오탐 감소와 정답 손실, 1 Mb 구간별 95% 구간을 검증한다. 기존 등록 기준은 바꾸지 않는다.
 
 ## 2026-12-16 현재 진행과 다음 작업
