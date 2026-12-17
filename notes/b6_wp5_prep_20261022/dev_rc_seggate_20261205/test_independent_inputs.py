@@ -21,3 +21,33 @@ class Preparation(unittest.TestCase):
         for data in (rows+rows,rows[:1],[],[">AC2.1","AGCCUXX"]):
             with self.assertRaises(ValueError):
                 write_fasta(data,keep,StringIO())
+
+    def test_reject_unpinned_aliases_wrong_units_and_illegal_strand(self):
+        import independent_inputs as tool
+        from pathlib import Path
+        import tempfile
+        row="Chr2\tassembled-molecule\t2\tChromosome\tAC2.1\t<>\tna\tAlternate Assembly\t9\tna"
+        self.assertEqual(targets([row]),{})
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"input.txt"
+            p.write_text(row)
+            with self.assertRaises(ValueError):
+                tool.verified_targets(p,"Cro")
+        with self.assertRaises(ValueError):
+            tool.check_cds(["Chr2","src","CDS","1","9",".","?",".","ID=test"])
+
+    def test_publish_checks_preexisting_output(self):
+        import independent_inputs as tool
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)
+            a,b=p/"new",p/"final"
+            a.write_bytes(b"same")
+            b.write_bytes(b"same")
+            tool.publish(a,b)
+            self.assertEqual(b.read_bytes(),b"same")
+            a.write_bytes(b"changed")
+            with self.assertRaises(FileExistsError):
+                tool.publish(a,b)
+            self.assertEqual(b.read_bytes(),b"same")
