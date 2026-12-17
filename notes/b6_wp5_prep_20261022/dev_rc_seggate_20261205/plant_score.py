@@ -233,8 +233,9 @@ def block_counts(ref, pred, order, size=MB):
     return counts
 
 
-def weights(index, reps=10000):
-    rng = np.random.default_rng(20261216)
+def weights(index, reps=10000, rng=None):
+    if rng is None:
+        rng = np.random.default_rng(20261216)
     results = np.empty((reps,len(index)),dtype=np.int16)
     by_chrom = defaultdict(list)
     for (ch,i),col in index.items():
