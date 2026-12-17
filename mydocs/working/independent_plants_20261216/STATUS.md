@@ -1,15 +1,15 @@
 # 식물 4종 벤치마크 실행 현황
 
-2026-12-17 13:05 PST · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [출력별 SHA-256](execution/predictions.tsv)
+2026-12-17 13:57 PST · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [출력별 SHA-256](execution/predictions.tsv)
 
-**네 종의 DNA 단독 예측 16건을 모두 검증했다. 전체 97개 조건 중 최종 GFF3 65개가 검증됐다.** 검사한 104개 핵 염색체에서 TransGenic은 95,697개, Helixer는 117,663개, ANNEVO는 93,127개, Tiberius는 107,867개 전사체를 예측했다. 이 수는 출력 규모를 나타낸다. 예측 정확도는 모든 결과를 고정한 뒤 한 번에 비교한다.
+**네 종의 DNA 단독 예측 16건을 모두 검증했다. 전체 97개 조건 중 최종 GFF3 75개가 검증됐다.** 검사한 104개 핵 염색체에서 TransGenic은 95,697개, Helixer는 117,663개, ANNEVO는 93,127개, Tiberius는 107,867개 전사체를 예측했다. 이 수는 출력 규모를 나타낸다. 예측 정확도는 모든 결과를 고정한 뒤 한 번에 비교한다.
 
 [반복서열과 예측 길이의 구성 비교](repeat/README.md)에서 Helixer와 TransGenic의 예측 수 차이 21,966개 중 CDS 절반 이상이 반복서열인 구간의 순차이는 5,290개였다. 이 분석에는 참조 주석을 쓰지 않았다. 가상 필터가 줄이는 참조 불일치와 손실되는 정답 수는 전체 자료를 고정한 뒤 별도로 평가한다.
 
 ## 현재 출력
 
 - [종별 표](execution/verified_counts.tsv)의 열은 *Vitis piasezkii*, *Periploca sepium*, *Zoysia japonica*, *Cyperus rotundus* 순이다. `waiting`은 최종 경로에 파일이 없는 상태로 실행 중인 작업도 포함한다. `unverified`는 최종 경로에 파일이 있으나 아직 검증을 마치지 않은 상태다. `NA`는 등록 대상에 없는 조건이다.
-- [전장 예측](manifest/runs.tsv)은 DNA 단독 16건, 장독 단독 1건, 단백질 12건, RNA와 단백질 통합 8건, 외부 예측 보정 60건이다. BRAKER3 네 종을 검증했다. 남은 32건은 *Vitis*와 *Zoysia*의 단백질·RNA 조건 4건, BRAKER3 보정 12건, GALBA 4건과 그 보정 12건이다.
+- [전장 예측](manifest/runs.tsv)은 DNA 단독 16건, 장독 단독 1건, 단백질 12건, RNA와 단백질 통합 8건, 외부 예측 보정 60건이다. DNA 단독 16건, 장독 단독 1건, 단백질 8건, RNA와 단백질 통합 8건, 보정 42건을 검증했다. 네 종에서 단백질 단독과 통합 조건을 모두 확인했다. 남은 22건은 *Vitis* 및 *Zoysia*의 BRAKER3 보정 6건과 GALBA 원본·보정 16건이다.
 - TransGenic DNA 단독은 핵 염색체 47,334개 창의 점수로 해독했다. ANNEVO 보정은 네 종에서 A1(경계 점수 보정) 98,403개, B(합성 채널) 99,169개, Hybrid(두 방식 결합) 101,459개다. *Zoysia*의 장독 단독 결과는 27,767개다.
 - [실행 순서](execution/RUNBOOK.md) · [명령과 환경](execution/README.md) · [DNA 자료 검증](execution/delta/README.md) · [DeltaAI 실행 명세](execution/delta_jobs.tsv)
 

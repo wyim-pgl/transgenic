@@ -5,8 +5,8 @@ Vpi	ANN	results/Vpi/ANN/pred.gff3	verified	10e840de0a78328b4e666f8079ae64957e5d3
 Vpi	TIB	results/Vpi/TIB/pred.gff3	verified	554af3b539e582e582df3b86aa8403f32f0e4ead9ec2f8c4f98fec2d8aa7d2a6	32076	1ecd4dcbf8b16cb1f6f98fa9f1bf2770fdecab2eb6af96283dd6137802634960
 Vpi	MP	results/Vpi/MP/pred.gff3.gz	verified	5773b628bf0152d3aa41373e12ec828ec769e8875124db1dd5717781caedd843	2601104	a1880e600e3248d55bc9fa777fd96177e61ebf880026c9730359124fc7f4b6ac
 Vpi	GAL	results/Vpi/GAL/pred.gff3	waiting	NA	NA	NA
-Vpi	TG_PROT	results/Vpi/ep4/TG_PROT/TG_PROT/pred.gff3	waiting	NA	NA	NA
-Vpi	TG_EV	results/Vpi/ep4/TG_EV/TG_EV/pred.gff3	waiting	NA	NA	NA
+Vpi	TG_PROT	results/Vpi/ep4/TG_PROT/TG_PROT/pred.gff3	verified	18413a615261fae858ab892c9c6e813bc70619d6e750cd5164e77812d7a68c21	29681	7861fbcf9d18406bb749ccea51a5a2d5604955a065a2cba6d6b0f4a546c7b2aa
+Vpi	TG_EV	results/Vpi/ep4/TG_EV/TG_EV/pred.gff3	verified	5291e5ea418e4acec9ef2622b51ff6c8de6bf50a7b9908db2686b4fc8ff8fa4f	28567	e8e646ae24dbf199a11b5f409d283df82bf5be3cd09704ab4683d38c3c1e506e
 Vpi	BR3	results/Vpi/BR3/pred.gff3	verified	b4114c4b3b6dd63288a80ac5dae483783e50d2c9a242fe413288a6b3ec93095c	23819	3560ecf3ce0c1c14ae806c4a2dc8f3fc5e41042b7bb4861dc2757dd73224e52a
 Vpi	A1_HEL	results/Vpi/ep4/HEL/A1_HEL/pred.gff3	verified	3411206577e7c6003c764db316ede781aab44c23a0663664a7b20c9fbb15b4ef	28253	674f470e7f2d54c2a35a77574e6a47856df0df1a1e79f85174c9dbc897590f6a
 Vpi	B_lr_ont_HEL	results/Vpi/ep4/HEL/B_lr_ont_HEL/pred.gff3	verified	d05e9cf728e8efe852e7360872663e17ac1e0911ab43fe9567d3e35f02a5058a	28382	674f470e7f2d54c2a35a77574e6a47856df0df1a1e79f85174c9dbc897590f6a
@@ -44,9 +44,9 @@ Pse	Hybrid_ANN	results/Pse/ep4/ANN/Hybrid_ANN/pred.gff3	verified	96b26b305551593
 Pse	A1_GAL	results/Pse/ep4/GAL/A1_GAL/pred.gff3	waiting	NA	NA	NA
 Pse	B_lr_ont_GAL	results/Pse/ep4/GAL/B_lr_ont_GAL/pred.gff3	waiting	NA	NA	NA
 Pse	Hybrid_GAL	results/Pse/ep4/GAL/Hybrid_GAL/pred.gff3	waiting	NA	NA	NA
-Pse	A1_BR3	results/Pse/ep4/BR3/A1_BR3/pred.gff3	waiting	NA	NA	NA
-Pse	B_lr_ont_BR3	results/Pse/ep4/BR3/B_lr_ont_BR3/pred.gff3	waiting	NA	NA	NA
-Pse	Hybrid_BR3	results/Pse/ep4/BR3/Hybrid_BR3/pred.gff3	waiting	NA	NA	NA
+Pse	A1_BR3	results/Pse/ep4/BR3/A1_BR3/pred.gff3	verified	2f1659348b2a7f9678c9d5fb931d378440af91bcedc29daff16954671fb53725	19193	9436d3e12cb3a4828de98e86b4e417f6fe7eee9c8ed79fd0205edd0ebb3169c5
+Pse	B_lr_ont_BR3	results/Pse/ep4/BR3/B_lr_ont_BR3/pred.gff3	verified	920f5143a69b18d1cb3c1b7a3e45169c00a8a4d4d40527b14c36aa989738cdd3	19233	9436d3e12cb3a4828de98e86b4e417f6fe7eee9c8ed79fd0205edd0ebb3169c5
+Pse	Hybrid_BR3	results/Pse/ep4/BR3/Hybrid_BR3/pred.gff3	verified	e73ceb404df09535875f6f47b0e1f1b63d8f41e5839840429f802e770ad4be20	19702	9436d3e12cb3a4828de98e86b4e417f6fe7eee9c8ed79fd0205edd0ebb3169c5
 Zjp	TG_DN	results/Zjp/ep4/ANN/TG_DN/pred.gff3	verified	1d0325e78153716cd4ca467866043d39469f9fecadd018a980d5347fdfcc6f55	28225	1ed948d8dde8e5490b43962393ed8a11b5076a60d876a45cefba9801b683b0c3
 Zjp	HEL	results/Zjp/HEL/pred.gff3	verified	1cd9aa4f4dd5c27ecc8e9667de85195a6248950a85f7f734e30f10f28a92d9e0	33903	92f73e47c6f001e3dd44bd53756a5ed1372f330271db11853b5e67ba3b390d0e
 Zjp	ANN	results/Zjp/ANN/pred.gff3	verified	2dc3717008048c0646242a7298c00ee510843b71342bc9a73633118ac722aab3	27620	dc52d80e466b7a02fd9b5903da2f78bec450a018446b532d04857f7c5be0e9e5
@@ -54,8 +54,8 @@ Zjp	TIB	results/Zjp/TIB/pred.gff3	verified	c71916534320bf084e3018f6230a042e46187
 Zjp	TG_LR	results/Zjp/ep4/TG_LR/TG_LR/pred.gff3	verified	4059167ba75213110f94840d96578b4f6e35f9898da98085732ab9f886205e1e	27767	3d952601298798003b4daf36e19aee0e4f4aa5e7dc004e4e46da446e52ee2720
 Zjp	MP	results/Zjp/MP/pred.gff3.gz	verified	f9e6a19c2629a25d92b38de83e8a3ac8d9180173413c18f16859ca92843a666d	2703968	6c143c0b5d870467c733ee2e80affd06c1cdf528c078ff224ade1aa18efb5945
 Zjp	GAL	results/Zjp/GAL/pred.gff3	waiting	NA	NA	NA
-Zjp	TG_PROT	results/Zjp/ep4/TG_PROT/TG_PROT/pred.gff3	waiting	NA	NA	NA
-Zjp	TG_EV	results/Zjp/ep4/TG_EV/TG_EV/pred.gff3	waiting	NA	NA	NA
+Zjp	TG_PROT	results/Zjp/ep4/TG_PROT/TG_PROT/pred.gff3	verified	f38a8fbfa1157bf60bea0e37a6ed62a421cba68b068845e234870c65ef1e1106	29848	38d459beab079be6eb487a232ed9db0661ef4a59a9fe28899306d6a5ca9a9fc1
+Zjp	TG_EV	results/Zjp/ep4/TG_EV/TG_EV/pred.gff3	verified	8a5387ff10d9ddb348812d68316b0c9b6a63643221dc68939642a8210fc68898	29185	842f4cdf530fc985b0280493352dabffcb2379cb02a1eb11f2a668a428aa4923
 Zjp	BR3	results/Zjp/BR3/pred.gff3	verified	ca605fc739b5ec455bb408d9c593e4678c1380a6d270dd3a42b3f421706f35cd	34476	3437b0fb69af7273bdb836ac182d4303343502d6a4c1be44f8c7e76e314ae0be
 Zjp	A1_HEL	results/Zjp/ep4/HEL/A1_HEL/pred.gff3	verified	dd9c45f36ffa7d4fcb95600c2c9f90268d2fb811741d640645b74b0481d3f842	29247	8334b3c99268d5efe81e8fa73cf3d5247ad3cbe14d61a37e47dbd5b5b58d8db6
 Zjp	B_lr_ont_HEL	results/Zjp/ep4/HEL/B_lr_ont_HEL/pred.gff3	verified	b96db1861aee1ab27ce35ff3c05947a58a4fe412b2d0d5c129ebc7a58927b7b1	29282	8334b3c99268d5efe81e8fa73cf3d5247ad3cbe14d61a37e47dbd5b5b58d8db6
@@ -93,6 +93,6 @@ Cro	Hybrid_ANN	results/Cro/ep4/ANN/Hybrid_ANN/pred.gff3	verified	045be5f95a928b4
 Cro	A1_GAL	results/Cro/ep4/GAL/A1_GAL/pred.gff3	waiting	NA	NA	NA
 Cro	B_lr_ont_GAL	results/Cro/ep4/GAL/B_lr_ont_GAL/pred.gff3	waiting	NA	NA	NA
 Cro	Hybrid_GAL	results/Cro/ep4/GAL/Hybrid_GAL/pred.gff3	waiting	NA	NA	NA
-Cro	A1_BR3	results/Cro/ep4/BR3/A1_BR3/pred.gff3	waiting	NA	NA	NA
-Cro	B_lr_ont_BR3	results/Cro/ep4/BR3/B_lr_ont_BR3/pred.gff3	waiting	NA	NA	NA
-Cro	Hybrid_BR3	results/Cro/ep4/BR3/Hybrid_BR3/pred.gff3	waiting	NA	NA	NA
+Cro	A1_BR3	results/Cro/ep4/BR3/A1_BR3/pred.gff3	verified	049d19a9d666f225c1976d97239ecd267fe6a0ec4268f7b460dc6a618d244399	22823	1cf678c794fed8d0416e712d6670e974df11c84bb3d9dd6d28e56c6e00528358
+Cro	B_lr_ont_BR3	results/Cro/ep4/BR3/B_lr_ont_BR3/pred.gff3	verified	c2a886c0c6c7ce46b6f3c9b42f9a3ce5f350cc49ec24281b16370e4a2bbf9722	23035	1cf678c794fed8d0416e712d6670e974df11c84bb3d9dd6d28e56c6e00528358
+Cro	Hybrid_BR3	results/Cro/ep4/BR3/Hybrid_BR3/pred.gff3	verified	1801dbdc0a3676cfbf76e1160c72f3315f0b69f4c7a33eff5b945cf44c6e52cb	23849	1cf678c794fed8d0416e712d6670e974df11c84bb3d9dd6d28e56c6e00528358
