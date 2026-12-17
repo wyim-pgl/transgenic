@@ -32,9 +32,9 @@ Pse	GAL	results/Pse/GAL/pred.gff3	waiting	NA	NA	NA
 Pse	TG_PROT	results/Pse/ep4/TG_PROT/TG_PROT/pred.gff3	waiting	NA	NA	NA
 Pse	TG_EV	results/Pse/ep4/TG_EV/TG_EV/pred.gff3	waiting	NA	NA	NA
 Pse	BR3	results/Pse/BR3/pred.gff3	waiting	NA	NA	NA
-Pse	A1_HEL	results/Pse/ep4/HEL/A1_HEL/pred.gff3	waiting	NA	NA	NA
-Pse	B_lr_ont_HEL	results/Pse/ep4/HEL/B_lr_ont_HEL/pred.gff3	waiting	NA	NA	NA
-Pse	Hybrid_HEL	results/Pse/ep4/HEL/Hybrid_HEL/pred.gff3	waiting	NA	NA	NA
+Pse	A1_HEL	results/Pse/ep4/HEL/A1_HEL/pred.gff3	verified	785eaef4cb4b51113b00f11096e1a553b45dda7de1ac97780acf8ac9745f4f03	19492	756d64500d99c53f474dd568775d61b25a467b7ba71aa9fc66559351bb923c33
+Pse	B_lr_ont_HEL	results/Pse/ep4/HEL/B_lr_ont_HEL/pred.gff3	verified	91265b3e87b2b5dc9b8da9813d12c59db51bcd7f31d2a86b2680a2287ca93c37	19738	756d64500d99c53f474dd568775d61b25a467b7ba71aa9fc66559351bb923c33
+Pse	Hybrid_HEL	results/Pse/ep4/HEL/Hybrid_HEL/pred.gff3	verified	ccf47bb35adcaf3172df98738e9f02151dd92cde9f6b0b4d13571a92775bcf3a	20521	756d64500d99c53f474dd568775d61b25a467b7ba71aa9fc66559351bb923c33
 Pse	A1_TIB	results/Pse/ep4/TIB/A1_TIB/pred.gff3	waiting	NA	NA	NA
 Pse	B_lr_ont_TIB	results/Pse/ep4/TIB/B_lr_ont_TIB/pred.gff3	waiting	NA	NA	NA
 Pse	Hybrid_TIB	results/Pse/ep4/TIB/Hybrid_TIB/pred.gff3	waiting	NA	NA	NA
