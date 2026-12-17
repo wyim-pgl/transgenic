@@ -51,3 +51,13 @@ class Preparation(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 tool.publish(a,b)
             self.assertEqual(b.read_bytes(),b"same")
+
+    def test_coordinate_only_reference_preserves_unknown_phase(self):
+        import independent_inputs as tool
+        row=["Chr01","src","CDS","1","9",".","+",".","Parent=a"]
+        for species in ("Cro","Zjp"):
+            tool.check_cds(row,species)
+            self.assertEqual(row[7],".")
+        for species in ("Vpi","Pse"):
+            with self.assertRaises(ValueError):
+                tool.check_cds(row,species)

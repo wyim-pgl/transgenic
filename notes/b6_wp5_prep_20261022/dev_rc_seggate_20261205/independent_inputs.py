@@ -68,8 +68,10 @@ def verified_targets(path,code):
     return targets(raw.decode().splitlines())
 
 
-def check_cds(row):
-    if row[6] not in ("+","-") or row[7] not in ("0","1","2"):
+def check_cds(row,code=None):
+    # Two published chromosome references report coordinates but no phase.
+    missing = code in ("Cro","Zjp") and row[7]=="."
+    if row[6] not in ("+","-") or (not missing and row[7] not in ("0","1","2")):
         raise ValueError(f"Bad CDS strand or phase {row[:8]}")
 
 
@@ -136,7 +138,7 @@ def prepare(row,parent,stage):
             if not 1<=int(f[3])<=int(f[4])<=sizes[f[0]]:
                 raise ValueError(f"Bad interval {f[:6]}")
             if f[2]=="CDS":
-                check_cds(f)
+                check_cds(f,code)
                 cds[f[0]]+=1
             dst.write("\t".join(f)+"\n")
     if cds.keys()!=keep.keys():
