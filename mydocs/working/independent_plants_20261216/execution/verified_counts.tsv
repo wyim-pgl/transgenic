@@ -8,9 +8,9 @@ protein	GAL	waiting	waiting	waiting	waiting	0	4
 protein	TG_PROT	waiting	waiting	waiting	waiting	0	4
 ETP	TG_EV	waiting	waiting	waiting	waiting	0	4
 ETP	BR3	waiting	waiting	waiting	waiting	0	4
-refinement	A1_HEL	28253	19492	waiting	23139	3	4
-refinement	B_lr_ont_HEL	28382	19738	waiting	23701	3	4
-refinement	Hybrid_HEL	29631	20521	waiting	24683	3	4
+refinement	A1_HEL	28253	19492	29247	23139	4	4
+refinement	B_lr_ont_HEL	28382	19738	29282	23701	4	4
+refinement	Hybrid_HEL	29631	20521	30276	24683	4	4
 refinement	A1_TIB	waiting	waiting	28824	22946	2	4
 refinement	B_lr_ont_TIB	waiting	waiting	28728	23366	2	4
 refinement	Hybrid_TIB	waiting	waiting	29234	24169	2	4
