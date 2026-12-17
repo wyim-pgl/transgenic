@@ -1,5 +1,5 @@
 species	arm	path	state	sha256	transcripts	receipt
-Vpi	TG_DN	results/Vpi/ep4/ANN/TG_DN/pred.gff3	waiting	NA	NA	NA
+Vpi	TG_DN	results/Vpi/ep4/ANN/TG_DN/pred.gff3	verified	536f8e0f24a8f1cc7ce9a60840eb1932762103e60802a64dbe6ba5f095e7e550	26862	f88f67b2757b1ac64ad5be8ebc9740ecc132dcfa31873d91f4abfd87edd528ab
 Vpi	HEL	results/Vpi/HEL/pred.gff3	verified	04a7dcee6d5f6e61daba27956f4ab69bee84024ebe7afaafd12e2919a2e070fb	32519	9ff84d0ebf72bcd9976bbf598dfa1c9ff7c8f113530ef801843145c4e828c3f5
 Vpi	ANN	results/Vpi/ANN/pred.gff3	verified	10e840de0a78328b4e666f8079ae64957e5d3c3ed5e336a69be36d5e47f269d8	23582	f13d11f2afa1634109c3f0809166dc0eb750588ef7d255941cf8c449437c3459
 Vpi	TIB	results/Vpi/TIB/pred.gff3	verified	554af3b539e582e582df3b86aa8403f32f0e4ead9ec2f8c4f98fec2d8aa7d2a6	32076	1ecd4dcbf8b16cb1f6f98fa9f1bf2770fdecab2eb6af96283dd6137802634960
@@ -14,9 +14,9 @@ Vpi	Hybrid_HEL	results/Vpi/ep4/HEL/Hybrid_HEL/pred.gff3	waiting	NA	NA	NA
 Vpi	A1_TIB	results/Vpi/ep4/TIB/A1_TIB/pred.gff3	waiting	NA	NA	NA
 Vpi	B_lr_ont_TIB	results/Vpi/ep4/TIB/B_lr_ont_TIB/pred.gff3	waiting	NA	NA	NA
 Vpi	Hybrid_TIB	results/Vpi/ep4/TIB/Hybrid_TIB/pred.gff3	waiting	NA	NA	NA
-Vpi	A1_ANN	results/Vpi/ep4/ANN/A1_ANN/pred.gff3	waiting	NA	NA	NA
-Vpi	B_lr_ont_ANN	results/Vpi/ep4/ANN/B_lr_ont_ANN/pred.gff3	waiting	NA	NA	NA
-Vpi	Hybrid_ANN	results/Vpi/ep4/ANN/Hybrid_ANN/pred.gff3	waiting	NA	NA	NA
+Vpi	A1_ANN	results/Vpi/ep4/ANN/A1_ANN/pred.gff3	verified	9c8c3a376a8e054d8bfc3776a7a362b825f01eb65f50b975f0feea58facc66e5	27660	f88f67b2757b1ac64ad5be8ebc9740ecc132dcfa31873d91f4abfd87edd528ab
+Vpi	B_lr_ont_ANN	results/Vpi/ep4/ANN/B_lr_ont_ANN/pred.gff3	verified	07fc157e2263a5c1738d33874078c9d372788bf0e06069540621a9f6d3343c83	27822	f88f67b2757b1ac64ad5be8ebc9740ecc132dcfa31873d91f4abfd87edd528ab
+Vpi	Hybrid_ANN	results/Vpi/ep4/ANN/Hybrid_ANN/pred.gff3	verified	4770b202874287979da8dfbae5782e4c2aaef0cc365569bf3e5853015603d89c	28556	f88f67b2757b1ac64ad5be8ebc9740ecc132dcfa31873d91f4abfd87edd528ab
 Vpi	A1_GAL	results/Vpi/ep4/GAL/A1_GAL/pred.gff3	waiting	NA	NA	NA
 Vpi	B_lr_ont_GAL	results/Vpi/ep4/GAL/B_lr_ont_GAL/pred.gff3	waiting	NA	NA	NA
 Vpi	Hybrid_GAL	results/Vpi/ep4/GAL/Hybrid_GAL/pred.gff3	waiting	NA	NA	NA
@@ -26,7 +26,7 @@ Vpi	Hybrid_BR3	results/Vpi/ep4/BR3/Hybrid_BR3/pred.gff3	waiting	NA	NA	NA
 Pse	TG_DN	results/Pse/ep4/ANN/TG_DN/pred.gff3	verified	479ccd40394698a168b9f69c739149fe43395b6c2e1ae026e42818f723e35c01	18616	f35b81ebb9f471831a21bd0fcbf515e38c2b62313c8b6acc548bcb769c315e55
 Pse	HEL	results/Pse/HEL/pred.gff3	verified	d29026e832519caae230251731bdad01626b3a192bdf80cac26b2d18ef6170fb	23353	61ba52318362ba9899fa70ddd7ddbe63b23543eb20f3908c86b9c390b74ca111
 Pse	ANN	results/Pse/ANN/pred.gff3	verified	4a4097b80fdd056e9b36d4c8408a22ccc0372f88e0bbd0a29b8284c5521d3c60	18472	0e1e9aa23ade9e2be16bf7686f8ac8cc3a09be19fddcc0215b3d4d3f51b3f254
-Pse	TIB	results/Pse/TIB/pred.gff3	waiting	NA	NA	NA
+Pse	TIB	results/Pse/TIB/pred.gff3	unverified	NA	NA	NA
 Pse	MP	results/Pse/MP/pred.gff3.gz	verified	f9e0ff4680e0476de0310575cd8870050eea13b8c838be1229b45412eedad8d8	2492402	1479dc1e605e75276762d2945262e2812eb4cedf61b5517d45efe7b22ffde0a6
 Pse	GAL	results/Pse/GAL/pred.gff3	waiting	NA	NA	NA
 Pse	TG_PROT	results/Pse/ep4/TG_PROT/TG_PROT/pred.gff3	waiting	NA	NA	NA
