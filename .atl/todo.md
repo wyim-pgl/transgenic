@@ -15,8 +15,10 @@
 - [x] *Zoysia*·*Cyperus*·*Periploca*의 DNA 단독 및 ANNEVO 보정 3종, *Zoysia* 장독 단독 결과의 전체 염색체와 병합을 검증했다.
 - [ ] [실행 절차](https://github.com/wyim-pgl/transgenic/blob/d08b13ea17f8e2213850bfe073a777596186ee28/mydocs/working/independent_plants_20261216/execution/RUNBOOK.md)에 따라 남은 조건의 예측, 해시, 짝 비교 및 단백질 평가를 마치고 미확정 항목을 구분한다.
 - [x] [설치 현황과 중간 결과](https://github.com/wyim-pgl/wiki/blob/fd8886d9d9b6462f270854f21d3c2ae3dc54e1b8/projects/transgenic/updates/2026-12-16e_step0-independent.md) 및 [NCBI 원본과 비용](https://github.com/wyim-pgl/transgenic/blob/610c233d56257f40a3041f61a790c158f38050e3/mydocs/working/independent_plants_20261216/original_rna/README.md)을 기록했다. 원본 이전은 요청하지 않았다.
+- [x] [공개 PacBio 10개 파일의 전체 식별 정보](https://github.com/wyim-pgl/transgenic/blob/3681dd13ade306b6f3a146032eb024fd08330b11/mydocs/working/independent_plants_20261216/execution/RNA_QC.md) 및 [위키](https://github.com/wyim-pgl/wiki/blob/d8b36e3c1f46f727e550c64500b222801dddf922/projects/transgenic/updates/2026-12-17b_pacbio-identifiers.md)에 입력, 검증 후보, 중복 대조의 차이를 정리했다.
 - [x] 12월 17일 저자 결정으로 AWS·GCP 원본 BAM 유료 전달을 보류한다. 중복 등록은 한 표본으로 구분했다. 독립 분자와 원래 주석 제작 이력이 불명확한 경우 장독 지지율은 미확정이다. 그 경우 4종 종합 판정도 보류한다.
-- [ ] ANNEVO 보정과 DNA 단독 해독 `3801653`, `3801673`, `3801852`, `3801976`, Helixer 보정 `3801854`, `3801983`, `3802215`, `3802399`, Tiberius 보정 `3801891`, `3802338`, 장독 단독 `3801795`의 모든 파일과 종료 상태를 확인한다. 나머지 종, 도구, 채널별 출력을 검증하고 모든 점수 고정 후 위키를 갱신한다. 종별 대표 후보 선정, 원고 제출, 기존 보관 자료 처리와 새 유료 자원 신청은 별도 결정으로 남긴다.
+- [x] ANNEVO 보정·DNA 단독 3종 `3801653`, `3801673`, `3801852`, *Periploca* Helixer 보정 `3801854`, *Zoysia* Tiberius 보정 `3801891`과 장독 단독 `3801795`를 검증했다. *Periploca* 단백질 입력과 통합 입력의 시험 `3802830`에서 32개 창 전부 재계산했다.
+- [ ] *Vitis* ANNEVO 보정 `3801976`, Helixer 보정 `3801983`, `3802215`, `3802399`, Tiberius 보정 `3802338`, *Periploca* 단백질과 RNA 통합 `3802845`의 모든 파일과 종료 상태를 확인한다. 나머지 종, 도구, 채널별 출력을 검증하고 모든 점수 고정 후 위키를 갱신한다. 종별 대표 후보 선정, 원고 제출, 기존 보관 자료 처리와 새 유료 자원 신청은 별도 결정으로 남긴다.
 
 ## 2026-12-16 현재 진행과 다음 작업
 
