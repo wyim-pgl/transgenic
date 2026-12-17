@@ -1,0 +1,98 @@
+run_id	species	assembly	nuclear_fasta_sha256	arm	mode	method	external_input	dependency
+Vpi_TG_DN	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	TG_DN	DNA	Ep4 DAG de_novo FWD+RC	none	frozen DNA
+Vpi_HEL	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	HEL	DNA	Helixer v0.3_a_0080 64152 / 32076 / 48114	none	frozen DNA
+Vpi_ANN	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	ANN	DNA	ANNEVO v2.3.3 Magnoliopsida	none	frozen DNA
+Vpi_TIB	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	TIB	DNA	Tiberius v2.1.0 angiosperms	none	frozen DNA
+Vpi_MP	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	MP	protein	miniprot 0.18-r281	OrthoDB12 minus genus	genus check
+Vpi_GAL	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	GAL	protein	GALBA 1.0.11	OrthoDB12 minus genus	genus check
+Vpi_TG_PROT	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	TG_PROT	protein	Ep4 protein only ch24	OrthoDB12 minus genus	genus check
+Vpi_TG_EV	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	TG_EV	ETP	Ep4 ETP matched input subject to validation	OrthoDB12 minus genus + short-input RNA	RNA provenance and conversion check
+Vpi_BR3	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	BR3	ETP	BRAKER 3.0.8 ETP	OrthoDB12 minus genus + short-input RNA	RNA provenance and conversion check
+Vpi_A1_HEL	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	A1_HEL	refinement	Ep4 A1	HEL	source passed integrity check
+Vpi_B_lr_ont_HEL	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	B_lr_ont_HEL	refinement	Ep4 B_lr_ont	HEL	source passed integrity check
+Vpi_Hybrid_HEL	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	Hybrid_HEL	refinement	Ep4 Hybrid	HEL	source passed integrity check
+Vpi_A1_TIB	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	A1_TIB	refinement	Ep4 A1	TIB	source passed integrity check
+Vpi_B_lr_ont_TIB	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	B_lr_ont_TIB	refinement	Ep4 B_lr_ont	TIB	source passed integrity check
+Vpi_Hybrid_TIB	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	Hybrid_TIB	refinement	Ep4 Hybrid	TIB	source passed integrity check
+Vpi_A1_ANN	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	A1_ANN	refinement	Ep4 A1	ANN	source passed integrity check
+Vpi_B_lr_ont_ANN	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	B_lr_ont_ANN	refinement	Ep4 B_lr_ont	ANN	source passed integrity check
+Vpi_Hybrid_ANN	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	Hybrid_ANN	refinement	Ep4 Hybrid	ANN	source passed integrity check
+Vpi_A1_GAL	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	A1_GAL	refinement	Ep4 A1	GAL	source passed integrity check
+Vpi_B_lr_ont_GAL	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	B_lr_ont_GAL	refinement	Ep4 B_lr_ont	GAL	source passed integrity check
+Vpi_Hybrid_GAL	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	Hybrid_GAL	refinement	Ep4 Hybrid	GAL	source passed integrity check
+Vpi_A1_BR3	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	A1_BR3	refinement	Ep4 A1	BR3	source passed integrity check
+Vpi_B_lr_ont_BR3	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	B_lr_ont_BR3	refinement	Ep4 B_lr_ont	BR3	source passed integrity check
+Vpi_Hybrid_BR3	Vpi	GCA_050230495.1	1779eedd6767edf7f306ddacabc2b3c671a64c823d520800e585c564fb1a4879	Hybrid_BR3	refinement	Ep4 Hybrid	BR3	source passed integrity check
+Pse_TG_DN	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	TG_DN	DNA	Ep4 DAG de_novo FWD+RC	none	frozen DNA
+Pse_HEL	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	HEL	DNA	Helixer v0.3_a_0080 64152 / 32076 / 48114	none	frozen DNA
+Pse_ANN	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	ANN	DNA	ANNEVO v2.3.3 Magnoliopsida	none	frozen DNA
+Pse_TIB	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	TIB	DNA	Tiberius v2.1.0 angiosperms	none	frozen DNA
+Pse_MP	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	MP	protein	miniprot 0.18-r281	OrthoDB12 minus genus	genus check
+Pse_GAL	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	GAL	protein	GALBA 1.0.11	OrthoDB12 minus genus	genus check
+Pse_TG_PROT	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	TG_PROT	protein	Ep4 protein only ch24	OrthoDB12 minus genus	genus check
+Pse_TG_EV	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	TG_EV	ETP	Ep4 ETP matched input subject to validation	OrthoDB12 minus genus + short-input RNA	RNA provenance and conversion check
+Pse_BR3	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	BR3	ETP	BRAKER 3.0.8 ETP	OrthoDB12 minus genus + short-input RNA	RNA provenance and conversion check
+Pse_A1_HEL	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	A1_HEL	refinement	Ep4 A1	HEL	source passed integrity check
+Pse_B_lr_ont_HEL	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	B_lr_ont_HEL	refinement	Ep4 B_lr_ont	HEL	source passed integrity check
+Pse_Hybrid_HEL	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	Hybrid_HEL	refinement	Ep4 Hybrid	HEL	source passed integrity check
+Pse_A1_TIB	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	A1_TIB	refinement	Ep4 A1	TIB	source passed integrity check
+Pse_B_lr_ont_TIB	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	B_lr_ont_TIB	refinement	Ep4 B_lr_ont	TIB	source passed integrity check
+Pse_Hybrid_TIB	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	Hybrid_TIB	refinement	Ep4 Hybrid	TIB	source passed integrity check
+Pse_A1_ANN	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	A1_ANN	refinement	Ep4 A1	ANN	source passed integrity check
+Pse_B_lr_ont_ANN	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	B_lr_ont_ANN	refinement	Ep4 B_lr_ont	ANN	source passed integrity check
+Pse_Hybrid_ANN	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	Hybrid_ANN	refinement	Ep4 Hybrid	ANN	source passed integrity check
+Pse_A1_GAL	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	A1_GAL	refinement	Ep4 A1	GAL	source passed integrity check
+Pse_B_lr_ont_GAL	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	B_lr_ont_GAL	refinement	Ep4 B_lr_ont	GAL	source passed integrity check
+Pse_Hybrid_GAL	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	Hybrid_GAL	refinement	Ep4 Hybrid	GAL	source passed integrity check
+Pse_A1_BR3	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	A1_BR3	refinement	Ep4 A1	BR3	source passed integrity check
+Pse_B_lr_ont_BR3	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	B_lr_ont_BR3	refinement	Ep4 B_lr_ont	BR3	source passed integrity check
+Pse_Hybrid_BR3	Pse	GCA_062009544.1	1cbc9e436a918a0240779f29a297b31fb09f67cabaeeb0b0d302979ebecc489e	Hybrid_BR3	refinement	Ep4 Hybrid	BR3	source passed integrity check
+Zjp_TG_DN	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	TG_DN	DNA	Ep4 DAG de_novo FWD+RC	none	frozen DNA
+Zjp_HEL	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	HEL	DNA	Helixer v0.3_a_0080 64152 / 32076 / 48114	none	frozen DNA
+Zjp_ANN	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	ANN	DNA	ANNEVO v2.3.3 Magnoliopsida	none	frozen DNA
+Zjp_TIB	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	TIB	DNA	Tiberius v2.1.0 angiosperms	none	frozen DNA
+Zjp_TG_LR	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	TG_LR	LR	Ep4 observed long reads only	PRJNA1314844	molecule and independent study validation
+Zjp_MP	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	MP	protein	miniprot 0.18-r281	OrthoDB12 minus genus	genus check
+Zjp_GAL	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	GAL	protein	GALBA 1.0.11	OrthoDB12 minus genus	genus check
+Zjp_TG_PROT	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	TG_PROT	protein	Ep4 protein only ch24	OrthoDB12 minus genus	genus check
+Zjp_TG_EV	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	TG_EV	ETP	Ep4 ETP matched input subject to validation	OrthoDB12 minus genus + short-input RNA	RNA provenance and conversion check
+Zjp_BR3	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	BR3	ETP	BRAKER 3.0.8 ETP	OrthoDB12 minus genus + short-input RNA	RNA provenance and conversion check
+Zjp_A1_HEL	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	A1_HEL	refinement	Ep4 A1	HEL	source passed integrity check
+Zjp_B_lr_ont_HEL	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	B_lr_ont_HEL	refinement	Ep4 B_lr_ont	HEL	source passed integrity check
+Zjp_Hybrid_HEL	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	Hybrid_HEL	refinement	Ep4 Hybrid	HEL	source passed integrity check
+Zjp_A1_TIB	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	A1_TIB	refinement	Ep4 A1	TIB	source passed integrity check
+Zjp_B_lr_ont_TIB	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	B_lr_ont_TIB	refinement	Ep4 B_lr_ont	TIB	source passed integrity check
+Zjp_Hybrid_TIB	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	Hybrid_TIB	refinement	Ep4 Hybrid	TIB	source passed integrity check
+Zjp_A1_ANN	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	A1_ANN	refinement	Ep4 A1	ANN	source passed integrity check
+Zjp_B_lr_ont_ANN	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	B_lr_ont_ANN	refinement	Ep4 B_lr_ont	ANN	source passed integrity check
+Zjp_Hybrid_ANN	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	Hybrid_ANN	refinement	Ep4 Hybrid	ANN	source passed integrity check
+Zjp_A1_GAL	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	A1_GAL	refinement	Ep4 A1	GAL	source passed integrity check
+Zjp_B_lr_ont_GAL	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	B_lr_ont_GAL	refinement	Ep4 B_lr_ont	GAL	source passed integrity check
+Zjp_Hybrid_GAL	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	Hybrid_GAL	refinement	Ep4 Hybrid	GAL	source passed integrity check
+Zjp_A1_BR3	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	A1_BR3	refinement	Ep4 A1	BR3	source passed integrity check
+Zjp_B_lr_ont_BR3	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	B_lr_ont_BR3	refinement	Ep4 B_lr_ont	BR3	source passed integrity check
+Zjp_Hybrid_BR3	Zjp	t309978.G001	b316593e3f7dc25bf21ae668bb65357faeefabe5c42c8ce72c8bf4dfa30a0dcd	Hybrid_BR3	refinement	Ep4 Hybrid	BR3	source passed integrity check
+Cro_TG_DN	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	TG_DN	DNA	Ep4 DAG de_novo FWD+RC	none	frozen DNA
+Cro_HEL	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	HEL	DNA	Helixer v0.3_a_0080 64152 / 32076 / 48114	none	frozen DNA
+Cro_ANN	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	ANN	DNA	ANNEVO v2.3.3 Magnoliopsida	none	frozen DNA
+Cro_TIB	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	TIB	DNA	Tiberius v2.1.0 angiosperms	none	frozen DNA
+Cro_MP	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	MP	protein	miniprot 0.18-r281	OrthoDB12 minus genus	genus check
+Cro_GAL	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	GAL	protein	GALBA 1.0.11	OrthoDB12 minus genus	genus check
+Cro_TG_PROT	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	TG_PROT	protein	Ep4 protein only ch24	OrthoDB12 minus genus	genus check
+Cro_TG_EV	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	TG_EV	ETP	Ep4 ETP matched input subject to validation	OrthoDB12 minus genus + short-input RNA	RNA provenance and conversion check
+Cro_BR3	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	BR3	ETP	BRAKER 3.0.8 ETP	OrthoDB12 minus genus + short-input RNA	RNA provenance and conversion check
+Cro_A1_HEL	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	A1_HEL	refinement	Ep4 A1	HEL	source passed integrity check
+Cro_B_lr_ont_HEL	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	B_lr_ont_HEL	refinement	Ep4 B_lr_ont	HEL	source passed integrity check
+Cro_Hybrid_HEL	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	Hybrid_HEL	refinement	Ep4 Hybrid	HEL	source passed integrity check
+Cro_A1_TIB	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	A1_TIB	refinement	Ep4 A1	TIB	source passed integrity check
+Cro_B_lr_ont_TIB	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	B_lr_ont_TIB	refinement	Ep4 B_lr_ont	TIB	source passed integrity check
+Cro_Hybrid_TIB	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	Hybrid_TIB	refinement	Ep4 Hybrid	TIB	source passed integrity check
+Cro_A1_ANN	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	A1_ANN	refinement	Ep4 A1	ANN	source passed integrity check
+Cro_B_lr_ont_ANN	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	B_lr_ont_ANN	refinement	Ep4 B_lr_ont	ANN	source passed integrity check
+Cro_Hybrid_ANN	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	Hybrid_ANN	refinement	Ep4 Hybrid	ANN	source passed integrity check
+Cro_A1_GAL	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	A1_GAL	refinement	Ep4 A1	GAL	source passed integrity check
+Cro_B_lr_ont_GAL	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	B_lr_ont_GAL	refinement	Ep4 B_lr_ont	GAL	source passed integrity check
+Cro_Hybrid_GAL	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	Hybrid_GAL	refinement	Ep4 Hybrid	GAL	source passed integrity check
+Cro_A1_BR3	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	A1_BR3	refinement	Ep4 A1	BR3	source passed integrity check
+Cro_B_lr_ont_BR3	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	B_lr_ont_BR3	refinement	Ep4 B_lr_ont	BR3	source passed integrity check
+Cro_Hybrid_BR3	Cro	GCA_052426515.1	423a6f38e304acf7089e6851faab4497d1c92fb185d28523b6dd0c24bc6b40a1	Hybrid_BR3	refinement	Ep4 Hybrid	BR3	source passed integrity check

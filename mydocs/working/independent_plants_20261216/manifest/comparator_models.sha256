@@ -1,0 +1,5 @@
+db83c8fb74058a73a9c771cf99fd67d98ccb05d0028efc671b6d352d5d73c86e  /home/pgl/scratch1/wyim/wp5_decode/a2/independent_20261216/src/ANNEVO/saved_model/ANNEVO_Magnoliopsida.pt
+91663dcd6aea5fd22b6104f4611f5a8a6fdb5b1394bc68a98f0a4d08a1a928ff  /home/pgl/scratch1/wyim/wp5_decode/a2/independent_20261216/src/Tiberius/model_cfg/angiosperms.yaml
+2f3a2852f6bd34c6b7fc7228db08b7030e028345104cd31e4940428b43bc8ebd  /home/pgl/scratch1/wyim/wp5_decode/a2/independent_20261216/src/Tiberius/model_weights/angiosperms/model.weights.h5
+1c70359a3bcff4798dbec780ca16cb363456435cab543688c1745291b4918707  /home/pgl/scratch1/wyim/wp5_decode/a2/independent_20261216/src/Tiberius/model_weights/angiosperms/model_config.json
+ddfff6ab96e1f719b56076bfa6151cd85712bfb82d592e828c5a66d934e23bf6  /home/pgl/scratch1/wyim/wp5_decode/a2/independent_20261216/src/Tiberius/model_weights/angiosperms/model_layers.json

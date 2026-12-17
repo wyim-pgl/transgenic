@@ -1,0 +1,6 @@
+species_id	target_taxid	genus	genus_taxid	exclude_taxids	proteins_removed
+Pse	190712	Periploca	63484	-	0
+Vpi	228411	Vitis	3603	29760,96939,103349	90804
+Zjp	309978	Zoysia	38721	-	0
+Ath	3702	Arabidopsis	3701	38785,45249,59689,81972,1240361	155818
+Cro	512623	Cyperus	4610	-	0
