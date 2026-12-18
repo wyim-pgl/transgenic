@@ -32,7 +32,7 @@
 - [x] [62개 출력 검증](https://github.com/wyim-pgl/transgenic/blob/f6341dab5dc7848c0a59d4df9f3f4f534486d296/mydocs/working/independent_plants_20261216/STATUS.md). *Cyperus*의 `3802867`, `6343474_1`과 54개 염색체 파일을 대조했다. [반복서열 및 CDS 길이 분포](https://github.com/wyim-pgl/transgenic/blob/b06d3f511a39bae442aa678c00c9e5a1856578aa/mydocs/working/independent_plants_20261216/repeat/README.md)는 정답 주석을 읽지 않고 두 구현에서 160개 집계가 일치하는지 확인했다.
 - [x] *Periploca* 단백질 12개 묶음 `6343861`과 `6343876_2`의 재조합 파일. 이전 파일 미사용, 새 정렬 전체 해시 일치.
 - [x] *Periploca* `6343876_2`의 두 차례 ID 검사와 최종 산출물 4종을 확인했다. 부모 구간 불일치는 16개에서 0개로 줄었다.
-- [ ] *Periploca* GALBA 보정 `3812188`의 9개 작업과 최종 3개 결과를 검증한다.
+- [x] [*Periploca* 보정 3건 확인](https://github.com/wyim-pgl/transgenic/blob/6145042aba48dfba1c26512c874904446d173f46/mydocs/working/independent_plants_20261216/STATUS.md). `3812188`의 9개 작업과 12,414개 창을 확인했다.
 - [x] *Zoysia* `6343884`·`6343888` 12개 묶음의 본체와 batch, 원본 단백질 전체, 결합 해시를 확인했다.
 - [ ] *Zoysia* `6343940_0` 두 차례 병합 및 최종 결과를 검증하고 보정을 실행한다.
 - [x] [DNA 단독 네 도구의 구조별 교차 집계](https://github.com/wyim-pgl/transgenic/blob/a7173a08665a45ef5d242527e9be3c4ee89d08b8/mydocs/working/independent_plants_20261216/repeat/DESIGN.md). 로컬과 pgl-gpu에서 가닥, 경계, 원본 셀 누락과 합성 97개 조건을 검증했다.
