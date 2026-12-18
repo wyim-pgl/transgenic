@@ -1,0 +1,13 @@
+species	arm	group	n	any_overlap	same_strand	same_ge50	multi	chain_one_or_more	chain_two_or_more	independent_molecules
+Vpi	ANN	all	23582	13157	11673	11510	18404	7889	6347	NA
+Vpi	ANN	alone_outside_unobserved_ge50	186	9	3	3	140	1	1	NA
+Vpi	ANN	outside_unobserved_ge50	245	11	5	5	162	1	1	NA
+Vpi	HEL	all	32519	16037	14219	13870	25288	5509	4373	NA
+Vpi	HEL	alone_outside_unobserved_ge50	707	25	22	15	480	1	0	NA
+Vpi	HEL	outside_unobserved_ge50	806	27	23	16	513	1	0	NA
+Vpi	TG_DN	all	26862	14919	13311	12851	21869	5365	4264	NA
+Vpi	TG_DN	alone_outside_unobserved_ge50	220	9	9	7	162	0	0	NA
+Vpi	TG_DN	outside_unobserved_ge50	282	10	10	8	186	0	0	NA
+Vpi	TIB	all	32076	15048	13241	13011	23254	8261	6623	NA
+Vpi	TIB	alone_outside_unobserved_ge50	1066	14	9	8	398	0	0	NA
+Vpi	TIB	outside_unobserved_ge50	1201	17	11	10	444	0	0	NA
