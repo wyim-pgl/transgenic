@@ -1,6 +1,8 @@
 # 식물 4종 벤치마크 실행 현황
 
-2026-12-18 14:04 PST · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [출력별 SHA-256](execution/predictions.tsv)
+2026-12-18 14:08 PST · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [출력별 SHA-256](execution/predictions.tsv)
+
+[Excel 통합표](results/plant_benchmark.xlsx) · [도구별 성능 그림](results/figure/structural_comparison.png) · [가상 필터 그림](repeat/evidence/figure/filter_effect.png)
 
 **[97개 조건의 구조 채점](results/README.md)을 완료했다.** DNA 단독의 네 종 평균 전사체 F1은 ANNEVO 0.4010, Tiberius 0.3840, Helixer 0.3059, TransGenic 0.2729였다. 단백질 단독 TransGenic은 0.3431, RNA와 단백질 통합은 0.3536, BRAKER3는 0.3952였다. [25개 방법 요약](results/overview.tsv) · [종별 정밀도와 재현율](results/structural.tsv) · [네 종 평균 차이와 95% 구간](results/macro.tsv)
 

@@ -4,6 +4,12 @@
 
 **DNA만 사용한 전사체 F1의 네 종 평균은 ANNEVO 0.4010, Tiberius 0.3840, Helixer 0.3059, TransGenic 0.2729였다.** Helixer는 TransGenic보다 정확한 구조를 6,891개 더 찾았고 참조와 일치하지 않는 구조도 15,075개 더 냈다. 두 차이의 합이 원래 예측 수 차이 21,966개다. 참조에 없는 구조에는 다른 경계로 예측한 유전자나 실제 미주석 유전자가 섞일 수 있다.
 
+![도구별 전사체 F1과 외부 예측 보정에 따른 변화](figure/structural_comparison.png)
+
+**A** 빈 원은 종별 전사체 F1, 마름모는 네 종의 산술평균이다. 가로선은 종별 최솟값과 최댓값을 잇는다. **B** 같은 도구의 원본과 비교한 보정 후 평균 F1의 변화다. 원은 경계 점수, 삼각형은 합성 채널, 네모는 두 방법을 결합한 보정이다. 선은 95% 구간이다. [벡터 그림](figure/structural_comparison.svg) · [재생성 코드](figure/structural_comparison.py)
+
+[검산한 Excel 파일](plant_benchmark.xlsx)에는 주요 지표, 종별 비교, 반복서열별 관측, 원본 및 가상 필터와 GPU 시간이 있다. 첫 시트의 Vpi, Pse, Zjp, Cro는 각각 *Vitis piasezkii*, *Periploca sepium*, *Zoysia japonica*, *Cyperus rotundus*다. [입력 코드](../manifest/runs.tsv)의 `TG_DN`, `TG_PROT`, `TG_EV`, `TG_LR`은 TransGenic의 DNA, 단백질, RNA와 단백질, 장독 조건이다. `HEL`, `ANN`, `TIB`, `BR3`, `GAL`, `MP`는 Helixer, ANNEVO, Tiberius, BRAKER3, GALBA, miniprot 순이다. [반복서열 필터별 정답 손익](../repeat/evidence/README.md)은 원래 점수에서 분리했다. 큰 원표인 블록별 집계, 구조별 근거 및 교차 집계는 별도 TSV에 있다.
+
 ## 점수를 읽는 방법
 
 전사체 F1은 단백질 코딩 영역인 CDS 전 구간의 일치를 평가한다. 염색체, 가닥 및 모든 구간의 양끝이 같아야 일치다. UTR(비번역 영역)은 포함하지 않는다. 같은 구조를 가진 ID가 여러 개면 한 번만 센다. 네 종의 참조는 코딩 유전자 129,025개, 고유 CDS 구조 145,371개다. 각 종에서 F1을 계산하고 평균을 낼 때 종별 가중치는 같다. 개수는 종별 합이다.
@@ -33,3 +39,5 @@
 3. [Vitis](Vpi/reference.tsv), [Periploca](Pse/reference.tsv), [Zoysia](Zjp/reference.tsv), [Cyperus](Cro/reference.tsv)의 참조 집계를 분리했다. *Zoysia*는 유전자가 CDS의 직접 부모다. *Cyperus*는 전사체 ID 51,482개에서 고유 CDS 구조 38,665개가 남았다. 두 종의 첫 phase(코돈을 읽기 시작할 위치)는 결측이다. 좌표 비교에 모두 포함했고 단백질 번역의 첫 위치에만 0을 적용했다.
 4. GALBA에서 *Vitis* 전사체 ID 55,985개 중 고유 구조는 55,984개였다. [도구 자체 단백질](../execution/GALBA_ID_QC.md)에서 말단 정지 기호가 있던 두 구조는 별도 주석된 정지 코돈까지 합치면 정지 코돈이 연속 두 개다. 공통 번역에서는 앞의 기호를 내부 정지 기호로 센다. 두 구조 모두 원래 GFF3에 남아 있다.
 5. [단백질 평가 명세](protein/registry.tsv)는 예측 97건과 참조 4건의 단백질 수와 SHA-256을 기록한다. 유전자별로 가장 긴 CDS 한 개에서 번역하고 내부 정지 기호를 X로 표시했다. [실행 순서](../execution/RUNBOOK.md)와 [원래 예측 수](../execution/verified_counts.tsv)는 별도 파일이다.
+
+[Excel 생성 코드](build_workbook.py)는 연구실의 `xlsx_three_line.py --multi`를 사용한다. 수치 열을 숫자 형식으로 지정하고 결과의 모든 셀을 TSV와 대조한다. 이 파일에 블록별 대용량 원표와 단백질·게놈 서열은 포함하지 않는다.
