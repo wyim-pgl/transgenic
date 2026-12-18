@@ -4,7 +4,7 @@ DNA	HEL	32519	23353	33903	27888	4	4
 DNA	ANN	23582	18472	27620	23453	4	4
 DNA	TIB	32076	21549	29175	25067	4	4
 protein	MP	2601104	2492402	2703968	2605224	4	4
-protein	GAL	waiting	waiting	waiting	39638	1	4
+protein	GAL	waiting	55013	waiting	39638	2	4
 protein	TG_PROT	29681	20398	29848	24069	4	4
 ETP	TG_EV	28567	19969	29185	23246	4	4
 ETP	BR3	23819	20181	34476	27648	4	4
@@ -17,9 +17,9 @@ refinement	Hybrid_TIB	29659	20121	29234	24169	4	4
 refinement	A1_ANN	27660	19146	28808	22789	4	4
 refinement	B_lr_ont_ANN	27822	19381	28787	23179	4	4
 refinement	Hybrid_ANN	28556	19778	29291	23834	4	4
-refinement	A1_GAL	waiting	waiting	waiting	waiting	0	4
-refinement	B_lr_ont_GAL	waiting	waiting	waiting	waiting	0	4
-refinement	Hybrid_GAL	waiting	waiting	waiting	waiting	0	4
+refinement	A1_GAL	waiting	waiting	waiting	22744	1	4
+refinement	B_lr_ont_GAL	waiting	waiting	waiting	23419	1	4
+refinement	Hybrid_GAL	waiting	waiting	waiting	24139	1	4
 refinement	A1_BR3	27653	19193	28924	22823	4	4
 refinement	B_lr_ont_BR3	27562	19233	28837	23035	4	4
 refinement	Hybrid_BR3	28270	19702	29544	23849	4	4
