@@ -1,15 +1,15 @@
 # 식물 4종 벤치마크 실행 현황
 
-2026-12-18 11:45 PST · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [출력별 SHA-256](execution/predictions.tsv)
+2026-12-18 12:51 PST · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [출력별 SHA-256](execution/predictions.tsv)
 
-**네 종의 DNA 단독 예측 16건을 모두 검증했다. 전체 97개 조건 중 최종 GFF3 91개가 검증됐다.** 검사한 104개 핵 염색체에서 TransGenic은 95,697개, Helixer는 117,663개, ANNEVO는 93,127개, Tiberius는 107,867개 전사체를 예측했다. 이 수는 출력 규모를 나타낸다. 예측 정확도는 모든 결과를 고정한 뒤 한 번에 비교한다.
+**네 종의 DNA 단독 예측 16건을 모두 검증했다. 전체 97개 조건 중 최종 GFF3 94개가 검증됐다.** 검사한 104개 핵 염색체에서 TransGenic은 95,697개, Helixer는 117,663개, ANNEVO는 93,127개, Tiberius는 107,867개 전사체를 예측했다. 이 수는 출력 규모를 나타낸다. 예측 정확도는 모든 결과를 고정한 뒤 한 번에 비교한다.
 
 [반복서열과 예측 길이의 구성 비교](repeat/README.md)에서 Helixer와 TransGenic의 예측 수 차이 21,966개 중 CDS 절반 이상이 반복서열인 구간의 순차이는 5,290개였다. 이 분석에는 참조 주석을 쓰지 않았다. 가상 필터가 줄이는 참조 불일치와 손실되는 정답 수는 전체 자료를 고정한 뒤 별도로 평가한다.
 
 ## 현재 출력
 
 - [종별 표](execution/verified_counts.tsv)의 열은 *Vitis piasezkii*, *Periploca sepium*, *Zoysia japonica*, *Cyperus rotundus* 순이다. `waiting`은 최종 경로에 파일이 없는 상태로 실행 중인 작업도 포함한다. `unverified`는 최종 경로에 파일이 있으나 아직 검증을 마치지 않은 상태다. `NA`는 등록 대상에 없는 조건이다.
-- [전장 예측](manifest/runs.tsv)은 DNA 단독 16건, 장독 단독 1건, 단백질 12건, RNA와 단백질 통합 8건, 외부 예측 보정 60건이다. [외부 예측 20건](execution/external_gff_checked.tsv)과 [종별 GALBA 결과](execution/gal_verified.tsv)를 검증했다. 네 종에 걸쳐 유전자 176,879개, 전사체 197,926개, CDS 구간 747,924개다. 남은 6건은 *Vitis* 및 *Zoysia*의 GALBA 보정이다. [GPU 계산 내역](execution/delta/verified_decoding.tsv)에서 두 조건이 계산을 공유한 경우 실행 시간과 작업 수에 한 번만 포함한다.
+- [전장 예측](manifest/runs.tsv)은 DNA 단독 16건, 장독 단독 1건, 단백질 12건, RNA와 단백질 통합 8건, 외부 예측 보정 60건이다. [외부 주석 20건](execution/external_gff_checked.tsv), DNA 단독과 장독·단백질·통합 비교, 보정 57건의 결과를 대조했다. *Vitis*의 GALBA 보정에서 17,073개 창과 19개 염색체를 검증했다. *Zoysia*의 GALBA 보정 3건이 남았다. [복구 절차와 위키](https://github.com/wyim-pgl/wiki/blob/179e00b64b3fff704b2ce42646a15bd645b0777e/projects/transgenic/updates/2026-12-18_galba-join.md)
 - TransGenic DNA 단독은 핵 염색체 47,334개 창의 점수로 해독했다. ANNEVO 보정은 네 종에서 A1(경계 점수 보정) 98,403개, B(합성 채널) 99,169개, Hybrid(두 방식 결합) 101,459개다. *Zoysia*의 장독 단독 결과는 27,767개다.
 - [실행 순서](execution/RUNBOOK.md) · [명령과 환경](execution/README.md) · [DNA 자료 검증](execution/delta/README.md) · [DeltaAI 실행 명세](execution/delta_jobs.tsv)
 
