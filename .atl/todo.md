@@ -30,7 +30,8 @@
 - [x] [62개 출력 검증](https://github.com/wyim-pgl/transgenic/blob/f6341dab5dc7848c0a59d4df9f3f4f534486d296/mydocs/working/independent_plants_20261216/STATUS.md). *Cyperus*의 `3802867`, `6343474_1`과 54개 염색체 파일을 대조했다. [반복서열 및 CDS 길이 분포](https://github.com/wyim-pgl/transgenic/blob/b06d3f511a39bae442aa678c00c9e5a1856578aa/mydocs/working/independent_plants_20261216/repeat/README.md)는 정답 주석을 읽지 않고 두 구현에서 160개 집계가 일치하는지 확인했다.
 - [x] *Periploca* 단백질 12개 묶음 `6343861`과 `6343876_2`의 재조합 파일. 이전 파일 미사용, 새 정렬 전체 해시 일치.
 - [ ] *Periploca* `6343876_2`에서 두 차례의 ID 검사와 최종 출력을 대조한다.
-- [ ] *Zoysia* `6343884`와 `6343888`의 모든 정렬을 처음부터 대조하고 결합 해시가 일치하면 새 GALBA 실행의 두 단계와 결과를 확인한다.
+- [x] *Zoysia* `6343884`·`6343888` 12개 묶음의 본체와 batch, 원본 단백질 전체, 결합 해시를 확인했다.
+- [ ] *Zoysia* `6343940_0` 두 차례 병합 및 최종 결과를 검증하고 보정을 실행한다.
 - [ ] 저자 요청으로 원본을 보존한 반복서열 가상 필터 효과를 비교한다. 97개 검증과 원래 채점 완료 후 `plant_repeat_support.py`로 같은 가닥 참조 일치와 겹침, RNA·단백질 관측, 오탐 감소와 정답 손실, 1 Mb 구간별 95% 구간을 검증한다. 기존 등록 기준은 바꾸지 않는다.
 
 ## 2026-12-16 현재 진행과 다음 작업
