@@ -30,8 +30,9 @@
 - [x] [81개 검증](https://github.com/wyim-pgl/transgenic/blob/511aa7af39ed93e37273344b7aab55407a0d09bb/mydocs/working/independent_plants_20261216/STATUS.md). `3804308`과 `3805033`의 모든 조각과 최종 GFF3를 확인했다.
 - [x] [네 종의 첫 병합 검증](https://github.com/wyim-pgl/transgenic/blob/414dbcabdac7bfb975fd11159d0d4ba88a77f264/mydocs/working/independent_plants_20261216/execution/galba_first_join.tsv). 모든 종에서 유전자 및 전사체 ID가 고유하다. `6343946`에서 *Cyperus* 원시 정렬 전체를 확인했다.
 - [x] [예측 97건 고정](https://github.com/wyim-pgl/transgenic/blob/fd0b75b5f76c342c118f9cec44f4f588c18aab84/mydocs/working/independent_plants_20261216/execution/predictions.tsv). GALBA 원본과 보정 16건을 포함한다. [GPU 사용량](https://github.com/wyim-pgl/transgenic/blob/fd0b75b5f76c342c118f9cec44f4f588c18aab84/mydocs/working/independent_plants_20261216/execution/delta/gpu_time.tsv)은 DeltaAI 본실험 74.7156 GPU시간, 시험 포함 74.8614 GPU시간이다.
-- [ ] 고정된 97개 조건에서 원래 구조 점수와 짝 비교를 대조한다. 153개 종별 비교와 네 종 평균 차이, 공동 지표의 결측 처리를 확인한다.
-- [ ] 구조 평가가 끝나면 참조 4건과 예측 97건에서 BUSCO 및 OMArk의 수, 로그, 해시를 대조하고 결과를 위키에 기록한다.
+- [x] [구조 채점 97건 및 33건의 별도 집계](https://github.com/wyim-pgl/transgenic/blob/374e8087385e7be9c3781953aecd436a7fd2a859/mydocs/working/independent_plants_20261216/results/README.md). 종별 153개, 네 종 평균 차이 38개와 장독 결측을 대조했다.
+- [ ] [101개 단백질 명세](https://github.com/wyim-pgl/transgenic/blob/374e8087385e7be9c3781953aecd436a7fd2a859/mydocs/working/independent_plants_20261216/results/protein/registry.tsv). Pronghorn `6344555` 및 `6344561`의 각 단계, 로그, BUSCO 및 OMArk 산출물과 해시를 검증한다.
+- [ ] 구조 및 가상 필터를 한눈에 비교할 자료와 위키를 갱신한다.
 - [ ] 종별 대표 후보 선정, 원고 제출, 기존 보관 자료 처리와 새 유료 자원 신청은 별도 결정으로 남긴다.
 - [x] [62개 출력 검증](https://github.com/wyim-pgl/transgenic/blob/f6341dab5dc7848c0a59d4df9f3f4f534486d296/mydocs/working/independent_plants_20261216/STATUS.md). *Cyperus*의 `3802867`, `6343474_1`과 54개 염색체 파일을 대조했다. [반복서열 및 CDS 길이 분포](https://github.com/wyim-pgl/transgenic/blob/b06d3f511a39bae442aa678c00c9e5a1856578aa/mydocs/working/independent_plants_20261216/repeat/README.md)는 정답 주석을 읽지 않고 두 구현에서 160개 집계가 일치하는지 확인했다.
 - [x] *Periploca* 단백질 12개 묶음 `6343861`과 `6343876_2`의 재조합 파일. 이전 파일 미사용, 새 정렬 전체 해시 일치.
