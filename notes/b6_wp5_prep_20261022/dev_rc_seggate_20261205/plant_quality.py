@@ -1,4 +1,4 @@
-"""Check the full BUSCO and OMArk summaries against the exact number of input proteins."""
+"""Check BUSCO on all input peptides and OMArk against all searchable peptides."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -136,13 +136,14 @@ def measure(image, db, taxon, pep, sha, n, folder, cpus):
             subprocess.run(cmd, input=INNER, stdout=log, stderr=subprocess.STDOUT, text=True, check=True)
         if "PIPELINE_DONE" not in (folder / "tool.log").read_text():
             raise ValueError("No pipeline completion marker")
-        with (folder / "query.omamer").open() as fh:
-            if sum(1 for line in fh if not line.startswith(("!", "#"))) != n + 1:
-                raise ValueError("OMAmer lost queries")
-        r = read_result(bus, om, n)
+    from plant_omamer_coverage import unsearched
+
+    short = unsearched(pep, folder / "query.omamer", n)
+    r = read_result(bus, om, n - len(short))
+    r.update(n_proteins=n, omark_assessed=n - len(short), omark_below_k=len(short))
+    if not marker.exists():
         marker.write_text(json.dumps(dict(**contract, **r), sort_keys=True) + "\n")
         return r
-    r = read_result(bus, om, n)
     if json.loads(marker.read_text()) != dict(**contract, **r):
         raise ValueError("Different proteome run in output directory")
     return r

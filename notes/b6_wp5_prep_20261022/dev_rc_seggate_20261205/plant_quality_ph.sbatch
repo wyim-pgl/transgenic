@@ -4,7 +4,9 @@ set -euo pipefail
 umask 077
 cd "${J:?}"
 code="$J/script/${SOURCE_COMMIT:?}/plant_quality.py"
-echo "8686b0252fb8850eff401ad7f8ecea014bdafc4b2e680321eae072ce086fc018  $code" |sha256sum -c -
+echo "3416b24a3c510bf7f305b315338c17c1cc21267bcd28d0486185ced14c691b27  $code" |sha256sum -c -
+checker="$J/script/$SOURCE_COMMIT/plant_omamer_coverage.py"
+echo "c846e5479b53f06bda963afb270897a233e81d68ee2a3ef1d4fc6f977dada737  $checker" |sha256sum -c -
 image=/data/gpfs/assoc/pgl/data/Deschampsia/sylvan/singularity/Sylvan_20260930_helixer.sif
 db="$J/qtools"
 in="$db/${Q_REGISTER:?}.tsv"
@@ -28,6 +30,7 @@ if [ "$sp" = Ath ];then
  echo "a7d2ffcea91fedfe083993360178c1ec77eeedd522c0dc696940ee5df54b37f8  $db/embryophyta_odb10.sha256"|sha256sum -c -
  (cd "$db/embryophyta_odb10"; sha256sum --quiet -c ../embryophyta_odb10.sha256)
 else
+ echo "d8c99eb5acfcf810e50aba30c00682069820308cbb718db9ec721b927dc67859  $db/${TOOL_LOCK:?}"|sha256sum -c -
  (cd "$db";sha256sum --quiet -c "${TOOL_LOCK:?}")
 fi
 out="$J/protein_qc/${SLURM_ARRAY_JOB_ID}_${idx}"
@@ -40,9 +43,15 @@ tail -n5 tool.log
 grep -q '^PIPELINE_DONE$' tool.log
 test -s result/run_embryophyta_odb10/short_summary.txt
 test -s omark/query.sum
-awk -v n="$count" 'BEGIN{x=0}/^[!#]/{next}{x++}END{print "OMAMER_ROWS",x-1,n;exit x!=n+1}' query.omamer
+assessed=$(singularity exec --cleanenv -B "$out:/out" -B "$pep:/query.pep:ro" \
+ -B "$checker:/audit.py:ro" "$image" /opt/envs/omark/bin/python /audit.py \
+ /query.pep /out/query.omamer "$count" /out/omamer_below_k.tsv)
+[[ "$assessed" =~ ^[1-9][0-9]*$ ]]
+test "$((assessed + $(wc -l < omamer_below_k.tsv) - 1))" -eq "$count"
+echo "OMAMER_ROWS $assessed $count"
+sha256sum omamer_below_k.tsv
 grep -q 'n:1614' result/run_embryophyta_odb10/short_summary.txt
-grep -q "there are $count proteins" omark/query.sum
+grep -q "there are $assessed proteins" omark/query.sum
 sha256sum result/run_embryophyta_odb10/short_summary.txt omark/query.sum > quality.sha256
 cat quality.sha256
 echo "QUALITY_TASK_DONE $sp $arm $count"
