@@ -1,0 +1,50 @@
+# 반복서열에서 Helixer와 TransGenic의 예측 차이
+
+2026-12-18. [사전 집계와 설계](../DESIGN.md) · [고정한 97개 예측](../../execution/predictions.tsv) · [원본 채점](../../results/README.md) · [필터별 요약](filter_means.tsv)
+
+**Helixer와 TransGenic의 예측 수 차이 21,966개 중 5,290개(24.1%)는 CDS의 절반 이상이 반복서열인 범주에서 나왔다.** 그중 참조와 일치하는 구조가 443개, 불일치하는 구조가 4,847개 더 많았다. 반복서열이 없는 범주에서도 Helixer가 11,045개 더 예측했다. 단순히 반복서열을 유전자로 잘못 예측해서 생긴 차이로는 전체 결과를 설명할 수 없다.
+
+## 어느 구조를 먼저 확인해야 하나
+
+가장 구체적인 검토 대상은 네 가지 DNA 단독 도구 중 Helixer만 예측했고, CDS(단백질 코딩 영역)의 절반 이상이 반복서열이고, 참조 코딩 유전자 범위 밖이며, RNA와 단백질을 어느 가닥에서도 관측하지 못한 구조다. 이 조건을 모두 충족하는 **1,937개 중 1,773개(91.5%)는 CDS가 1 kb 미만**이었다. 같은 방식으로 세면 Tiberius 2,002개, ANNEVO 600개, TransGenic 556개다. [네 도구의 고유 구조와 공통 구조](dna_overlap.tsv)
+
+- 다른 도구의 예측 여부를 묻지 않으면 같은 조건에 Helixer 2,331개, TransGenic 769개가 해당한다. 두 수의 차이 1,562개는 전체 순차이의 7.1%다. 이 중 1 kb 미만의 순차이는 1,459개다. 참조 유전자 범위는 가닥과 관계없이 유전자별 첫 CDS부터 마지막 CDS까지다.
+- 두 도구만 대조하면 Helixer에만 있는 구조는 75,292개, TransGenic에만 있는 구조는 53,326개다. 이 중 참조와 일치한 것은 각각 13,150개와 6,259개다. 공통 구조 42,371개 중에는 24,727개가 일치했다. 이 세 집합에서 Helixer의 일치 수 37,877개와 TransGenic의 30,986개를 다시 얻는다.
+- 같은 위치에서 경계가 하나만 달라도 두 개의 서로 다른 구조가 된다. 위 수치는 고유 전사체 구조를 센다. 실제 유전자 누락, 다른 조직의 발현, 불완전한 단백질 정렬, 주석 차이도 가능하므로 실제 오탐 수는 별도의 검증이 필요하다.
+
+## 원본을 그대로 둔 필터 실험
+
+![종별 예측 수 차이와 Helixer 필터의 F1 변화](figure/filter_effect.png)
+
+**A** 각 종에서 CDS의 50% 이상이 반복서열인 구조 수를 Helixer에서 TransGenic 순으로 뺐다. 초록색은 참조 일치, 갈색은 참조 코딩 유전자 범위 밖이며 두 근거가 모두 관측되지 않은 구조다. 회색은 나머지 참조 불일치다. **B** 같은 종 순서로 가상 필터를 적용한 Helixer의 전사체 F1에서 원래 F1을 뺀 값을 %p로 표시했다. 원은 반복 비율만 적용한 경우, 네모는 RNA와 단백질이 모두 관측되지 않을 때만 제외한 경우다. 선은 1 Mb 구간별 paired bootstrap(같은 구간을 짝지어 복원 추출) 10,000회의 95% 구간이다. [그림 코드](figure/filter_effect.py) · [벡터 그림](figure/filter_effect.svg)
+
+- Helixer에서 반복 비율 50% 기준만으로 제외하면 참조 불일치 16,528개와 정확한 구조 3,709개가 사라진다. 참조 유전자 3,591개는 정확했던 구조를 모두 잃는다. 네 종 평균 전사체 F1은 0.3059에서 0.2992로 낮아진다. *Zoysia*에서만 정확한 구조 2,719개를 잃어 0.1318에서 0.0754로 떨어진다.
+- 반복 비율 기준을 만족하고 양쪽 가닥에서 RNA exon과 단백질 CDS가 모두 겹치지 않는 구조만 제외하면 불일치는 3,617개, 정확한 구조는 120개가 사라진다. 참조 유전자 114개가 정확한 구조를 모두 잃는다. 평균 F1은 0.3102가 된다. 같은 필터에서 TransGenic DNA 단독은 불일치 1,269개와 정확한 구조 50개를 잃고 평균 F1이 0.2729에서 0.2743이 된다.
+- *Periploca*에서는 두 근거를 확인한 필터가 Helixer의 불일치 860개를 제외하면서 정확한 구조는 모두 보존했다. *Vitis*, *Zoysia*, *Cyperus*에서는 정확한 구조를 각각 44개, 23개, 53개 잃었다. [종별 1,067개 시나리오와 구간 추정치](filters.tsv)
+- Helixer 단독에 RNA와 단백질로 만든 필터를 적용하면 입력 자료가 달라진다. 원래 DNA 단독 결과와 필터 실험을 분리한다. 이 네 종에서 가장 높은 F1을 내는 절단값을 고르거나 원본 주석에서 구조를 삭제하지 않았다.
+
+## 집계 기준과 자료
+
+1. [Red 마스크](../inputs.tsv)의 반복 구간이 CDS에서 차지하는 비율을 사용했다. UTR(비번역 영역)과 intron(인트론)은 제외하고 중복 염기는 한 번만 센다. Red는 전이인자의 종류나 실제 유전자의 존재를 판정하지 않는다.
+2. [구조별 근거 집계](support.tsv)에서 `exact`는 가닥과 CDS 전 구간 일치다. 나머지는 같은 가닥 CDS 중첩, 반대 가닥 CDS만 중첩, 코딩 유전자 범위만 중첩, 범위 밖 순으로 분리했다. 한 염기라도 겹치는 RNA나 단백질은 보수적인 필터에서 보호한다. 이 자료는 주석 없이 조립한 StringTie exon과 표적 속을 제외한 miniprot 투영이다. 분자 수준의 독립적인 장독 검증과 구분한다.
+3. [조건별 50% 집계](repeat_detail.tsv)의 `source_reuse`는 이 두 자료가 예측에 이용된 경로를 표시한다. `neither`는 두 자료 모두 미사용, `protein`은 단백질, `both`는 두 자료 모두 직접 또는 원래 주석을 통해 사용한 경우다. *Zoysia* 장독 단독은 이 두 자료와 다른 입력이다.
+4. [반복 구간과 길이별 점수](strata.tsv), [차이의 구성과 95% 구간](gap.tsv), [필터별 종 평균](filter_means.tsv)은 서로 다른 질문을 다룬다. 반복서열 한 염기 이상, 25% 이상, 50% 이상, 80% 이상, 100% 모두 공개한다. 차이의 구간은 종별 수치다. 네 종의 95% 구간을 따로 더하지 않는다.
+5. [네 도구의 교차 집계](membership.tsv)는 고유 CDS 구조 224,613개를 15,984행에 요약했다. `HEL_alone_of_four`는 `HEL_without_TG_DN`에 포함된다. 두 값을 더하지 않는다. `outside_unobserved_ge50`은 반복 비율 50% 이상이고 코딩 범위 밖이며 두 근거가 모두 없는 경우다. `unobserved_ge50`에는 참조 일치도 포함될 수 있다.
+6. [검증 해시](CHECKED.json)를 대조한 뒤 [요약 코드](summary.py)를 실행하면 세 표가 재생성된다. 원본 점수와 97개 조건의 분모, 일치 수 및 가상 필터의 제거 수를 대조했다. 채점 전후 DNA 도구 4종의 분포 384개와 다섯 절단값에 대한 종별 개수 차이 및 95% 구간 20개가 일치했다.
+
+## 재실행
+
+[원래 경로와 환경](../../execution/RUNBOOK.md)을 설정한 뒤 [고정 코드](https://github.com/wyim-pgl/transgenic/blob/f3bb8daf552a7a1244f995b9f914b546c4682762/notes/b6_wp5_prep_20261022/dev_rc_seggate_20261205/plant_repeat_support.py)와 [교차 집계](../dna_membership.py)를 쓴다. 등록 및 완료 파일의 해시를 그대로 확인하고 출력 폴더는 따로 만든다.
+
+```bash
+export PYTHONPATH="$W/src/f3bb8daf552a7a1244f995b9f914b546c4682762:$PYTHONPATH"
+frozen="$W/runtime/runs_final18.tsv"
+"$P" -u "$W/src/f3bb8daf552a7a1244f995b9f914b546c4682762/plant_repeat_support.py" \
+  "$B" "$W/manifest" "$W/repeat/inputs.tsv" "$frozen" e7a8cd9a9c33738480d7067a1b2eacfd2ce71d1bf46d66483ca619dbdc928c03 \
+  "$W/panel" fcbf46df5a587f2a03c9b8446eaea53701db28918dd5571d5254d2eba7c38767 "$W/repeat/support"
+"$P" -u "$W/src/a7173a08665a45ef5d242527e9be3c4ee89d08b8/dna_membership.py" \
+  "$B" "$W/manifest" "$W/repeat/inputs.tsv" "$frozen" "$W/panel" "$W/repeat/support" \
+  556191f054e4ec942d8968fe1ec673e767193d7024cfad847ba202eb8e5c3694 "$W/repeat/membership.tsv"
+```
+
+`membership.tsv`와 `support`의 결과를 이 폴더에 나란히 두고 `python3 summary.py`로 실행한다. `../count_gap.tsv`의 사전 집계와 일치하는지도 확인한다.
