@@ -29,14 +29,17 @@
 - [x] [75개 출력 검증](https://github.com/wyim-pgl/transgenic/blob/7619f6691d894ce57c44a8c6097a92b67729b558/mydocs/working/independent_plants_20261216/STATUS.md). 단백질 및 RNA 조건 `3803182`·`3803484`와 *Cyperus* 및 *Periploca* BRAKER3 보정 `3803825`·`3804518`에서 전체 창과 염색체를 확인했다.
 - [x] [81개 검증](https://github.com/wyim-pgl/transgenic/blob/511aa7af39ed93e37273344b7aab55407a0d09bb/mydocs/working/independent_plants_20261216/STATUS.md). `3804308`과 `3805033`의 모든 조각과 최종 GFF3를 확인했다.
 - [x] [네 종의 첫 병합 검증](https://github.com/wyim-pgl/transgenic/blob/414dbcabdac7bfb975fd11159d0d4ba88a77f264/mydocs/working/independent_plants_20261216/execution/galba_first_join.tsv). 모든 종에서 유전자 및 전사체 ID가 고유하다. `6343946`에서 *Cyperus* 원시 정렬 전체를 확인했다.
-- [ ] GALBA 원본 및 보정 16개를 완결한다. 나머지 종, 도구, 채널별 출력을 검증하고 모든 점수 고정 후 위키를 갱신한다. 종별 대표 후보 선정, 원고 제출, 기존 보관 자료 처리와 새 유료 자원 신청은 별도 결정으로 남긴다.
+- [x] [예측 97건 고정](https://github.com/wyim-pgl/transgenic/blob/fd0b75b5f76c342c118f9cec44f4f588c18aab84/mydocs/working/independent_plants_20261216/execution/predictions.tsv). GALBA 원본과 보정 16건을 포함한다. [GPU 사용량](https://github.com/wyim-pgl/transgenic/blob/fd0b75b5f76c342c118f9cec44f4f588c18aab84/mydocs/working/independent_plants_20261216/execution/delta/gpu_time.tsv)은 DeltaAI 본실험 74.7156 GPU시간, 시험 포함 74.8614 GPU시간이다.
+- [ ] 고정된 97개 조건에서 원래 구조 점수와 짝 비교를 대조한다. 153개 종별 비교와 네 종 평균 차이, 공동 지표의 결측 처리를 확인한다.
+- [ ] 구조 평가가 끝나면 참조 4건과 예측 97건에서 BUSCO 및 OMArk의 수, 로그, 해시를 대조하고 결과를 위키에 기록한다.
+- [ ] 종별 대표 후보 선정, 원고 제출, 기존 보관 자료 처리와 새 유료 자원 신청은 별도 결정으로 남긴다.
 - [x] [62개 출력 검증](https://github.com/wyim-pgl/transgenic/blob/f6341dab5dc7848c0a59d4df9f3f4f534486d296/mydocs/working/independent_plants_20261216/STATUS.md). *Cyperus*의 `3802867`, `6343474_1`과 54개 염색체 파일을 대조했다. [반복서열 및 CDS 길이 분포](https://github.com/wyim-pgl/transgenic/blob/b06d3f511a39bae442aa678c00c9e5a1856578aa/mydocs/working/independent_plants_20261216/repeat/README.md)는 정답 주석을 읽지 않고 두 구현에서 160개 집계가 일치하는지 확인했다.
 - [x] *Periploca* 단백질 12개 묶음 `6343861`과 `6343876_2`의 재조합 파일. 이전 파일 미사용, 새 정렬 전체 해시 일치.
 - [x] *Periploca* `6343876_2`의 두 차례 ID 검사와 최종 산출물 4종을 확인했다. 부모 구간 불일치는 16개에서 0개로 줄었다.
 - [x] [*Periploca* 보정 3건 확인](https://github.com/wyim-pgl/transgenic/blob/6145042aba48dfba1c26512c874904446d173f46/mydocs/working/independent_plants_20261216/STATUS.md). `3812188`의 9개 작업과 12,414개 창을 확인했다.
 - [x] *Zoysia* `6343884`·`6343888` 12개 묶음의 본체와 batch, 원본 단백질 전체, 결합 해시를 확인했다.
 - [x] [*Zoysia* GALBA 복구와 네 종 대조](https://github.com/wyim-pgl/transgenic/blob/eccd7e5d1b3f72158999277feea0f79fca94350d/mydocs/working/independent_plants_20261216/execution/GALBA_ID_QC.md). `6343940_0` 두 차례 병합, 20개 염색체와 최종 산출물 4종을 확인했다.
-- [ ] *Zoysia* 보정 `3813372`의 7개 묶음과 3개 출력을 검증한다.
+- [x] *Zoysia* 보정 `3813372`의 7개 묶음 및 3개 출력, 20개 염색체를 대조했다.
 - [x] [DNA 단독 네 도구의 구조별 교차 집계](https://github.com/wyim-pgl/transgenic/blob/a7173a08665a45ef5d242527e9be3c4ee89d08b8/mydocs/working/independent_plants_20261216/repeat/DESIGN.md). 로컬과 pgl-gpu에서 가닥, 경계, 원본 셀 누락과 합성 97개 조건을 검증했다.
 - [ ] 네 도구의 공통 및 고유 구조에 관한 참조·RNA·단백질 교차 집계를 실제 데이터로 대조한다.
 - [ ] 저자 요청으로 원본을 보존한 반복서열 가상 필터 효과를 비교한다. 97개 검증과 원래 채점 완료 후 `plant_repeat_support.py`로 같은 가닥 참조 일치와 겹침, RNA·단백질 관측, 오탐 감소와 정답 손실, 1 Mb 구간별 95% 구간을 검증한다. 기존 등록 기준은 바꾸지 않는다.
