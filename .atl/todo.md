@@ -42,8 +42,8 @@
 - [x] [*Zoysia* GALBA 복구와 네 종 대조](https://github.com/wyim-pgl/transgenic/blob/eccd7e5d1b3f72158999277feea0f79fca94350d/mydocs/working/independent_plants_20261216/execution/GALBA_ID_QC.md). `6343940_0` 두 차례 병합, 20개 염색체와 최종 산출물 4종을 확인했다.
 - [x] *Zoysia* 보정 `3813372`의 7개 묶음 및 3개 출력, 20개 염색체를 대조했다.
 - [x] [DNA 단독 네 도구의 구조별 교차 집계](https://github.com/wyim-pgl/transgenic/blob/a7173a08665a45ef5d242527e9be3c4ee89d08b8/mydocs/working/independent_plants_20261216/repeat/DESIGN.md). 로컬과 pgl-gpu에서 가닥, 경계, 원본 셀 누락과 합성 97개 조건을 검증했다.
-- [ ] 네 도구의 공통 및 고유 구조에 관한 참조·RNA·단백질 교차 집계를 실제 데이터로 대조한다.
-- [ ] 저자 요청으로 원본을 보존한 반복서열 가상 필터 효과를 비교한다. 97개 검증과 원래 채점 완료 후 `plant_repeat_support.py`로 같은 가닥 참조 일치와 겹침, RNA·단백질 관측, 오탐 감소와 정답 손실, 1 Mb 구간별 95% 구간을 검증한다. 기존 등록 기준은 바꾸지 않는다.
+- [x] [DNA 4개 방법의 고유 구조 224,613개 교차 점검](https://github.com/wyim-pgl/transgenic/blob/dd91b894d8c58649c8f228f8a68065579ee2b8b9/mydocs/working/independent_plants_20261216/repeat/evidence/dna_overlap.tsv). 모든 도구에서 근거별 합계가 원래 집계와 일치했다.
+- [x] [반복서열 가상 필터 검증](https://github.com/wyim-pgl/transgenic/blob/dd91b894d8c58649c8f228f8a68065579ee2b8b9/mydocs/working/independent_plants_20261216/repeat/evidence/README.md). 97개 조건에 같은 가상 필터 10종과 원본을 대조했다. 원본 구조, 점수와 판정 기준은 변경하지 않았다.
 
 ## 2026-12-16 현재 진행과 다음 작업
 
