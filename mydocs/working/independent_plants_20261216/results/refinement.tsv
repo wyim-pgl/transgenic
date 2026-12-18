@@ -1,0 +1,16 @@
+arm	baseline	n_species	f1_lower_above_zero	net_gene_gain	both	species_meeting_both	repaired	damaged
+A1_HEL	HEL	4	1	0	0	none	6084	8697
+B_lr_ont_HEL	HEL	4	1	0	0	none	6558	9526
+Hybrid_HEL	HEL	4	4	2	2	Vpi,Zjp	6174	6462
+A1_TIB	TIB	4	0	0	0	none	1919	11434
+B_lr_ont_TIB	TIB	4	0	0	0	none	2219	12259
+Hybrid_TIB	TIB	4	0	1	0	none	1867	8375
+A1_ANN	ANN	4	0	0	0	none	2135	10946
+B_lr_ont_ANN	ANN	4	0	0	0	none	2371	11660
+Hybrid_ANN	ANN	4	0	0	0	none	2020	7969
+A1_GAL	GAL	4	4	1	1	Zjp	7576	10429
+B_lr_ont_GAL	GAL	4	4	1	1	Zjp	8185	10556
+Hybrid_GAL	GAL	4	4	2	2	Zjp,Cro	7831	7908
+A1_BR3	BR3	4	0	0	0	none	2696	12663
+B_lr_ont_BR3	BR3	4	0	0	0	none	2898	13205
+Hybrid_BR3	BR3	4	0	0	0	none	2591	9752

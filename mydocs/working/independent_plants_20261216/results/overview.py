@@ -64,3 +64,24 @@ with (root / "overview.tsv").open("w") as stream:
     out.writeheader()
     out.writerows(rows)
 print("Overview verified", len(rows))
+
+# Count the structural parts of the refinement criterion. RNA support is separate.
+pairs = read("paired.tsv")
+summary = []
+for donor in ("HEL", "TIB", "ANN", "GAL", "BR3"):
+    for method in ("A1", "B_lr_ont", "Hybrid"):
+        arm = method + "_" + donor
+        group = [r for r in pairs if r["arm"] == arm and r["baseline"] == donor]
+        assert len(group) == 4 and {r["species"] for r in group} == set(species)
+        positive = {r["species"] for r in group if float(r["low"]) > 0}
+        gain = {r["species"] for r in group if int(r["repaired"]) > int(r["damaged"])}
+        both = positive & gain
+        summary.append(dict(arm=arm, baseline=donor, n_species=len(group),
+                            f1_lower_above_zero=len(positive), net_gene_gain=len(gain),
+                            both=len(both), species_meeting_both=",".join(s for s in species if s in both) or "none",
+                            repaired=sum(int(r["repaired"]) for r in group),
+                            damaged=sum(int(r["damaged"]) for r in group)))
+with (root / "refinement.tsv").open("w") as stream:
+    out = csv.DictWriter(stream, fieldnames=list(summary[0]), delimiter="\t", lineterminator="\n")
+    out.writeheader()
+    out.writerows(summary)

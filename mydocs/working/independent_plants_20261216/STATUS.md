@@ -1,10 +1,12 @@
 # 식물 4종 벤치마크 실행 현황
 
-2026-12-18 14:08 PST · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [출력별 SHA-256](execution/predictions.tsv)
+2026-12-18 14:42 PST · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [출력별 SHA-256](execution/predictions.tsv)
 
 [Excel 통합표](results/plant_benchmark.xlsx) · [도구별 성능 그림](results/figure/structural_comparison.png) · [가상 필터 그림](repeat/evidence/figure/filter_effect.png)
 
 **[97개 조건의 구조 채점](results/README.md)을 완료했다.** DNA 단독의 네 종 평균 전사체 F1은 ANNEVO 0.4010, Tiberius 0.3840, Helixer 0.3059, TransGenic 0.2729였다. 단백질 단독 TransGenic은 0.3431, RNA와 단백질 통합은 0.3536, BRAKER3는 0.3952였다. [25개 방법 요약](results/overview.tsv) · [종별 정밀도와 재현율](results/structural.tsv) · [네 종 평균 차이와 95% 구간](results/macro.tsv)
+
+[CDS와 반복서열이 겹치지 않는 범주](repeat/evidence/paired_by_repeat.tsv)에서도 평균 전사체 F1은 Helixer가 4.18%p 높았다. [외부 예측 보정](results/refinement.tsv)은 네 종 중 최소 세 종에서 F1 차이의 95% 구간 하한이 0보다 높고 복원한 유전자가 손상된 유전자보다 많아야 한다는 구조 조건을 충족한 조합이 없었다.
 
 네 종의 Helixer 예측 수가 TransGenic DNA 단독보다 21,966개 많았다. 그중 정확 일치 구조의 순차이는 6,891개다. [반복 비율과 예측 길이](repeat/README.md)를 먼저 기록하고 채점 후 가상 필터의 정답 손실과 참조 불일치 감소를 추가로 대조했다. [반복서열과 근거를 대조한 결과](repeat/evidence/README.md), 다른 세 도구에서 같은 구조를 예측하지 않았고 반복 비율 50% 이상, 코딩 유전자 범위 밖, RNA와 단백질 중첩 없음에 모두 해당한 Helixer 구조는 1,937개였다. 원본은 그대로 두었다.
 

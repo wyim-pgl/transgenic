@@ -15,9 +15,9 @@ from openpyxl.utils import get_column_letter
 root = Path(__file__).resolve().parent
 wiki = Path(os.environ.get("PGL_WIKI", "/mnt/f/scratch/develop/pgl-wiki"))
 writer = wiki / "paper-format/xlsx_three_line.py"
-inputs = [root / f"{k}.tsv" for k in ("overview", "macro", "paired", "structural", "diagnostics")]
+inputs = [root / f"{k}.tsv" for k in ("overview", "macro", "paired", "refinement", "structural", "diagnostics")]
 inputs += [root.parent / "repeat/evidence" / f"{k}.tsv" for k in
-           ("dna_overlap", "repeat_detail", "filter_means", "filters", "gap", "strata")]
+           ("scores_by_repeat", "paired_by_repeat", "dna_overlap", "repeat_detail", "filter_means", "filters", "gap", "strata")]
 inputs += [root.parent / "execution" / f"{k}.tsv" for k in ("verified_counts", "delta/gpu_time")]
 
 header = Alignment(horizontal="center", vertical="center", wrap_text=False)
