@@ -111,7 +111,8 @@ def measure(image, db, taxon, pep, sha, n, folder, cpus):
     bus = folder / "result/run_embryophyta_odb10/short_summary.txt"
     om = folder / "omark/query.sum"
     contract = dict(taxon=taxon, pep=sha, code=digest(Path(__file__)), image=IMAGE)
-    if not marker.exists():
+    fresh = not marker.exists()
+    if fresh:
         folder.mkdir(parents=True, exist_ok=False)
         cmd = [
             "singularity",
@@ -134,14 +135,19 @@ def measure(image, db, taxon, pep, sha, n, folder, cpus):
         ]
         with (folder / "tool.log").open("x") as log:
             subprocess.run(cmd, input=INNER, stdout=log, stderr=subprocess.STDOUT, text=True, check=True)
-        if "PIPELINE_DONE" not in (folder / "tool.log").read_text():
-            raise ValueError("No pipeline completion marker")
+    log = folder / "tool.log"
+    full = bus.with_name("full_table.tsv")
+    if not log.is_file() or log.read_text().splitlines()[-1:] != ["PIPELINE_DONE"]:
+        raise ValueError("No pipeline completion marker")
+    if not full.is_file() or not full.stat().st_size:
+        raise ValueError("Missing BUSCO full table")
+    contract["full_table_sha"] = digest(full)
     from plant_omamer_coverage import unsearched
 
     short = unsearched(pep, folder / "query.omamer", n)
     r = read_result(bus, om, n - len(short))
     r.update(n_proteins=n, omark_assessed=n - len(short), omark_below_k=len(short))
-    if not marker.exists():
+    if fresh:
         marker.write_text(json.dumps(dict(**contract, **r), sort_keys=True) + "\n")
         return r
     if json.loads(marker.read_text()) != dict(**contract, **r):

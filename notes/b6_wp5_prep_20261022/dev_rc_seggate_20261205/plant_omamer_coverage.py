@@ -43,6 +43,8 @@ def unsearched(pep, omamer, expected):
         if metadata.get("query-md5") != md5.hexdigest():
             raise ValueError("Different OMAmer query input")
         columns = line.rstrip("\n").split("\t")
+        if len(columns) != len(set(columns)):
+            raise ValueError("Repeated OMAmer columns")
         id_col, len_col = columns.index("qseqid"), columns.index("qseqlen")
         for line in stream:
             cells = line.rstrip("\n").split("\t")

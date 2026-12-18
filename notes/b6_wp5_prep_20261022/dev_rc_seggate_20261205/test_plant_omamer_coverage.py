@@ -48,6 +48,23 @@ class Coverage(TestCase):
         with self.assertRaises(ValueError):
             unsearched(self.fa, self.out, 3)
 
+    def test_duplicate_query_columns(self):
+        self.out.write_text(self.header.replace("hogid", "qseqid") + self.two)
+        with self.assertRaises(ValueError):
+            unsearched(self.fa, self.out, 3)
+
+    def test_shell_rejects_conflicting_omark_summaries(self):
+        import subprocess
+        script = Path(__file__).with_name("plant_quality_ph.sbatch")
+        check, = (s for s in script.read_text().splitlines() if "there are " in s)
+        summary = self.fa.parent / "omark/query.sum"
+        summary.parent.mkdir()
+        for totals in ((2,), (1,), (2, 2), (1, 2), ()):
+            summary.write_text("".join(f"#On the whole proteome, there are {n} proteins\n" for n in totals))
+            cmd = ["bash", "-euc", "assessed=2\n" + check]
+            run = subprocess.run(cmd, cwd=self.fa.parent)
+            self.assertEqual(run.returncode == 0, totals == (2,))
+
     def test_reject_bad_inputs_and_no_searchable_records(self):
         self.out.write_text(self.header + self.two)
         with self.assertRaises(ValueError):
@@ -64,7 +81,11 @@ class Coverage(TestCase):
 
         out = self.fa.parent / "work"
 
+        full = out / "result/run_embryophyta_odb10/full_table.tsv"
+
         def run_tools(*args, **kwargs):
+            full.parent.mkdir(parents=True)
+            full.write_text("BUSCO rows\n")
             kwargs["stdout"].write("PIPELINE_DONE\n")
             (out / "query.omamer").write_text(self.header + self.two)
 
@@ -78,6 +99,18 @@ class Coverage(TestCase):
             self.assertEqual(qc.measure(*args), result)
             tools.assert_called_once()
             self.assertTrue(all(call.args[-1] == 2 for call in read.call_args_list))
+            for path, bad in ((out / "tool.log", "NOT_PIPELINE_DONE"), (out / "tool.log", None),
+                              (full, ""), (full, "changed"), (full, None)):
+                with self.subTest(file=path.name, contents=bad):
+                    old = path.read_text()
+                    if bad is None:
+                        path.unlink()
+                    else:
+                        path.write_text(bad)
+                    with self.assertRaises(ValueError):
+                        qc.measure(*args)
+                    path.write_text(old)
+            tools.assert_called_once()
             (out / "query.omamer").write_text(self.header + "b\tHOG\t6\n")
             with self.assertRaises(ValueError):
                 qc.measure(*args)

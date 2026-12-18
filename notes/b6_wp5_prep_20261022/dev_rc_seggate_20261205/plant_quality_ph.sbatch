@@ -4,9 +4,9 @@ set -euo pipefail
 umask 077
 cd "${J:?}"
 code="$J/script/${SOURCE_COMMIT:?}/plant_quality.py"
-echo "3416b24a3c510bf7f305b315338c17c1cc21267bcd28d0486185ced14c691b27  $code" |sha256sum -c -
+echo "c4f10e1307dda55ccac9a2972b6fde7876bff53cb0beaf0373a61e3e67c38a3c  $code" |sha256sum -c -
 checker="$J/script/$SOURCE_COMMIT/plant_omamer_coverage.py"
-echo "c846e5479b53f06bda963afb270897a233e81d68ee2a3ef1d4fc6f977dada737  $checker" |sha256sum -c -
+echo "89761ca206df3015cad6abc5215e50279debf29e17770e8e47b51b6d46ac1dc7  $checker" |sha256sum -c -
 image=/data/gpfs/assoc/pgl/data/Deschampsia/sylvan/singularity/Sylvan_20260930_helixer.sif
 db="$J/qtools"
 in="$db/${Q_REGISTER:?}.tsv"
@@ -51,7 +51,7 @@ test "$((assessed + $(wc -l < omamer_below_k.tsv) - 1))" -eq "$count"
 echo "OMAMER_ROWS $assessed $count"
 sha256sum omamer_below_k.tsv
 grep -q 'n:1614' result/run_embryophyta_odb10/short_summary.txt
-grep -q "there are $assessed proteins" omark/query.sum
+test "$(grep -oE 'there are [0-9]+ proteins' omark/query.sum)" = "there are $assessed proteins"
 sha256sum result/run_embryophyta_odb10/short_summary.txt omark/query.sum > quality.sha256
 cat quality.sha256
 echo "QUALITY_TASK_DONE $sp $arm $count"
