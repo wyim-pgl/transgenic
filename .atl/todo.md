@@ -14,7 +14,7 @@
 - [x] Tiberius *Vitis* 32,076개 및 *Periploca* 21,549개 등 4종 107,867개와 모든 염색체를 대조했다.
 - [x] [BRAKER3 네 종 검증](https://github.com/wyim-pgl/transgenic/blob/a58b0009cd0397f0f3f2aa32dad064a749b50736/mydocs/working/independent_plants_20261216/execution/br3_verified.tsv). `6343474_1`, `6343450_3`, `6343455_2`, `6343470_0` 본체·batch 정상이고 extern 단계에서만 메모리 신호였다.
 - [x] [GALBA ID 충돌 재현과 수정](https://github.com/wyim-pgl/transgenic/blob/511aa7af39ed93e37273344b7aab55407a0d09bb/mydocs/working/independent_plants_20261216/execution/GALBA_ID_QC.md). `6343444_1`은 원본 35개 ID 중복 및 최종 14개 부모 불일치로 격리했다. 실데이터 진단에서 좌표와 순서를 보존하고 54,340개 gene·59,760개 transcript의 ID가 각각 고유해졌다.
-- [ ] *Cyperus* 수정본 `6343818_1`을 원래 전체 단백질부터 계산 중이다. 두 차례의 병합 기록, 원본 GFF의 ID, 최종 GFF3·GTF와 단백질·코딩서열 및 종료 상태를 검증한다. 나머지 세 종은 정렬 재사용 범위에 대해 저자 결정을 기다린다.
+- [ ] *Cyperus* 수정본 `6343818_1`을 원래 전체 단백질부터 계산 중이다. 두 차례의 병합 기록, 원본 GFF의 ID, 최종 GFF3·GTF와 단백질·코딩서열 및 종료 상태를 검증한다. *Periploca*는 새 정렬을 쓰고 *Zoysia*와 *Vitis*는 기존 정렬의 재사용 승인 범위를 확인한다.
 - [ ] GALBA `6343444`의 4종 결과를 검증하고 각 종에 보정 3개를 실행한다. *Vitis* `6343444_3`이 실제로 시간 초과될 때에만 검증된 원본 정렬을 재사용하고 나머지 단계는 새 폴더에서 모두 다시 실행한다.
 - [x] *Zoysia*·*Cyperus*·*Periploca*의 DNA 단독 및 ANNEVO 보정 3종, *Zoysia* 장독 단독 결과의 전체 염색체와 병합을 검증했다.
 - [ ] [실행 절차](https://github.com/wyim-pgl/transgenic/blob/d08b13ea17f8e2213850bfe073a777596186ee28/mydocs/working/independent_plants_20261216/execution/RUNBOOK.md)에 따라 남은 조건의 예측, 해시, 짝 비교 및 단백질 평가를 마치고 미확정 항목을 구분한다.
@@ -28,6 +28,7 @@
 - [x] [81개 검증](https://github.com/wyim-pgl/transgenic/blob/511aa7af39ed93e37273344b7aab55407a0d09bb/mydocs/working/independent_plants_20261216/STATUS.md). `3804308`과 `3805033`의 모든 조각과 최종 GFF3를 확인했다.
 - [ ] GALBA 원본 및 보정 16개를 완결한다. 나머지 종, 도구, 채널별 출력을 검증하고 모든 점수 고정 후 위키를 갱신한다. 종별 대표 후보 선정, 원고 제출, 기존 보관 자료 처리와 새 유료 자원 신청은 별도 결정으로 남긴다.
 - [x] [62개 출력 검증](https://github.com/wyim-pgl/transgenic/blob/f6341dab5dc7848c0a59d4df9f3f4f534486d296/mydocs/working/independent_plants_20261216/STATUS.md). *Cyperus*의 `3802867`, `6343474_1`과 54개 염색체 파일을 대조했다. [반복서열 및 CDS 길이 분포](https://github.com/wyim-pgl/transgenic/blob/b06d3f511a39bae442aa678c00c9e5a1856578aa/mydocs/working/independent_plants_20261216/repeat/README.md)는 정답 주석을 읽지 않고 두 구현에서 160개 집계가 일치하는지 확인했다.
+- [ ] *Periploca* GALBA 원본 `6343444_2`의 부모 불일치로 새 정렬 작업 `6343861`을 실행했다. 12개 종료 상태·질의 수·해시 및 재결합한 전체 해시를 대조하고, 새 정렬에서 ID를 수정한 전체 후속 단계를 실행한다.
 - [ ] *Zoysia* GALBA `6343444_0`이 실제 시간 초과되면 `6343791` 검증 정렬의 재사용은 저자 결정에 따른다. 승인 없이 중간 결과를 사용하지 않는다.
 - [ ] 저자 요청으로 원본을 보존한 반복서열 가상 필터 효과를 비교한다. 97개 검증과 원래 채점 완료 후 `plant_repeat_support.py`로 같은 가닥 참조 일치와 겹침, RNA·단백질 관측, 오탐 감소와 정답 손실, 1 Mb 구간별 95% 구간을 검증한다. 기존 등록 기준은 바꾸지 않는다.
 
