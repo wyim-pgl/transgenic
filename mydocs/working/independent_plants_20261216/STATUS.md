@@ -1,10 +1,10 @@
 # 식물 4종 벤치마크 실행 현황
 
-2026-12-18 13:32 PST · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [출력별 SHA-256](execution/predictions.tsv)
+2026-12-18 13:57 PST · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [출력별 SHA-256](execution/predictions.tsv)
 
-**네 종의 전장 예측 97건을 모두 검증하고 고정했다.** 검사한 104개 핵 염색체에서 TransGenic은 95,697개, Helixer는 117,663개, ANNEVO는 93,127개, Tiberius는 107,867개 전사체를 예측했다. 이 수는 출력 규모다. 정확도 채점은 모든 파일을 고정한 뒤 시작했다.
+**[97개 조건의 구조 채점](results/README.md)을 완료했다.** DNA 단독의 네 종 평균 전사체 F1은 ANNEVO 0.4010, Tiberius 0.3840, Helixer 0.3059, TransGenic 0.2729였다. 단백질 단독 TransGenic은 0.3431, RNA와 단백질 통합은 0.3536, BRAKER3는 0.3952였다. [25개 방법 요약](results/overview.tsv) · [종별 정밀도와 재현율](results/structural.tsv) · [네 종 평균 차이와 95% 구간](results/macro.tsv)
 
-[반복서열과 예측 길이의 구성 비교](repeat/README.md)에서 Helixer와 TransGenic의 예측 수 차이 21,966개 중 CDS 절반 이상이 반복서열인 구간의 순차이는 5,290개였다. 이 분석에는 참조 주석을 쓰지 않았다. 가상 필터가 줄이는 참조 불일치와 손실되는 정답 수는 전체 자료를 고정한 뒤 별도로 평가한다.
+네 종의 Helixer 예측 수가 TransGenic DNA 단독보다 21,966개 많았다. 그중 정확 일치 구조의 순차이는 6,891개다. [반복 비율과 예측 길이](repeat/README.md)를 먼저 기록하고 채점 후 가상 필터의 정답 손실과 참조 불일치 감소를 추가로 대조했다. 원본은 그대로 두었다.
 
 ## 검증한 출력
 
@@ -30,5 +30,5 @@
 
 - 총 8천만 쌍의 short RNA를 종별로 2천만 쌍씩 [정렬](execution/matched_rna.tsv)했다. 각 종의 동일한 BAM을 BRAKER3 입력과 StringTie 조립에 썼다. 조립 입력은 전사체 구조 한 종류당 한 단위로, 실제 장독과 별도로 구분한다.
 - [검증용 장독](execution/RNA_QC.md)의 [공개 SRA 식별 정보](execution/spot_counts.tsv)를 확인했다. 검증 후보 5건의 70,984,296개 모두 이름이 단순 순번이었다. 원래 분자 구분자와 주석 제작 이력을 확인한 뒤에만 공동 1차 지표에 사용할 수 있다. 저자 결정으로 [유료 원본 전송](original_rna/README.md)은 보류했다. read 2개에서 관측한 구조 수는 독립적인 분자 2개의 검증 결과와 구분한다. 현재는 4종 공동 판정이 미확정이다.
-- 2026-12-18 13:31 PST에 고정한 97개 파일로 구조 평가를 시작했다. 외부 입력 보정은 입력 자체 및 TransGenic의 DNA 단독과 짝지어 비교한다. 1 Mb 단위로 각 염색체에서 같은 구간을 10,000회 복원 추출한다. 같은 종은 도구 간에 같은 표본을 쓰고 종마다 다른 표본을 뽑는다. 참조 파일 혼입, 중복 경로, 누락된 조건과 손상된 파일을 거부한다.
+- 2026-12-18 13:31 PST에 고정한 97개 파일로 구조 채점과 검산을 완료했다. 외부 입력 보정은 입력 자체 및 TransGenic의 DNA 단독과 짝지어 비교한다. 1 Mb 단위로 각 염색체에서 같은 구간을 10,000회 복원 추출한다. 같은 종은 도구 간에 같은 표본을 쓰고 종마다 다른 표본을 뽑는다. 참조 파일 혼입, 중복 경로, 누락된 조건과 손상된 파일을 거부한다.
 - 단백질 지표는 같은 Sylvan 이미지의 BUSCO 6.1.0과 `embryophyta_odb10` 1,614개, OMAmer 2.1.2와 OMArk 0.5.0 및 LUCA 2.0.3을 사용한다. 버전 차이 경고를 확인해 기존 *Arabidopsis* 참조 단백질 27,206개로 시험했다. OMAmer 검색 본문과 OMArk 요약 해시가 기존 결과와 같았다. 비교 자료는 [연구실 위키](https://github.com/wyim-pgl/wiki/blob/d8b36e3c1f46f727e550c64500b222801dddf922/projects/transgenic/updates/2026-12-17b_pacbio-identifiers.md)와 [TODO](https://github.com/wyim-pgl/transgenic/blob/main/.atl/todo.md)에도 기록했다.

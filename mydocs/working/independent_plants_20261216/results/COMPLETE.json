@@ -1,0 +1,18 @@
+{
+  "lock": "2da7c6523bdc977191c2784cf98b3c72d68d533ae048e0efa9109b4b55378f89",
+  "inventory": "e7a8cd9a9c33738480d7067a1b2eacfd2ce71d1bf46d66483ca619dbdc928c03",
+  "code": "2b68c14037f5b81ad4eb0ceaee64eb8ec187176d227b71323b897ec9057ee6bb",
+  "scorer": "31d0435231a2e361b755cc2784bdf0a7ca9a367012ca96cc0e8cb00536204452",
+  "seed": 20261216,
+  "replicates": 10000,
+  "arms": 97,
+  "regional_tables": {
+    "blocks.tsv": "6948ed2ff6281d73bc419d764cbaca991af99b8b3a71dbb1484059f79b8d4746",
+    "structural.tsv": "fd78a19f73851afb22fb7ccf4468d72b91884013eff9ddbffa698f65b68fcc1c",
+    "paired.tsv": "a95c92550dc60bee5dad5a3d90995cc4832489f504936d7223325b2ab40a050a",
+    "diagnostics.tsv": "e5bc746516c539ef19cefea51b8374d0c0493eeda2d375dc679e448362e35425",
+    "macro.tsv": "6a28e2be718e8af6af756dd9df565bd0bc207479578c5fd19d163d8da50224de"
+  },
+  "independent_molecules": "unconfirmed",
+  "joint_decision": null
+}
