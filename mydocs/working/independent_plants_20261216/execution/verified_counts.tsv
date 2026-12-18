@@ -17,9 +17,9 @@ refinement	Hybrid_TIB	29659	20121	29234	24169	4	4
 refinement	A1_ANN	27660	19146	28808	22789	4	4
 refinement	B_lr_ont_ANN	27822	19381	28787	23179	4	4
 refinement	Hybrid_ANN	28556	19778	29291	23834	4	4
-refinement	A1_GAL	waiting	waiting	waiting	22744	1	4
-refinement	B_lr_ont_GAL	waiting	waiting	waiting	23419	1	4
-refinement	Hybrid_GAL	waiting	waiting	waiting	24139	1	4
+refinement	A1_GAL	waiting	19201	waiting	22744	2	4
+refinement	B_lr_ont_GAL	waiting	19715	waiting	23419	2	4
+refinement	Hybrid_GAL	waiting	20308	waiting	24139	2	4
 refinement	A1_BR3	27653	19193	28924	22823	4	4
 refinement	B_lr_ont_BR3	27562	19233	28837	23035	4	4
 refinement	Hybrid_BR3	28270	19702	29544	23849	4	4
