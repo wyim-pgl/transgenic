@@ -14,7 +14,8 @@
 - [x] Tiberius *Vitis* 32,076개 및 *Periploca* 21,549개 등 4종 107,867개와 모든 염색체를 대조했다.
 - [x] [BRAKER3 네 종 검증](https://github.com/wyim-pgl/transgenic/blob/a58b0009cd0397f0f3f2aa32dad064a749b50736/mydocs/working/independent_plants_20261216/execution/br3_verified.tsv). `6343474_1`, `6343450_3`, `6343455_2`, `6343470_0` 본체·batch 정상이고 extern 단계에서만 메모리 신호였다.
 - [x] [GALBA ID 충돌 재현과 수정](https://github.com/wyim-pgl/transgenic/blob/511aa7af39ed93e37273344b7aab55407a0d09bb/mydocs/working/independent_plants_20261216/execution/GALBA_ID_QC.md). `6343444_1`은 원본 35개 ID 중복 및 최종 14개 부모 불일치로 격리했다. 실데이터 진단에서 좌표와 순서를 보존하고 54,340개 gene·59,760개 transcript의 ID가 각각 고유해졌다.
-- [ ] *Cyperus* 수정본 `6343818_1`을 원래 전체 단백질부터 계산 중이다. 두 차례의 병합 기록, 원본 GFF의 ID, 최종 GFF3·GTF와 단백질·코딩서열 및 종료 상태를 검증한다. *Vitis*만 승인된 전체 정렬을 재사용한다.
+- [x] [*Cyperus* 수정본 검증](https://github.com/wyim-pgl/transgenic/blob/89165c0fbcdc58a7c692b3f0d66c7facffd403d8/mydocs/working/independent_plants_20261216/execution/gal_verified.tsv). `6343818_1`에서 전체 원본부터 다시 처리했다. 두 차례 병합과 54개 염색체의 최종 산출물 4종이 일치했다. 부모 구간을 벗어나는 전사체 14개가 0개가 됐다.
+- [ ] *Cyperus* GALBA 보정 `3811888`의 7개 작업과 A1, B, Hybrid 출력을 대조한다.
 - [ ] [GALBA 재실행](https://github.com/wyim-pgl/transgenic/blob/875116145e8969fad2d0729e5f3505cd43f3dabe/mydocs/working/independent_plants_20261216/execution/GALBA_ID_QC.md). *Vitis* `6343444_3`의 TIMEOUT을 확인해 `6343879_3`에서 승인된 정렬만 사용한다. 모든 후속 단계와 결과를 확인한다.
 - [x] *Zoysia*·*Cyperus*·*Periploca*의 DNA 단독 및 ANNEVO 보정 3종, *Zoysia* 장독 단독 결과의 전체 염색체와 병합을 검증했다.
 - [ ] [실행 절차](https://github.com/wyim-pgl/transgenic/blob/d08b13ea17f8e2213850bfe073a777596186ee28/mydocs/working/independent_plants_20261216/execution/RUNBOOK.md)에 따라 남은 조건의 예측, 해시, 짝 비교 및 단백질 평가를 마치고 미확정 항목을 구분한다.
