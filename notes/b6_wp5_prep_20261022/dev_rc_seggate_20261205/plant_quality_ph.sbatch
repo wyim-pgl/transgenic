@@ -6,7 +6,7 @@ cd "${J:?}"
 code="$J/script/${SOURCE_COMMIT:?}/plant_quality.py"
 echo "c4f10e1307dda55ccac9a2972b6fde7876bff53cb0beaf0373a61e3e67c38a3c  $code" |sha256sum -c -
 checker="$J/script/$SOURCE_COMMIT/plant_omamer_coverage.py"
-echo "89761ca206df3015cad6abc5215e50279debf29e17770e8e47b51b6d46ac1dc7  $checker" |sha256sum -c -
+echo "be6c99e2d1b9a97e35f33a852694e1dc94501e182714dcbee856fe4d33966adb  $checker" |sha256sum -c -
 image=/data/gpfs/assoc/pgl/data/Deschampsia/sylvan/singularity/Sylvan_20260930_helixer.sif
 db="$J/qtools"
 in="$db/${Q_REGISTER:?}.tsv"

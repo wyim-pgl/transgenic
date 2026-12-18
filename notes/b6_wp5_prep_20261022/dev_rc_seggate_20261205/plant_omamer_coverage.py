@@ -51,7 +51,8 @@ def unsearched(pep, omamer, expected):
             if len(cells) != len(columns):
                 raise ValueError("Truncated OMAmer row")
             name = cells[id_col]
-            if name in short or lengths.pop(name, None) != int(cells[len_col]):
+            # 2.1.2 get_seqlen() subtracts adjacent offsets, including a one-byte separator.
+            if name in short or lengths.pop(name, None) != int(cells[len_col]) - 1:
                 raise ValueError(f"Unexpected OMAmer ID or length {name}")
     if lengths != short:
         raise ValueError("Missing searchable peptides")

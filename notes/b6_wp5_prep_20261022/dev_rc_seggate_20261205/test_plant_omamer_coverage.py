@@ -14,7 +14,8 @@ class Coverage(TestCase):
         self.fa = Path(work.name) / "panel.pep"
         self.out = Path(work.name) / "query.omamer"
         self.fa.write_text(">a\nAA\nAA\n>b\nBBBBBB\n>c\nCCCCCCC\n")
-        self.two = "c\tN/A\t7\nb\tHOG\t6\n"
+        # OMAmer 2.1.2 includes the trailing buffer separator in qseqlen.
+        self.two = "c\tN/A\t8\nb\tHOG\t7\n"
 
     @property
     def header(self):
@@ -39,8 +40,8 @@ class Coverage(TestCase):
         self.assertEqual(unsearched(self.fa, self.out, 2), {})
 
     def test_reject_missing_duplicate_extra_misreported_or_wrong_index(self):
-        for bad in ("c\tN/A\t7\n", "c\tN/A\t7\n"*2, self.two+"a\tN/A\t4\n",
-                    self.two.replace("b\t", "x\t"), self.two.replace("7", "6")):
+        for bad in ("c\tN/A\t8\n", "c\tN/A\t8\n"*2, self.two+"a\tN/A\t5\n",
+                    self.two.replace("b\t", "x\t"), self.two.replace("8", "7")):
             with self.subTest(output=bad), self.assertRaises(ValueError):
                 self.out.write_text(self.header + bad)
                 unsearched(self.fa, self.out, 3)
@@ -111,6 +112,6 @@ class Coverage(TestCase):
                         qc.measure(*args)
                     path.write_text(old)
             tools.assert_called_once()
-            (out / "query.omamer").write_text(self.header + "b\tHOG\t6\n")
+            (out / "query.omamer").write_text(self.header + "b\tHOG\t7\n")
             with self.assertRaises(ValueError):
                 qc.measure(*args)
