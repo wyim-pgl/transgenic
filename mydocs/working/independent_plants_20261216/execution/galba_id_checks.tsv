@@ -1,0 +1,4 @@
+stage	genes	unique_gene_ids	transcripts	unique_transcript_ids	cds_intervals	sha256_without_gene_ids	use
+archived_augustus	54340	54305	59760	59725	199807	1a986adfa08269f5133feb2180f39123964d4eb25cf796459e2e9fa753cfcab0	excluded
+isolated_replay	54340	54340	59760	59760	199807	1a986adfa08269f5133feb2180f39123964d4eb25cf796459e2e9fa753cfcab0	diagnostic_only
+native_galba	35587	35587	39624	39624	164279	NA	excluded
