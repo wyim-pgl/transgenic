@@ -69,3 +69,20 @@ class Restore(unittest.TestCase):
         self.hashes.write_text(self.hashes.read_text().replace(self.paths[1], "../full_table.tsv"))
         with self.assertRaises(ValueError):
             self.stage()
+
+    def test_post_run_rechecks_the_original_manifest_hash(self):
+        import subprocess
+        self.stage()
+        script = Path(__file__).with_name("plant_quality_ph.sbatch").read_text()
+        check = 'if [ -n "$restore" ]; then'
+        block = script[script.index(check):].split("\nfi\n",1)[0]+"\nfi\n"
+        fixture = self.dst/"busco.stdout"
+        fixture.write_text("Skipping HMMER run as output already processed\n")
+        token = "123:" + ":".join(["a"*64,"b"*64,digest(self.hashes),"d"*64])
+        setup = 'restore=1\nout="$PWD"\nidx=2\nsp=Vpi\nHMMER_AUDIT="$1"\n'
+        cmd = ["bash","-euo","pipefail","-c",setup+block,"bash",token]
+        subprocess.run(cmd, cwd=self.dst, capture_output=True, check=True)
+        (self.dst/SEARCH/self.paths[1]).unlink()
+        cert = self.dst/"verified_search.sha256"
+        cert.write_text(cert.read_text().splitlines()[0]+"\n")
+        self.assertNotEqual(subprocess.run(cmd, cwd=self.dst, capture_output=True).returncode,0)

@@ -68,6 +68,8 @@ tail -n5 tool.log
 grep -q '^PIPELINE_DONE$' tool.log
 if [ -n "$restore" ]; then
  grep -F 'Skipping HMMER run as output already processed' busco.stdout
+ IFS=: read -r -a receipts <<< "$HMMER_AUDIT"
+ echo "${receipts[idx+1]}  $out/verified_search.sha256" |sha256sum -c -
  (cd result/run_embryophyta_odb10/hmmer_output;sha256sum --quiet -c "$out/verified_search.sha256")
  echo "UNCHANGED_SEARCH $sp 1614"
 fi
