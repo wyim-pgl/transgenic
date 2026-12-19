@@ -35,6 +35,8 @@
 
 [추가 점검](zoysia/README.md)에서 *Zoysia* 염색체 주석 49,103개의 CDS가 공식 서열과 모두 같았다. 같은 ID의 공식 단백질에서도 완전한 BUSCO는 574/1,614개였고, 1,614개 그룹 전체의 판정이 원래 번역과 일치했다. 이 종에서 참조와의 불일치가 실제 유전자의 부재를 의미하지는 않는다.
 
+[Helixer 보정 전후의 단백질 품질](protein/helixer_quality.md)에서 보정 후 네 종 평균 OMArk 일관성 비율은 84.08%에서 89.66%로 높아졌고, BUSCO 완전성은 90.54%에서 87.41%로 낮아졌다.
+
 ## 파일 검증과 재현
 
 1. [채점 기록](COMPLETE.json)에 등록 파일과 코드 및 결과 파일의 해시가 있다. [실행 코드](https://github.com/wyim-pgl/transgenic/blob/b20f8c2098d8a4fbf1d4c9318cf36bb34b75346b/notes/b6_wp5_prep_20261022/dev_rc_seggate_20261205/plant_panel.py)로 고정된 예측 97개를 채점했다. 970개 지표, 36,524개 블록 행, 종별 비교 153개와 네 종 평균 비교 38개를 확인했다. `python3 overview.py`로 요약을 재생성한다.
