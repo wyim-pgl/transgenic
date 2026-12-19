@@ -15,7 +15,7 @@ awk -F'|' -v j="$parent" '$1==j{n++;if($2=="TIMEOUT")ok++}END{exit !(n==1&&ok==1
 src="$J/protein_qc/$parent"
 test ! -e "$src/quality.sha256"
 code="$J/script/${SOURCE_COMMIT:?}/plant_hmmer_audit.py"
-echo "a025567bfb88a2b9fedfbe4cb3624cc26916c8d482044092643198fe958761f0  $code" |sha256sum -c -
+echo "058708cd98125f0c11032d41a9dbc7c916ae4770cc36536286aa86e5719fc9f9  $code" |sha256sum -c -
 echo "f07c70bc1dfad695341a3f1c015871ba35c0e5c7010e8ba1b84c7dca0a1f195a  script/e4f8a5550c76862acf8245fd44f151e841c35d5e/plant_quality_ph.sbatch" |sha256sum -c -
 echo "d8c99eb5acfcf810e50aba30c00682069820308cbb718db9ec721b927dc67859  qtools/tools.sha256" |sha256sum -c -
 (cd qtools;sha256sum --quiet -c tools.sha256)

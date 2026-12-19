@@ -3,6 +3,7 @@ from array import array
 import csv
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 import sys
@@ -10,6 +11,15 @@ import sys
 REGISTER = "3037130383418406efed076f17271ce1d87042efbca1e4d130cce1538624ead5"
 PROFILES = 1614
 SEARCH = Path("result/run_embryophyta_odb10/hmmer_output")
+
+
+HEADER_SHA = "fca49961003af689ee55cc5b8ecc6ff6f8fe50bfc70d2760a476a4b67d0808f2"
+
+
+def direct(path):
+    if path.resolve(strict=True) != path.absolute():
+        raise ValueError(f"Linked input: {path}")
+    return path
 
 
 def digest(path):
@@ -29,14 +39,23 @@ def verify(path, name, size, lengths):
     meta = {}
     sha = hashlib.sha256()
     count = 0
-    done = False
+    done = footer = False
+    seen = set()
+    previous = domain = total = 0
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"Not a regular profile: {path}")
     with path.open("rb") as stream:
+        for _ in range(3):
+            sha.update(stream.readline())
+        if sha.hexdigest() != HEADER_SHA:
+            raise ValueError(f"Unexpected domtblout header in {name}")
         for line in stream:
             if done:
                 raise ValueError(f"Unexpected data after completion in {name}")
             sha.update(line)
             if line.startswith(b"#"):
-                if line.strip() == b"# [ok]":
+                footer = True
+                if line == b"# [ok]\n":
                     done = True
                 elif b":" in line:
                     k, v = line[1:].decode().strip().split(":", 1)
@@ -44,6 +63,8 @@ def verify(path, name, size, lengths):
                         raise ValueError(f"Duplicate trailer in {name}")
                     meta[k] = v.strip()
                 continue
+            if footer:
+                raise ValueError(f"Unexpected row after trailer in {name}")
             fields = line.split(maxsplit=22)
             if len(fields) != 23 or fields[3] != name.encode() or int(fields[5]) != size:
                 raise ValueError(f"Invalid profile row in {name}")
@@ -53,7 +74,24 @@ def verify(path, name, size, lengths):
             idx = int(target[1:])
             if not 0 < idx < len(lengths) or lengths[idx] != int(fields[2]) or target != f"p{idx}".encode():
                 raise ValueError(f"Invalid target in {name}")
+            number, of = int(fields[9]), int(fields[10])
+            if idx != previous:
+                if domain != total or idx in seen:
+                    raise ValueError(f"Truncated or repeated target in {name}")
+                seen.add(idx)
+                previous, domain, total = idx, 0, of
+            if number != domain+1 or of != total or not 1 <= number <= of:
+                raise ValueError(f"Invalid domain numbering in {name}")
+            domain = number
+            values = [float(fields[i]) for i in (6, 7, 8, 11, 12, 13, 14, 21)]
+            h1,h2,a1,a2,e1,e2 = map(int,fields[15:21])
+            if (not all(map(math.isfinite, values)) or not 0 <= values[-1] <= 1
+                    or min(values[0],values[3],values[4]) < 0 or not 1 <= h1 <= h2 <= size
+                    or not 1 <= e1 <= a1 <= a2 <= e2 <= lengths[idx]):
+                raise ValueError(f"Invalid score or coordinates in {name}")
             count += 1
+    if domain != total:
+        raise ValueError(f"Unfinished final target in {name}")
     expected = {"Program":"hmmsearch", "Version":"3.4 (Aug 2023)", "Pipeline mode":"SEARCH",
                 "Query file":f"/embryophyta_odb10/hmms/{name}.hmm", "Target file":"/query.pep",
                 "Option settings":command(name), "Current dir":"/out"}
@@ -65,6 +103,7 @@ def verify(path, name, size, lengths):
 def audit(root, idx, out):
     if idx not in range(4):
         raise ValueError("Not a projection task")
+    root = root.resolve(strict=True)
     job = f"6344683_{idx}"
     task = root / "protein_qc" / job
     db = root / "qtools"
@@ -74,7 +113,7 @@ def audit(root, idx, out):
     with reg.open() as f:
         row = list(csv.DictReader(f, delimiter="\t"))[idx]
     sp, n = row["species"], int(row["count"])
-    pep = db / row["file"]
+    pep = direct(db / row["file"])
     if (row["idx"] != str(idx) or row["method"] != "MP" or sp != ("Cro","Pse","Vpi","Zjp")[idx]
             or row["file"] != f"panel/{sp}/MP.pep" or digest(pep) != row["hash"]):
         raise ValueError("Wrong projection input")
@@ -87,22 +126,22 @@ def audit(root, idx, out):
     if len(lengths) != n+1:
         raise ValueError("Input count mismatch")
     log, = task.glob("busco_*.log")
-    run = log.read_text()
+    run = direct(log).read_text()
     marker = "[hmmsearch]\t1614 of 1614 task(s) completed"
-    stdout = (root / "logs" / f"quality_{job}.out").read_text()
+    stdout = direct(root / "logs" / f"quality_{job}.out").read_text()
     if (f"START {sp} MP {n}" not in stdout.splitlines() or f"{pep}: OK" not in stdout.splitlines()
-            or marker not in run or marker not in (task/"busco.stdout").read_text()):
+            or marker not in run or marker not in direct(task/"busco.stdout").read_text()):
         raise ValueError("Incomplete execution record")
     search = task / SEARCH
-    checkpoint = search / ".checkpoint"
+    checkpoint = direct(search / ".checkpoint")
     item = json.loads(checkpoint.read_text())
     entry = item.get("hmmsearch:1", {})
     if (list(item) != ["hmmsearch:1"] or entry.get("version") != "3.4"
             or entry.get("completed") != PROFILES or entry.get("args") != {} or not entry.get("time")):
         raise ValueError("Incomplete search checkpoint")
     profiles = sorted((db / "embryophyta_odb10/hmms").glob("*.hmm"))
-    folder = search / "initial_run_results"
-    actual = {f.name for f in folder.iterdir() if f.is_file() and not f.is_symlink()}
+    folder = direct(search / "initial_run_results")
+    actual = {f.name for f in folder.iterdir()}
     if len(profiles) != PROFILES or actual != {p.stem+".out" for p in profiles}:
         raise ValueError("Different profile inventory")
     logged = [l.split("cmd call: ")[1].strip() for l in run.splitlines() if "cmd call: hmmsearch " in l]
