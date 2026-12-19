@@ -47,6 +47,15 @@ if [ "$arm" = MP ]; then
  chmod 400 "$out/hmmer.py"
  mounts+=(-B "$out/hmmer.py:$reader:ro")
  echo "e111b02552004636061745d11879e9efa9e4a79ce8d2b0cc2e1255f944dcb014  $reader" |singularity exec --cleanenv "${mounts[@]}" "$image" sha256sum -c -
+ lookup="$J/script/$SOURCE_COMMIT/plant_omark_index.py"
+ lib=/opt/envs/omark/lib/python3.11/site-packages/omark
+ echo "daf4c75b13f5916a32e0253224e3ace1c77b0ae3381936496a6fa8314e0317e7  $lookup" |sha256sum -c -
+ singularity exec --cleanenv -B "$lookup:/lookup.py:ro" -B "$out:/out" "$image" \
+  /opt/envs/omark/bin/python -B /lookup.py "$lib" /out/omark_reader
+ chmod 400 "$out/omark_reader/"*.py
+ mounts+=(-B "$out/omark_reader/scoring.py:$lib/scoring.py:ro" -B "$out/omark_reader/files.py:$lib/files.py:ro")
+ printf '%s  %s\n' "848571f2da9784e4f903b4545d524c15aa75a232f8d974b28166896b93d0267e" "$lib/scoring.py" \
+  "c123c11ff14e81670be6948a769ff2688f45edb44635234b03284c8721106c69" "$lib/files.py" |singularity exec --cleanenv "${mounts[@]}" "$image" sha256sum -c -
 fi
 restore=
 if [ -n "${HMMER_AUDIT:-}" ]; then
