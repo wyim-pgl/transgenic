@@ -1,6 +1,6 @@
 # 식물 4종 벤치마크 실행 현황
 
-2026-12-18 14:42 PST · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [출력별 SHA-256](execution/predictions.tsv)
+2026-12-18 17:25 PST · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [출력별 SHA-256](execution/predictions.tsv)
 
 [Excel 통합표](results/plant_benchmark.xlsx) · [도구별 성능 그림](results/figure/structural_comparison.png) · [가상 필터 그림](repeat/evidence/figure/filter_effect.png)
 
@@ -9,6 +9,8 @@
 [CDS와 반복서열이 겹치지 않는 범주](repeat/evidence/paired_by_repeat.tsv)에서도 평균 전사체 F1은 Helixer가 4.18%p 높았다. [외부 예측 보정](results/refinement.tsv)은 네 종 중 최소 세 종에서 F1 차이의 95% 구간 하한이 0보다 높고 복원한 유전자가 손상된 유전자보다 많아야 한다는 구조 조건을 충족한 조합이 없었다.
 
 네 종의 Helixer 예측 수가 TransGenic DNA 단독보다 21,966개 많았다. 그중 정확 일치 구조의 순차이는 6,891개다. [반복 비율과 예측 길이](repeat/README.md)를 먼저 기록하고 채점 후 가상 필터의 정답 손실과 참조 불일치 감소를 추가로 대조했다. [반복서열과 근거를 대조한 결과](repeat/evidence/README.md), 다른 세 도구에서 같은 구조를 예측하지 않았고 반복 비율 50% 이상, 코딩 유전자 범위 밖, RNA와 단백질 중첩 없음에 모두 해당한 Helixer 구조는 1,937개였다. 원본은 그대로 두었다.
+
+[공식 단백질과 주석 대조](results/zoysia/README.md)에서 *Zoysia*의 참조 단백질 49,103개를 다시 확인했다. 원래 번역과 공식 염색체 대응 단백질의 BUSCO 그룹별 판정은 모두 같았다. [잎 장독 대조](repeat/evidence/leaf/README.md)에서는 *Vitis*의 Helixer 고유 후보 707개 중 25개에 장독이 겹쳤다.
 
 ## 검증한 출력
 
