@@ -16,7 +16,7 @@ def flow(before, after, genome):
     for group, keys in before.items():
         retained = keys & models
         changed = Counter(rs.support(k, mask) for k in keys - retained)
-        if group == "source_only":
+        if group == "unique_outside_unobserved_ge50":
             final = gained = "NA"  # Membership is defined only for the four original DNA tools.
         else:
             assert retained == (keys & after[group])
@@ -68,7 +68,7 @@ def compare(row, root, paths, scores):
     dna = {name: models(name) for name in (*SOURCES, "TG_DN")}
     for src in SOURCES:
         raw = groups(dna[src])
-        raw["source_only"] = raw["outside_unobserved_ge50"].difference(
+        raw["unique_outside_unobserved_ge50"] = raw["outside_unobserved_ge50"].difference(
             *(keys for name, keys in dna.items() if name != src))
         for method in METHODS:
             arm = method + "_" + src

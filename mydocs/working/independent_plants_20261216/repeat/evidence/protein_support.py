@@ -56,8 +56,8 @@ def origins(hits, bands, outside, unique):
         totals[bucket] += 1
     return dict(complete_groups=len(hits), all_zero=totals["all_zero"],
                 some_repeat_below50=totals["some_repeat_below50"], mixed_ge50=totals["mixed_ge50"],
-                all_ge50=totals["all_ge50"], all_outside_unobserved=sum(v <= outside for v in hits.values()),
-                all_source_only="NA" if unique is None else sum(v <= unique for v in hits.values()))
+                all_ge50=totals["all_ge50"], all_outside_unobserved_ge50=sum(v <= outside for v in hits.values()),
+                all_unique_outside_unobserved_ge50="NA" if unique is None else sum(v <= unique for v in hits.values()))
 
 
 def tally(ids, labels, present):
@@ -85,7 +85,7 @@ def species_results(row, root, paths, scores, info, codons, folder, out):
     genome, masks, gold, ref, rna, protein = inputs(row, root, paths)
     calls = {arm: index_proteins(paths[sp, arm], genome, info[sp, arm][0], codons, out/(arm+".pep"))
              for arm in ARMS}
-    records, summary = [], []
+    records, summary, linked = [], [], []
     by_arm = {}
     all_groups = None
     for arm, mapping in calls.items():
@@ -104,20 +104,45 @@ def species_results(row, root, paths, scores, info, codons, folder, out):
         assert check["assessed"] == int(stats["omark_assessed"])
         sets = subsets(set(mapping), masks, gold, ref, rna, protein)
         assert (len(sets["exact"]), len(mapping), len(gold)) == scores[sp, arm]
-        if arm in DNA:
-            sets["source_only"] = sets["outside_unobserved_ge50"].difference(
-                *(calls[other] for other in DNA if other != arm))
+        sets["outside"] = {k for k in mapping if rs.relationship(k, gold, ref) == rs.MATCH.index("outside")}
+        sets["unobserved"] = {k for k in mapping if not rs.support(k, rna) and not rs.support(k, protein)}
         bands, short = {}, set()
         for key, i in mapping.items():
             length, _, bands[i], _ = rs.red.describe(key, masks)
             if length < 1000:
                 short.add(i)
         groups = {name: {mapping[k] for k in keys} for name, keys in sets.items()}
+        groups["zero"] = {i for i in ids if not bands[i]}
+        groups["positive_lt50"] = {i for i in ids if 0 < bands[i] < 3}
+        if arm in DNA:
+            unique = set(mapping).difference(*(calls[a] for a in DNA if a != arm))
+            groups["unique_of_four"] = {mapping[k] for k in unique}
+            candidates = groups["unique_of_four"] & groups["outside"] & groups["unobserved"]
+            for band in ("zero", "positive_lt50"):
+                groups["unique_outside_unobserved_"+band] = candidates & groups[band]
+            groups["unique_outside_unobserved_ge50"] = candidates & groups["outside_unobserved_ge50"]
         for name, subset in groups.items():
             for length, part in (("lt1kb", subset & short), ("ge1kb", subset-short)):
                 records.append(dict(species=sp, arm=arm, group=name, cds_length=length,
                                     **tally(part, labels, present)))
-        by_arm[arm] = hits, bands, groups["outside_unobserved_ge50"], groups.get("source_only")
+        if arm in SOURCES:
+            group = "unique_outside_unobserved_ge50"
+            for method in METHODS:
+                name = method+"_"+arm
+                target = calls[name]
+                mask = rs.mark(genome, target)
+                classes = {s:set() for s in ("identical", "different_same", "opposite_only", "no_overlap")}
+                for k in sets["outside_unobserved_ge50"]:
+                    if mapping[k] in groups[group]:
+                        overlap = rs.support(k, mask)
+                        category = ("identical" if k in target else "different_same" if overlap>=2
+                                    else "opposite_only" if overlap else "no_overlap")
+                        classes[category].add(mapping[k])
+                del mask
+                for category, part in classes.items():
+                    linked.append(dict(species=sp, source=arm, arm=name, group=group, overlap=category,
+                                       **tally(part, labels, present)))
+        by_arm[arm] = hits, bands, groups["outside_unobserved_ge50"], groups.get("unique_outside_unobserved_ge50")
     for arm, (hits, *details) in by_arm.items():
         # Assign each complete orthogroup once, even if several proteins match.
         others = (["TG_DN"] if arm!="TG_DN" else list(SOURCES))
@@ -126,7 +151,7 @@ def species_results(row, root, paths, scores, info, codons, folder, out):
         for other in ["NA", *others]:
             selected = hits if other=="NA" else {k: v for k, v in hits.items() if k not in by_arm[other][0]}
             summary.append(dict(species=sp, arm=arm, not_complete_in=other, **origins(selected, *details)))
-    return records, summary
+    return records, summary, linked
 
 
 def main(root, work, dest):
@@ -160,15 +185,17 @@ def main(root, work, dest):
             info[key] = job, counts, skipped[key]
     assert len(info) == 52
     dest.mkdir()
-    records, summary = [], []
+    records, summary, linked = [], [], []
     for row in rs.red.registers(work/"manifest", work/"repeat/inputs.tsv"):
         with TemporaryDirectory(dir=dest) as tmp:
-            r, s = species_results(row, root, paths, scores, info, prot.CODON_TABLE, folder, Path(tmp))
+            r, s, c = species_results(row, root, paths, scores, info, prot.CODON_TABLE, folder, Path(tmp))
         records.extend(r)
         summary.extend(s)
+        linked.extend(c)
         print("PROTEINS_VERIFIED", row["species"], len(r), len(s), flush=True)
-    assert len(records) == 552 and len(summary) == 184
-    for name, rows in [("protein_support", records), ("busco_sources", summary)]:
+    assert len(records) == 1064 and len(summary) == 184 and len(linked) == 144
+    for name, rows in [("protein_support", records), ("busco_sources", summary),
+                       ("candidate_retention", linked)]:
         output = dest/(name+".tsv")
         rs.panel.write(output, rows)
         print("COMPLETE", name, len(rows), rs.digest(output))

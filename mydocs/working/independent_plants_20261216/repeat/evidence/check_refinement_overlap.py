@@ -30,7 +30,7 @@ def test_archived_counts():
         keep, lost = int(row["identical"]), int(row["lost"])
         assert int(row["before"]) == keep + lost
         assert lost == sum(int(row[k]) for k in ("different_same", "opposite_only", "no_overlap"))
-        if group == "source_only":
+        if group == "unique_outside_unobserved_ge50":
             assert row["before"] == unique[sp, src+"_alone_of_four"]["outside_unobserved_ge50"]
             assert row["after"] == row["gained"] == "NA"
         else:
