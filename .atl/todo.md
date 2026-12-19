@@ -33,8 +33,10 @@
 - [x] [구조 채점 97건 및 33건의 별도 집계](https://github.com/wyim-pgl/transgenic/blob/374e8087385e7be9c3781953aecd436a7fd2a859/mydocs/working/independent_plants_20261216/results/README.md). 종별 153개, 네 종 평균 차이 38개와 장독 결측을 대조했다.
 - [ ] [101개 단백질 명세](https://github.com/wyim-pgl/transgenic/blob/374e8087385e7be9c3781953aecd436a7fd2a859/mydocs/working/independent_plants_20261216/results/protein/registry.tsv). Pronghorn `6344555` 및 `6344561`의 각 단계, 로그, BUSCO 및 OMArk 산출물과 해시를 검증한다.
 - [x] [Excel 13개 시트](https://github.com/wyim-pgl/transgenic/blob/fd2953b7bbdf47f5eb56fbdba7702b8a4f0d067c/mydocs/working/independent_plants_20261216/results/plant_benchmark.xlsx)와 [연구실 위키](https://github.com/wyim-pgl/wiki/blob/0b5d5be553ec7e9d05bcab8cdcda0531ef03ccc7/projects/transgenic/updates/2026-12-18b_structural-repeat.md)에 구조와 반복서열 결과를 기록했다.
-- [ ] [단백질 길이 검사](https://github.com/wyim-pgl/transgenic/blob/5663f7c3aa6ee81c6d27f74ce2c2277dcca320a1/mydocs/working/independent_plants_20261216/results/protein/COVERAGE.md). `6344610`의 9, 34, 57, 58, 82번에서 모든 단계를 새 폴더에 재실행하고 다른 96개와 함께 101개 전체를 검증한다. 분모 표기 방법은 저자 결정 대기.
+- [x] [짧은 단백질 검사](https://github.com/wyim-pgl/transgenic/blob/5663f7c3aa6ee81c6d27f74ce2c2277dcca320a1/mydocs/working/independent_plants_20261216/results/protein/COVERAGE.md). `6344610` 5개 작업을 전부 새로 실행해 등록 ID 12개와 실제 검색 대상 수를 대조했다. 기존 `6344561`의 성공 92개와 함께 97개를 검증했다.
+- [ ] 6 aa 미만 12개가 있는 5개 집합의 OMArk 비율 표기 방식을 확정한다. 원본 FASTA와 검색되지 않은 ID는 보존했다.
 - [ ] Pronghorn `6344683`에서 miniprot 4종을 모든 입력, 16 CPU, 같은 DB와 도구로 처음부터 다시 실행한다. `6344555`의 64 CPU 작업은 I/O 대기로 격리하고 종료 상태를 별도로 확인한다. 강제 종료하거나 부분 산출물을 섞지 않는다.
+- [x] [*Zoysia*의 공식 배포 단백질 3가지 대조](https://github.com/wyim-pgl/transgenic/blob/85da79e51e5b1a19651f51731b143746a1c71033/mydocs/working/independent_plants_20261216/results/zoysia/README.md). 번역 또는 염색체 좌표 실패로 저하됐다는 증거가 없었다.
 - [x] [*Vitis* 잎의 read 대조](https://github.com/wyim-pgl/transgenic/blob/cbe10c05928bded9a8a6fa0aa99a18e5336d3407/mydocs/working/independent_plants_20261216/repeat/evidence/leaf/README.md). 기존 SRR33464596 선별 자료만 사용해 4개 도구의 12개 집계를 대조했다. 분자 지지율에는 포함하지 않았다.
 - [x] [참조와 예측에 같은 반복 기준을 적용한 비교](https://github.com/wyim-pgl/transgenic/blob/69945533e52f90c1b15df2e198026004691cba79/mydocs/working/independent_plants_20261216/repeat/evidence/README.md). 세 구간의 합이 원본 블록별 집계와 같고 20개 차이 및 95% 구간을 검증했다.
 - [ ] 종별 대표 후보 선정, 원고 제출, 기존 보관 자료 처리와 새 유료 자원 신청은 별도 결정으로 남긴다.
