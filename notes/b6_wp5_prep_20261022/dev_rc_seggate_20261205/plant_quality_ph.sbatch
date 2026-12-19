@@ -36,8 +36,20 @@ fi
 out="$J/protein_qc/${SLURM_ARRAY_JOB_ID}_${idx}"
 mkdir "$out"
 echo "START $sp $arm $count";date -Is
+mounts=(-B "$out:/out" -B "$db:/db:ro" -B "$db/embryophyta_odb10:/embryophyta_odb10:ro" -B "$pep:/query.pep:ro")
+if [ "$arm" = MP ]; then
+ indexer="$J/script/$SOURCE_COMMIT/plant_busco_index.py"
+ reader=/opt/envs/filter/lib/python3.12/site-packages/busco/busco_tools/hmmer.py
+ echo "e212b8f04e8fc11e739c2394c64ceb664b0ba10c1a77aca76c06ce51867a26f0  $indexer" |sha256sum -c -
+ singularity exec --cleanenv -B "$indexer:/index.py:ro" -B "$out:/out" "$image" \
+  /opt/envs/filter/bin/python -B /index.py "$reader" /out/hmmer.py
+ echo "e111b02552004636061745d11879e9efa9e4a79ce8d2b0cc2e1255f944dcb014  $out/hmmer.py" |sha256sum -c -
+ chmod 400 "$out/hmmer.py"
+ mounts+=(-B "$out/hmmer.py:$reader:ro")
+ echo "e111b02552004636061745d11879e9efa9e4a79ce8d2b0cc2e1255f944dcb014  $reader" |singularity exec --cleanenv "${mounts[@]}" "$image" sha256sum -c -
+fi
 sed -n '/^INNER = r"""$/,/^"""$/{ /^INNER =/d; /^"""$/d; p; }' "$code" |
- singularity exec --cleanenv -B "$out:/out" -B "$db:/db:ro" -B "$db/embryophyta_odb10:/embryophyta_odb10:ro" -B "$pep:/query.pep:ro" "$image" bash -s -- "$taxon" "${SLURM_CPUS_PER_TASK:?}" >"$out/tool.log" 2>&1
+ singularity exec --cleanenv "${mounts[@]}" "$image" bash -s -- "$taxon" "${SLURM_CPUS_PER_TASK:?}" >"$out/tool.log" 2>&1
 cd "$out"
 tail -n5 tool.log
 grep -q '^PIPELINE_DONE$' tool.log
