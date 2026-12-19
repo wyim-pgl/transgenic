@@ -1,6 +1,6 @@
 # 식물 네 종의 전장 구조 평가
 
-2026-12-18. [고정한 예측 97개](../execution/predictions.tsv) · [조건별 점수](overview.tsv) · [종별 원시 지표](structural.tsv) · [입력 조건](../PROTOCOL.md)
+2026-12-18 채점, 12월 19일 단백질 검증. [단백질 101건](protein/README.md) · [고정한 예측 97개](../execution/predictions.tsv) · [조건별 점수](overview.tsv) · [종별 원시 지표](structural.tsv) · [입력 조건](../PROTOCOL.md)
 
 **DNA만 사용한 전사체 F1의 네 종 평균은 ANNEVO 0.4010, Tiberius 0.3840, Helixer 0.3059, TransGenic 0.2729였다.** Helixer는 TransGenic보다 정확한 구조를 6,891개 더 찾았고 참조와 일치하지 않는 구조도 15,075개 더 냈다. 두 차이의 합이 원래 예측 수 차이 21,966개다. 참조에 없는 구조에는 다른 경계로 예측한 유전자나 실제 미주석 유전자가 섞일 수 있다.
 

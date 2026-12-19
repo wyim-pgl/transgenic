@@ -1,16 +1,25 @@
-# 식물 4종 벤치마크 실행 현황
+# 식물 4종 벤치마크 결과
 
-2026-12-18 17:25 PST · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [출력별 SHA-256](execution/predictions.tsv)
+2026-12-19 10:31 PST · [Excel 통합표 26개 시트](results/plant_benchmark.xlsx) · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [고정 파일과 해시](execution/predictions.tsv)
 
-[Excel 통합표](results/plant_benchmark.xlsx) · [도구별 성능 그림](results/figure/structural_comparison.png) · [가상 필터 그림](repeat/evidence/figure/filter_effect.png)
+**네 종의 DNA 단독 전사체 F1은 Helixer 0.3059, TransGenic 0.2729였다.** 참조와 예측 양쪽에서 CDS(단백질 코딩 영역)와 반복서열이 한 염기도 겹치지 않는 구조만 비교해도 Helixer의 평균 F1이 4.18%p 높았다. 같은 조건에서 네 종 모두 Helixer가 더 높았다. [구간별 짝 비교](repeat/evidence/paired_by_repeat.tsv)
 
-**[97개 조건의 구조 채점](results/README.md)을 완료했다.** DNA 단독의 네 종 평균 전사체 F1은 ANNEVO 0.4010, Tiberius 0.3840, Helixer 0.3059, TransGenic 0.2729였다. 단백질 단독 TransGenic은 0.3431, RNA와 단백질 통합은 0.3536, BRAKER3는 0.3952였다. [25개 방법 요약](results/overview.tsv) · [종별 정밀도와 재현율](results/structural.tsv) · [네 종 평균 차이와 95% 구간](results/macro.tsv)
+## 구조 평가 97개
 
-[CDS와 반복서열이 겹치지 않는 범주](repeat/evidence/paired_by_repeat.tsv)에서도 평균 전사체 F1은 Helixer가 4.18%p 높았다. [외부 예측 보정](results/refinement.tsv)은 네 종 중 최소 세 종에서 F1 차이의 95% 구간 하한이 0보다 높고 복원한 유전자가 손상된 유전자보다 많아야 한다는 구조 조건을 충족한 조합이 없었다.
+- [DNA 단독](results/overview.tsv)에서 ANNEVO는 0.4010, Tiberius는 0.3840이었다. [RNA 및 단백질 통합](results/README.md)에서 TransGenic은 0.3536, BRAKER3는 0.3952였다. 단백질 단독 TransGenic은 0.3431이었다. [도구별 그림](results/figure/structural_comparison.png) · [종별 점수](results/structural.tsv) · [평균 차이와 95% 구간](results/macro.tsv)
+- Helixer에 TransGenic의 두 가지 보정을 함께 적용한 탐색 결과는 0.3188이었다. F1은 네 종 모두 올랐다. 정확한 구조 308개가 순감소했다. 복원한 유전자도 손상된 유전자보다 많았던 종은 두 종이었다. [15개 보정 조합과 두 조건을 동시에 만족한 종](results/refinement.tsv)
 
-네 종의 Helixer 예측 수가 TransGenic DNA 단독보다 21,966개 많았다. 그중 정확 일치 구조의 순차이는 6,891개다. [반복 비율과 예측 길이](repeat/README.md)를 먼저 기록하고 채점 후 가상 필터의 정답 손실과 참조 불일치 감소를 추가로 대조했다. [반복서열과 근거를 대조한 결과](repeat/evidence/README.md), 다른 세 도구에서 같은 구조를 예측하지 않았고 반복 비율 50% 이상, 코딩 유전자 범위 밖, RNA와 단백질 중첩 없음에 모두 해당한 Helixer 구조는 1,937개였다. 원본은 그대로 두었다.
+## 반복서열과 과잉 예측
 
-[공식 단백질과 주석 대조](results/zoysia/README.md)에서 *Zoysia*의 참조 단백질 49,103개를 다시 확인했다. 원래 번역과 공식 염색체 대응 단백질의 BUSCO 그룹별 판정은 모두 같았다. [잎 장독 대조](repeat/evidence/leaf/README.md)에서는 *Vitis*의 Helixer 고유 후보 707개 중 25개에 장독이 겹쳤다.
+- Helixer는 TransGenic보다 21,966개를 더 예측했다. 정확한 구조가 6,891개, 참조 불일치가 15,075개 더 많았다. CDS의 절반 이상이 반복서열인 범주의 순차이는 5,290개였다. [원래 예측의 구성](repeat/README.md)
+- [네 도구의 예측을 대조](repeat/evidence/README.md)해 Helixer만 예측하고, CDS 반복 비율이 50% 이상이고, 참조 코딩 유전자 범위 밖이며, 짧은 RNA와 단백질 투영이 어느 가닥에도 겹치지 않는 1,937개를 구분했다. [*Vitis* 잎의 후속 장독 대조](repeat/evidence/leaf/README.md)에서 이 종의 후보 707개 중 25개에 장독이 겹쳤다.
+- 원본은 보존했다. Helixer에서 반복 비율만으로 제외하면 평균 F1이 0.2992로 내려갔다. 짧은 RNA나 단백질 근거가 있는 구조는 남겨 두면 불일치 3,617개와 정확한 구조 120개가 빠지고 평균 F1은 0.3102가 된다. [필터 후 손익](repeat/evidence/filter_means.tsv) · [종별 그림](repeat/evidence/figure/filter_effect.png)
+
+## 단백질 평가 101개
+
+- [예측 97개와 참조 4개](results/protein/README.md)에서 입력 12,959,534개 중 12,959,522개를 OMArk가 판정했다. [길이 미달 12개](results/protein/below_index_k.tsv)는 판정 불가로 분리했다. [원래 분모](results/protein/proteomes.tsv) · [전수 대조](results/protein/coverage.tsv)
+- [네 종의 평균](results/protein/protein_means.tsv)에서 Helixer와 TransGenic DNA 단독의 BUSCO 완전성은 각각 90.54%, 83.26%였다. OMArk 계통 일관성은 각각 84.08%, 91.22%였다. [보정 전후 단백질 비교](results/protein/helixer_quality.md)
+- [공식 단백질과의 대조](results/zoysia/README.md)에서 *Zoysia* 염색체 CDS 49,103개는 전부 일치했다. 같은 유전자의 공식 단백질에서도 완전한 BUSCO는 574/1,614개였다. 반복 비율 50% 이상인 Helixer 참조 일치 2,719개 중 공식 전이인자 표시가 붙은 구조는 80개였다.
 
 ## 검증한 출력
 

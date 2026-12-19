@@ -18,6 +18,10 @@ writer = wiki / "paper-format/xlsx_three_line.py"
 inputs = [root / f"{k}.tsv" for k in ("overview", "macro", "paired", "refinement", "structural", "diagnostics")]
 inputs += [root.parent / "repeat/evidence" / f"{k}.tsv" for k in
            ("scores_by_repeat", "paired_by_repeat", "dna_overlap", "repeat_detail", "filter_means", "filters", "gap", "strata")]
+inputs += [root / "protein" / f"{k}.tsv" for k in
+           ("protein_means", "proteomes", "below_index_k", "coverage", "verified_jobs", "hmmer_receipts")]
+inputs += [root / "zoysia" / f"{k}.tsv" for k in ("busco_check", "te_matches", "source_check")]
+inputs += [root.parent / "repeat/evidence/leaf/leaf_counts.tsv"]
 inputs += [root.parent / "execution" / f"{k}.tsv" for k in ("verified_counts", "delta/gpu_time")]
 
 header = Alignment(horizontal="center", vertical="center", wrap_text=False)
