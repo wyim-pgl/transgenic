@@ -36,6 +36,8 @@
 - [x] [짧은 단백질 검사](https://github.com/wyim-pgl/transgenic/blob/5663f7c3aa6ee81c6d27f74ce2c2277dcca320a1/mydocs/working/independent_plants_20261216/results/protein/COVERAGE.md). `6344610` 5개 작업을 전부 새로 실행해 등록 ID 12개와 실제 검색 대상 수를 대조했다. 기존 `6344561`의 성공 92개와 함께 97개를 검증했다.
 - [ ] 6 aa 미만 12개가 있는 5개 집합의 OMArk 비율 표기 방식을 확정한다. 원본 FASTA와 검색되지 않은 ID는 보존했다.
 - [ ] Pronghorn `6344683`에서 miniprot 4종을 모든 입력, 16 CPU, 같은 DB와 도구로 처음부터 다시 실행한다. `6344555`의 64 CPU 작업은 I/O 대기로 격리하고 종료 상태를 별도로 확인한다. 강제 종료하거나 부분 산출물을 섞지 않는다.
+- [x] [BUSCO 6.1.0의 결과 처리 대조](https://github.com/wyim-pgl/transgenic/blob/eabb81df8d87602a94f39d6ffadde2c819c56359/mydocs/working/independent_plants_20261216/results/protein/BUSCO_READER.md). 고정된 모듈의 조회만 바꾼 전용 사본을 검증했다.
+- [ ] `6344683` CPU 16개 BUSCO 결과 정리의 시간 상한을 확인한다. 상한 초과가 발생하면 [검증한 인덱스](https://github.com/wyim-pgl/transgenic/blob/eabb81df8d87602a94f39d6ffadde2c819c56359/mydocs/working/independent_plants_20261216/results/protein/BUSCO_READER.md)로 전체를 새로 계산한다. 검색 파일의 재사용은 시간 초과 후 저자 승인과 검증이 모두 있을 때만 가능하다.
 - [x] [*Zoysia*의 공식 배포 단백질 3가지 대조](https://github.com/wyim-pgl/transgenic/blob/85da79e51e5b1a19651f51731b143746a1c71033/mydocs/working/independent_plants_20261216/results/zoysia/README.md). 번역 또는 염색체 좌표 실패로 저하됐다는 증거가 없었다.
 - [x] [*Vitis* 잎의 read 대조](https://github.com/wyim-pgl/transgenic/blob/cbe10c05928bded9a8a6fa0aa99a18e5336d3407/mydocs/working/independent_plants_20261216/repeat/evidence/leaf/README.md). 기존 SRR33464596 선별 자료만 사용해 4개 도구의 12개 집계를 대조했다. 분자 지지율에는 포함하지 않았다.
 - [x] [참조와 예측에 같은 반복 기준을 적용한 비교](https://github.com/wyim-pgl/transgenic/blob/69945533e52f90c1b15df2e198026004691cba79/mydocs/working/independent_plants_20261216/repeat/evidence/README.md). 세 구간의 합이 원본 블록별 집계와 같고 20개 차이 및 95% 구간을 검증했다.
