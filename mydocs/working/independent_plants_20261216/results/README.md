@@ -37,6 +37,10 @@
 
 [Helixer 보정 전후의 단백질 품질](protein/helixer_quality.md)에서 보정 후 네 종 평균 OMArk 일관성 비율은 84.08%에서 89.66%로 높아졌고, BUSCO 완전성은 90.54%에서 87.41%로 낮아졌다.
 
+## 반복서열과 보정 전후의 대조
+
+[반복서열 비율에 따른 비교](../repeat/evidence/protein_support.md)에서 두 방법 중 Helixer에만 완전한 보존 유전자군 640개 중 427개는 모든 검출 CDS에 반복서열이 없었다. TransGenic에서만 완전한 170개 중 같은 기준에 해당한 그룹은 126개였다. [원래 구조와의 중첩](../repeat/evidence/refinement_overlap.md)에서 Hybrid 보정은 Helixer의 참조 일치 구조 37,877개 중 31,126개를 그대로 유지했다. [예측 위치와 판정별 검토용 명세](../repeat/evidence/candidate_registry.tsv)는 네 DNA 도구 중 한 도구에서만 예측되고 반복 비율 50% 이상이며 참조와 두 관측 근거의 범위 밖인 5,095개를 담고 있다.
+
 ## 파일 검증과 재현
 
 1. [채점 기록](COMPLETE.json)에 등록 파일과 코드 및 결과 파일의 해시가 있다. [실행 코드](https://github.com/wyim-pgl/transgenic/blob/b20f8c2098d8a4fbf1d4c9318cf36bb34b75346b/notes/b6_wp5_prep_20261022/dev_rc_seggate_20261205/plant_panel.py)로 고정된 예측 97개를 채점했다. 970개 지표, 36,524개 블록 행, 종별 비교 153개와 네 종 평균 비교 38개를 확인했다. `python3 overview.py`로 요약을 재생성한다.
@@ -45,4 +49,4 @@
 4. GALBA에서 *Vitis* 전사체 ID 55,985개 중 고유 구조는 55,984개였다. [도구 자체 단백질](../execution/GALBA_ID_QC.md)에서 말단 정지 기호가 있던 두 구조는 별도 주석된 정지 코돈까지 합치면 정지 코돈이 연속 두 개다. 공통 번역에서는 앞의 기호를 내부 정지 기호로 센다. 두 구조 모두 원래 GFF3에 남아 있다.
 5. [단백질 평가 명세](protein/registry.tsv)는 예측 97건과 참조 4건의 단백질 수와 SHA-256을 기록한다. 유전자별로 가장 긴 CDS 한 개에서 번역하고 내부 정지 기호를 X로 표시했다. [실행 순서](../execution/RUNBOOK.md)와 [원래 예측 수](../execution/verified_counts.tsv)는 별도 파일이다.
 
-[Excel 생성 코드](build_workbook.py)는 연구실의 `xlsx_three_line.py --multi`를 사용한다. 수치 열을 숫자 형식으로 지정하고 결과의 모든 셀을 TSV와 대조한다. 이 파일에 블록별 대용량 원표와 단백질·게놈 서열은 포함하지 않는다.
+[Excel 생성 코드](build_workbook.py)는 연구실의 `xlsx_three_line.py --multi`를 사용한다. 수치 열을 숫자 형식으로 지정하고 결과의 모든 셀을 TSV와 대조한다. 12월 19일 [통합표](plant_benchmark.xlsx)에 32개 시트, 179,633개 셀이 있다. 후보 명세의 행 단위 필터를 확인했고 기존 26개 시트의 70,212개 셀은 그대로다. 이 파일에 블록별 대용량 원표와 단백질·게놈 서열은 포함하지 않는다.

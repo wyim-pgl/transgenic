@@ -12,6 +12,10 @@
 - miniprot 입력 10,402,698개는 한 유전자 위치에서 여러 종의 단백질이 겹칠 수 있는 투영이다. 평균 BUSCO 완전성 93.60%는 전체 그룹 중 단일 사본 1.55%, 중복 92.05%로 구성된다. 이 수치를 최종 주석의 비중복 완전성으로 해석하지 않는다.
 - [*Zoysia* 참조 대조](../zoysia/README.md)에서 20개 핵 염색체의 참조 단백질과 공식 단백질의 대응분은 BUSCO 1,614개 그룹의 판정이 같았다. 완전한 그룹은 574개였다.
 
+## 반복서열 비율별 검출
+
+[네 DNA 도구 및 보정 52개 집합](../../repeat/evidence/protein_support.md)의 각 CDS와 단백질 ID를 대조했다. Helixer와 TransGenic의 완전한 BUSCO 순차이 470개 중 한쪽에서만 완전하고 검출 단백질 전부의 CDS 반복 비율이 50% 이상인 집단의 순차이는 5개였다. [전체와 한 도구에서만 완전한 그룹의 구분](../../repeat/evidence/busco_sources.tsv) · [개별 후보에서 보정 뒤의 중첩과 원래 단백질 분류](../../repeat/evidence/candidate_retention.tsv)
+
 ## 입력 수와 분모
 
 - [등록 단백질](registry.tsv)은 유전자별 최장 CDS(단백질 코딩 영역) 하나를 번역한 결과다. `n_proteins`는 전체 입력, `omark_assessed`는 OMArk가 실제로 분류한 분모, `omark_below_k`는 6 aa(아미노산) 미만으로 검색할 수 없는 수다. ANNEVO는 93,127개 입력과 93,124개 판정, BRAKER3는 94,930개 입력과 94,921개 판정이다. 나머지 조건은 두 수가 같다.

@@ -1,6 +1,6 @@
 # 식물 4종 벤치마크 결과
 
-2026-12-19 10:31 PST · [Excel 통합표 26개 시트](results/plant_benchmark.xlsx) · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [고정 파일과 해시](execution/predictions.tsv)
+2026-12-19 11:12 PST · [Excel 통합표 32개 시트](results/plant_benchmark.xlsx) · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [고정 파일과 해시](execution/predictions.tsv)
 
 **네 종의 DNA 단독 전사체 F1은 Helixer 0.3059, TransGenic 0.2729였다.** 참조와 예측 양쪽에서 CDS(단백질 코딩 영역)와 반복서열이 한 염기도 겹치지 않는 구조만 비교해도 Helixer의 평균 F1이 4.18%p 높았다. 같은 조건에서 네 종 모두 Helixer가 더 높았다. [구간별 짝 비교](repeat/evidence/paired_by_repeat.tsv)
 
@@ -14,6 +14,13 @@
 - Helixer는 TransGenic보다 21,966개를 더 예측했다. 정확한 구조가 6,891개, 참조 불일치가 15,075개 더 많았다. CDS의 절반 이상이 반복서열인 범주의 순차이는 5,290개였다. [원래 예측의 구성](repeat/README.md)
 - [네 도구의 예측을 대조](repeat/evidence/README.md)해 Helixer만 예측하고, CDS 반복 비율이 50% 이상이고, 참조 코딩 유전자 범위 밖이며, 짧은 RNA와 단백질 투영이 어느 가닥에도 겹치지 않는 1,937개를 구분했다. [*Vitis* 잎의 후속 장독 대조](repeat/evidence/leaf/README.md)에서 이 종의 후보 707개 중 25개에 장독이 겹쳤다.
 - 원본은 보존했다. Helixer에서 반복 비율만으로 제외하면 평균 F1이 0.2992로 내려갔다. 짧은 RNA나 단백질 근거가 있는 구조는 남겨 두면 불일치 3,617개와 정확한 구조 120개가 빠지고 평균 F1은 0.3102가 된다. [필터 후 손익](repeat/evidence/filter_means.tsv) · [종별 그림](repeat/evidence/figure/filter_effect.png)
+
+## 반복서열 후보의 단백질 근거
+
+[단백질과 구조를 직접 대조](repeat/evidence/protein_support.md)했다. 두 방법 중 Helixer에만 완전한 BUSCO 640개 중 427개는 모든 검출 단백질의 CDS가 반복서열과 전혀 겹치지 않았다. 모든 검출이 반복 비율 50% 이상인 경우는 6개였다. Helixer의 1,937개 후보에만 의존한 완전한 그룹은 없었다.
+
+- [보정 전후](repeat/evidence/refinement_overlap.md)에는 Helixer 고유 검토 후보 중 108개가 같은 구조로 남고 589개는 다른 구조와 겹쳤다. 겹침이 없는 1,240개 중 원래 OMArk 계통 일치가 337개였다. [네 도구의 후보 5,095개](repeat/evidence/candidate_registry.tsv) · [네 패널 그림](repeat/evidence/comparison/repeat_evidence.png)
+- [후보별 판정](repeat/evidence/candidate_retention.tsv)과 [원래 분모](repeat/evidence/protein_support.tsv)는 별도로 기록했다. 반복 비율과 단백질 분류만으로 미주석 유전자의 존재를 판정하지 않는다.
 
 ## 단백질 평가 101개
 

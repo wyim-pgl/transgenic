@@ -17,9 +17,10 @@ wiki = Path(os.environ.get("PGL_WIKI", "/mnt/f/scratch/develop/pgl-wiki"))
 writer = wiki / "paper-format/xlsx_three_line.py"
 inputs = [root / f"{k}.tsv" for k in ("overview", "macro", "paired", "refinement", "structural", "diagnostics")]
 inputs += [root.parent / "repeat/evidence" / f"{k}.tsv" for k in
-           ("scores_by_repeat", "paired_by_repeat", "dna_overlap", "repeat_detail", "filter_means", "filters", "gap", "strata")]
+           ("scores_by_repeat", "paired_by_repeat", "dna_overlap", "repeat_detail", "filter_means", "filters", "gap", "strata",
+            "refinement_overlap", "protein_support", "busco_sources", "candidate_retention", "candidate_registry")]
 inputs += [root / "protein" / f"{k}.tsv" for k in
-           ("protein_means", "proteomes", "below_index_k", "coverage", "verified_jobs", "hmmer_receipts")]
+           ("protein_means", "proteomes", "below_index_k", "coverage", "verified_jobs", "hmmer_receipts", "projection_comparison")]
 inputs += [root / "zoysia" / f"{k}.tsv" for k in ("busco_check", "te_matches", "source_check")]
 inputs += [root.parent / "repeat/evidence/leaf/leaf_counts.tsv"]
 inputs += [root.parent / "execution" / f"{k}.tsv" for k in ("verified_counts", "delta/gpu_time")]
@@ -38,7 +39,7 @@ with TemporaryDirectory(dir=root) as work:
             for c in row:
                 c.alignment = header if c.row == 1 else body
                 s = str(c.value)
-                if c.row > 1 and ws.cell(1,c.column).value != "slurm_id":
+                if c.row > 1 and ws.cell(1,c.column).value not in {"slurm_id","protein_id","seqid","strand","complete_busco"}:
                     if re.fullmatch(r"-?\d{1,14}", s):
                         c.value = int(s)
                         c.number_format = "#,##0"
@@ -49,9 +50,12 @@ with TemporaryDirectory(dir=root) as work:
                 widths[c.column-1] = max(widths[c.column-1], len(s))
         for j, width in enumerate(widths, 1):
             ws.column_dimensions[get_column_letter(j)].width = max(13, width * 1.15 + 4)
+        if ws.title == "candidate_registry":
+            ws.auto_filter.ref = ws.dimensions
         ws.freeze_panes = "C2"
         ws.sheet_view.showGridLines = False
     wb.save(tmp)
+    assert wb["candidate_registry"].auto_filter.ref == wb["candidate_registry"].dimensions
     checked = load_workbook(tmp, read_only=True)
     n = 0
     for src in inputs:

@@ -85,8 +85,12 @@ def species_results(row, root, paths, scores, info, codons, folder, out):
     genome, masks, gold, ref, rna, protein = inputs(row, root, paths)
     calls = {arm: index_proteins(paths[sp, arm], genome, info[sp, arm][0], codons, out/(arm+".pep"))
              for arm in ARMS}
-    records, summary, linked = [], [], []
+    records, summary, linked, registry = [], [], [], {}
     by_arm = {}
+    if sp == "Vpi":
+        from leaf import leaf_reads
+        rs.red.checked(Path(leaf_reads.__file__), "31985db3e7b6b3e7c9445f7ef2248e375e7a8c85ecebbc3ab9dd20c495613d96")
+        leaf, index = leaf_reads.read_leaf(folder.parent/"vpi_leaf", genome)
     all_groups = None
     for arm, mapping in calls.items():
         job, stats, skipped = info[sp, arm]
@@ -120,7 +124,23 @@ def species_results(row, root, paths, scores, info, codons, folder, out):
             candidates = groups["unique_of_four"] & groups["outside"] & groups["unobserved"]
             for band in ("zero", "positive_lt50"):
                 groups["unique_outside_unobserved_"+band] = candidates & groups[band]
-            groups["unique_outside_unobserved_ge50"] = candidates & groups["outside_unobserved_ge50"]
+            special = candidates & groups["outside_unobserved_ge50"]
+            groups["unique_outside_unobserved_ge50"] = special
+            for key, i in mapping.items():
+                if i not in special:
+                    continue
+                chrom, strand, parts = key
+                length, bp, _, _ = rs.red.describe(key, masks)
+                busco = ",".join(sorted(g for g, members in hits.items() if i in members))
+                observation, reads = "NA", None
+                if sp == "Vpi":
+                    observation = rs.OBS[rs.support(key, leaf)]
+                    reads = leaf_reads.chain_hits(index, key)
+                registry[sp, arm, i] = dict(species=sp, arm=arm, protein_id=i, seqid=chrom,
+                    start1=parts[0][0]+1, end1=max(b for _, b in parts), strand=strand,
+                    cds_intervals=len(parts), cds_bp=length, repeat_bp=bp, omark=labels[i],
+                    complete_busco=busco or "NA", leaf_overlap=observation,
+                    leaf_chain_reads="NA" if reads is None else reads, A1="NA", B_lr_ont="NA", Hybrid="NA")
         for name, subset in groups.items():
             for length, part in (("lt1kb", subset & short), ("ge1kb", subset-short)):
                 records.append(dict(species=sp, arm=arm, group=name, cds_length=length,
@@ -138,6 +158,7 @@ def species_results(row, root, paths, scores, info, codons, folder, out):
                         category = ("identical" if k in target else "different_same" if overlap>=2
                                     else "opposite_only" if overlap else "no_overlap")
                         classes[category].add(mapping[k])
+                        registry[sp, arm, mapping[k]][method] = category
                 del mask
                 for category, part in classes.items():
                     linked.append(dict(species=sp, source=arm, arm=name, group=group, overlap=category,
@@ -151,7 +172,7 @@ def species_results(row, root, paths, scores, info, codons, folder, out):
         for other in ["NA", *others]:
             selected = hits if other=="NA" else {k: v for k, v in hits.items() if k not in by_arm[other][0]}
             summary.append(dict(species=sp, arm=arm, not_complete_in=other, **origins(selected, *details)))
-    return records, summary, linked
+    return records, summary, linked, registry
 
 
 def main(root, work, dest):
@@ -185,17 +206,19 @@ def main(root, work, dest):
             info[key] = job, counts, skipped[key]
     assert len(info) == 52
     dest.mkdir()
-    records, summary, linked = [], [], []
+    records, summary, linked, registry = [], [], [], {}
     for row in rs.red.registers(work/"manifest", work/"repeat/inputs.tsv"):
         with TemporaryDirectory(dir=dest) as tmp:
-            r, s, c = species_results(row, root, paths, scores, info, prot.CODON_TABLE, folder, Path(tmp))
+            r, s, c, entries = species_results(row, root, paths, scores, info, prot.CODON_TABLE, folder, Path(tmp))
         records.extend(r)
         summary.extend(s)
         linked.extend(c)
+        registry.update(entries)
         print("PROTEINS_VERIFIED", row["species"], len(r), len(s), flush=True)
     assert len(records) == 1064 and len(summary) == 184 and len(linked) == 144
+    assert len(registry) == 5095
     for name, rows in [("protein_support", records), ("busco_sources", summary),
-                       ("candidate_retention", linked)]:
+                       ("candidate_retention", linked), ("candidate_registry", list(registry.values()))]:
         output = dest/(name+".tsv")
         rs.panel.write(output, rows)
         print("COMPLETE", name, len(rows), rs.digest(output))

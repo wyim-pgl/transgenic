@@ -121,3 +121,52 @@ def test_joint_protein_and_retention_counts():
             assert r["proteins"] == counts[r["overlap"]]
         for field in list(previous[0])[4:]:
             assert sum(int(r[field]) for r in fixed) == sum(int(r[field]) for r in previous)
+
+
+
+def test_candidate_registry():
+    def load(name):
+        with Path(__file__).parent.joinpath(name + ".tsv").open() as f:
+            return list(csv.DictReader(f, delimiter="\t"))
+
+    rows = load("candidate_registry")
+    assert len(rows) == len({(r["species"],r["arm"],r["protein_id"]) for r in rows}) == 5095
+    assert Counter(r["arm"] for r in rows) == {"HEL":1937,"TG_DN":556,"ANN":600,"TIB":2002}
+    for r in rows:
+        assert 1 <= int(r["start1"]) <= int(r["end1"])
+        assert int(r["cds_bp"]) <= 2*int(r["repeat_bp"]) <= 2*int(r["cds_bp"])
+        assert r["strand"] in {"+","-"} and int(r["cds_intervals"]) >= 1
+        if r["species"]!="Vpi":
+            assert r["leaf_overlap"] == r["leaf_chain_reads"] == "NA"
+        if r["arm"]=="TG_DN":
+            assert all(r[f]=="NA" for f in ("A1","B_lr_ont","Hybrid"))
+
+    def by_arm(sp, arm):
+        return [r for r in rows if r["species"]==sp and r["arm"]==arm]
+
+    def compare(part, ref):
+        calls = Counter(r["omark"] for r in part)
+        assert len(part)==int(ref["proteins"])
+        assert calls["Unknown"] == int(ref["unknown"]) and calls["below_k"]==int(ref["below_k"])
+        for k in ("Full","Partial","Fragment"):
+            assert calls["Consistent_"+k] == int(ref["consistent_"+k.lower()])
+        assert sum(r["complete_busco"]!="NA" for r in part)==int(ref["complete_hit_proteins"])
+
+    for rec in load("protein_support"):
+        if rec["group"]=="unique_outside_unobserved_ge50":
+            compare([r for r in by_arm(rec["species"],rec["arm"])
+                     if (int(r["cds_bp"]) < 1000)==(rec["cds_length"]=="lt1kb")],rec)
+    for rec in load("candidate_retention"):
+        method = rec["arm"].rsplit("_",1)[0]
+        compare([r for r in by_arm(rec["species"],rec["source"]) if r[method]==rec["overlap"]],rec)
+    for rec in load("leaf/leaf_counts"):
+        if rec["group"]!="alone_outside_unobserved_ge50":
+            continue
+        part = by_arm("Vpi",rec["arm"])
+        assert all((r["leaf_chain_reads"]!="NA")==(int(r["cds_intervals"])>1) for r in part)
+        assert len(part)==int(rec["n"])
+        assert sum(r["leaf_overlap"]!="none" for r in part)==int(rec["any_overlap"])
+        assert sum(r["leaf_overlap"].startswith("same_") for r in part)==int(rec["same_strand"])
+        assert sum(r["leaf_overlap"]=="same_ge50" for r in part)==int(rec["same_ge50"])
+        for n,col in [(1,"chain_one_or_more"),(2,"chain_two_or_more")]:
+            assert sum(int(r["leaf_chain_reads"])>=n for r in part if r["leaf_chain_reads"]!="NA")==int(rec[col])
