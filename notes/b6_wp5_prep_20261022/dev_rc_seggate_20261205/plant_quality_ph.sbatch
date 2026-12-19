@@ -48,11 +48,29 @@ if [ "$arm" = MP ]; then
  mounts+=(-B "$out/hmmer.py:$reader:ro")
  echo "e111b02552004636061745d11879e9efa9e4a79ce8d2b0cc2e1255f944dcb014  $reader" |singularity exec --cleanenv "${mounts[@]}" "$image" sha256sum -c -
 fi
+restore=
+if [ -n "${HMMER_AUDIT:-}" ]; then
+ test "$arm" = MP
+ test "$Q_REGISTER" = "3037130383418406efed076f17271ce1d87042efbca1e4d130cce1538624ead5"
+ test "$idx" -le 3
+ scripts="$J/script/$SOURCE_COMMIT"
+ echo "058708cd98125f0c11032d41a9dbc7c916ae4770cc36536286aa86e5719fc9f9  $scripts/plant_hmmer_audit.py" |sha256sum -c -
+ echo "9e8d0d756256613a0527f45b5c3c0a818f0a06d759b98faaf1286861e2547524  $scripts/plant_hmmer_restore.py" |sha256sum -c -
+ singularity exec --cleanenv -B "$J:$J:ro" -B "$out:/fresh" "$image" \
+  /opt/envs/filter/bin/python -B "$scripts/plant_hmmer_restore.py" "$J" "$idx" "$HMMER_AUDIT" /fresh
+ restore="--restart "
+fi
 sed -n '/^INNER = r"""$/,/^"""$/{ /^INNER =/d; /^"""$/d; p; }' "$code" |
+ sed "s|^busco -i /query.pep -m proteins |&$restore|" |
  singularity exec --cleanenv "${mounts[@]}" "$image" bash -s -- "$taxon" "${SLURM_CPUS_PER_TASK:?}" >"$out/tool.log" 2>&1
 cd "$out"
 tail -n5 tool.log
 grep -q '^PIPELINE_DONE$' tool.log
+if [ -n "$restore" ]; then
+ grep -F 'Skipping HMMER run as output already processed' busco.stdout
+ (cd result/run_embryophyta_odb10/hmmer_output;sha256sum --quiet -c "$out/verified_search.sha256")
+ echo "UNCHANGED_SEARCH $sp 1614"
+fi
 test -s result/run_embryophyta_odb10/short_summary.txt
 test -s omark/query.sum
 assessed=$(singularity exec --cleanenv -B "$out:/out" -B "$pep:/query.pep:ro" \
