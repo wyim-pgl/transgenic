@@ -38,6 +38,7 @@
 | 수백만 건의 단백질 ID를 반복 조회할 때 소형 입력의 소요 시간을 그대로 적용 | *Zoysia*에서 OMArk의 단백질군 ID 조회는 801,341회다. `list` 탐색을 반복하는 대신 순서 보존 인덱스만 작업 사본에 적용했다. [네 종의 참조 비교](https://github.com/wyim-pgl/transgenic/blob/2e6ccbe0ea63ed59ff7dac934ee090d5cf50fc24/mydocs/working/independent_plants_20261216/results/protein/OMARK_LOOKUP.md)에서 요약 해시가 일치했다. 다른 버전은 실제 코드와 대조한다. |
 | `6344555_0`~`_2`의 메모리 신호를 extern 단독 경고로 처리 | 2026-12-19 09:51 PST에 본체는 `TIMEOUT`, batch는 `OUT_OF_MEMORY`이고 oom-kill 기록이 있었다. `_3`은 노드 장애와 자동 재시도 실패였다. 네 건 모두 제외하고 새 작업에서 전체 입력을 처리했다. |
 | DNA 도구 고유의 모든 예측을 반복서열 검토 후보로 간주 | 초안의 `source_only`는 네 도구 중 단독, 반복 비율 50% 이상, 참조 코딩 범위 밖, RNA 및 단백질 중첩 없음의 교집합이었다. `unique_of_four`와 `unique_outside_unobserved_ge50`를 구분한다. 같은 구조가 보정 뒤 없더라도 가닥별 CDS 중첩을 대조한다. |
+| `6344751`과 `6344755`에서 대형 투영의 OMAmer 검색 완료를 OMArk 분류 완료로 간주 | 원래 목록 조회 방식은 18시간에 종료됐다. 네 작업 모두 `TIMEOUT`, batch `CANCELLED 0:15`, OMArk 출력 없음. [대형 투영의 별도 재실행](https://github.com/wyim-pgl/transgenic/blob/a4927b49e275c3ae2f5072f119234623066b5444/mydocs/working/independent_plants_20261216/results/protein/OMARK_LOOKUP.md) `6344789` 4건이 정상 종료됐다. 대형 두 방식의 일치 범위는 BUSCO 및 OMAmer 검색까지다. 같은 방식으로 재시도하려면 목록 조회의 규모별 비용과 시간 상한부터 재검토한다. |
 
 ## 2026-12-16 다시 시도하기 전에 확인할 사항
 

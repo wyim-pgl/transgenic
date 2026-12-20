@@ -1,6 +1,10 @@
 # TransGenic 진행 과제
 
-## 2026-12-16~19 독립 4종 실험 진행
+## 2026-12-16~19 독립 4종 채점 및 검증 완료
+
+[종합 결과](https://github.com/wyim-pgl/transgenic/blob/a4927b49e275c3ae2f5072f119234623066b5444/mydocs/working/independent_plants_20261216/STATUS.md) · [32개 시트 Excel](https://github.com/wyim-pgl/transgenic/blob/a4927b49e275c3ae2f5072f119234623066b5444/mydocs/working/independent_plants_20261216/results/plant_benchmark.xlsx) · [5,095개 검토 후보](https://github.com/wyim-pgl/transgenic/blob/a4927b49e275c3ae2f5072f119234623066b5444/mydocs/working/independent_plants_20261216/repeat/evidence/candidate_registry.tsv) · [종료 확인](https://github.com/wyim-pgl/wiki/blob/48cd2a9fba98b4c355925f0a6c4d5266e21e652d/projects/transgenic/updates/2026-12-19c_protein-verification.md)
+
+- [ ] 독립 장독 분자 지지율은 보류한다. 시료 및 분자 ID와 원래 참조 제작 이력을 확인할 수 있을 때만 재개한다. 유료 전송을 보류한 저자 결정에 따라 공동 판정도 미확정으로 유지한다. 주석 이용 조건이 확인되지 않은 자료의 원본 재배포도 보류한다.
 
 - [x] 21:49 PST 저자가 `ssh gpu`에서 micromamba 설치, 매니페스트와 문서 작성 및 벤치마크 실행을 요청했다. GB10 보조 사용을 허용했다. 기존 작업과 구분해 `exp/independent-plants-20261216`에서 실행한다.
 - [x] 기존 Step 0의 정량 결과를 대조했다. 개발 표의 참조 검출 수와 정확 일치 수, 빈 타일과 오검출 전사체 수를 분리한다. P4b는 대표 CDS를 복원한 두 사례다. [검토 기록](../mydocs/working/step0_audit_20261216/README.md)
@@ -39,7 +43,7 @@
 - [x] [BUSCO 6.1.0의 결과 처리 대조](https://github.com/wyim-pgl/transgenic/blob/eabb81df8d87602a94f39d6ffadde2c819c56359/mydocs/working/independent_plants_20261216/results/protein/BUSCO_READER.md). 고정된 모듈의 조회만 바꾼 전용 사본을 검증했다.
 - [x] [HMMER 6,456개 검색 검증](https://github.com/wyim-pgl/transgenic/blob/a9cc9cacf30abbe7583c5fd7c3cb3b0696eec2b3/mydocs/working/independent_plants_20261216/results/protein/BUSCO_READER.md). `6344742`의 모든 종을 대조하고 기존 후처리 결과는 격리했다.
 - [x] `6344798`에서 [OMAmer 검색 10,402,698행 및 BUSCO](https://github.com/wyim-pgl/transgenic/blob/8505fca3eda2290cc809748c8bf29c3193e32c32/mydocs/working/independent_plants_20261216/results/protein/projection_comparison.tsv)를 검증했다. 두 실행은 검색 시간만 제외하고 모두 같았다.
-- [ ] `6344751`, `6344755`의 최종 상태, 단계별 종료, 로그 및 OMArk 결과를 대조한다. 완전하게 검증된 `6344789`만 최종 점수에 사용한다.
+- [x] [대형 miniprot 투영 대조](https://github.com/wyim-pgl/transgenic/blob/a4927b49e275c3ae2f5072f119234623066b5444/mydocs/working/independent_plants_20261216/results/protein/OMARK_LOOKUP.md) 및 [367행의 실행 이력](https://github.com/wyim-pgl/transgenic/blob/a4927b49e275c3ae2f5072f119234623066b5444/mydocs/working/independent_plants_20261216/results/protein/slurm_steps.tsv). 기존 목록 조회 4건은 `TIMEOUT`이었다. `6344789`에서 4개 입력 모두 검색 이후를 새로 계산해 검증했다. 대조군 종료 후에도 101개 채점 작업의 명세 해시는 동일했다.
 - [x] [보정 후 구조 중첩 216개 집계](https://github.com/wyim-pgl/transgenic/blob/c75b091d0e9999b434ca8e6c249501384de5c70e/mydocs/working/independent_plants_20261216/repeat/evidence/refinement_overlap.tsv) 재현 및 원래 값 대조 통과.
 - [x] [52개 집합의 단백질 대조](https://github.com/wyim-pgl/transgenic/blob/c75b091d0e9999b434ca8e6c249501384de5c70e/mydocs/working/independent_plants_20261216/repeat/evidence/protein_support.tsv). 1,322,197개를 모두 다시 번역해 원본 해시와 ID 순서를 대조했다. [완전한 BUSCO의 중복 검출](https://github.com/wyim-pgl/transgenic/blob/c75b091d0e9999b434ca8e6c249501384de5c70e/mydocs/working/independent_plants_20261216/repeat/evidence/busco_sources.tsv)을 그룹별로 한 번 세었다.
 - [x] [보정별 단백질 판정](https://github.com/wyim-pgl/transgenic/blob/c75b091d0e9999b434ca8e6c249501384de5c70e/mydocs/working/independent_plants_20261216/repeat/evidence/candidate_retention.tsv) 및 52개 집합의 전체와 제한된 범주를 구분했다. 독립 검토와 6개 검사에서 같은 수를 확인했다.
@@ -62,6 +66,8 @@
 - [x] [반복서열 가상 필터 검증](https://github.com/wyim-pgl/transgenic/blob/dd91b894d8c58649c8f228f8a68065579ee2b8b9/mydocs/working/independent_plants_20261216/repeat/evidence/README.md). 97개 조건에 같은 가상 필터 10종과 원본을 대조했다. 원본 구조, 점수와 판정 기준은 변경하지 않았다.
 
 ## 2026-12-16 현재 진행과 다음 작업
+
+❌ SUPERSEDED (2026-12-19). 이 구역의 독립 4종 실험 승인·착수 대기는 [고정 조건](https://github.com/wyim-pgl/transgenic/blob/a4927b49e275c3ae2f5072f119234623066b5444/mydocs/working/independent_plants_20261216/PROTOCOL.md)과 [실제 종료 기록](https://github.com/wyim-pgl/wiki/blob/48cd2a9fba98b4c355925f0a6c4d5266e21e652d/projects/transgenic/updates/2026-12-19c_protein-verification.md)으로 대체했다. 중복 제출할 필요가 없다. 독립 분자 판정 및 자료 배포에 관한 보류 사항은 위의 최신 목록을 따른다.
 
 새 후속 작업은 발견 즉시 여기에 추가한다. 막힌 항목에는 이유와 재개 조건을 적고, 검증이 끝난 항목에만 완료 표시를 한다. 재시도 전에 [quarantine](quarantine.md)을 읽는다. 아래 과거 날짜의 대기 기록보다 이 절과 [최신 진행 기록](../notes/b6_wp5_prep_20261022/PROGRESS.md#ep4-long-20261216)을 우선한다.
 
