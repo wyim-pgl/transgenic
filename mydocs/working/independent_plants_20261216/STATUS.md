@@ -1,6 +1,6 @@
 # 식물 4종 벤치마크 결과
 
-2026-12-19 11:12 PST · [Excel 통합표 32개 시트](results/plant_benchmark.xlsx) · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [고정 파일과 해시](execution/predictions.tsv)
+2026-12-19 21:57 PST · [Excel 통합표 32개 시트](results/plant_benchmark.xlsx) · [사전 등록 조건](PROTOCOL.md) · [종별 예측 수](execution/verified_counts.tsv) · [고정 파일과 해시](execution/predictions.tsv)
 
 **네 종의 DNA 단독 전사체 F1은 Helixer 0.3059, TransGenic 0.2729였다.** 참조와 예측 양쪽에서 CDS(단백질 코딩 영역)와 반복서열이 한 염기도 겹치지 않는 구조만 비교해도 Helixer의 평균 F1이 4.18%p 높았다. 같은 조건에서 네 종 모두 Helixer가 더 높았다. [구간별 짝 비교](repeat/evidence/paired_by_repeat.tsv)
 
@@ -28,11 +28,13 @@
 - [네 종의 평균](results/protein/protein_means.tsv)에서 Helixer와 TransGenic DNA 단독의 BUSCO 완전성은 각각 90.54%, 83.26%였다. OMArk 계통 일관성은 각각 84.08%, 91.22%였다. [보정 전후 단백질 비교](results/protein/helixer_quality.md)
 - [공식 단백질과의 대조](results/zoysia/README.md)에서 *Zoysia* 염색체 CDS 49,103개는 전부 일치했다. 같은 유전자의 공식 단백질에서도 완전한 BUSCO는 574/1,614개였다. 반복 비율 50% 이상인 Helixer 참조 일치 2,719개 중 공식 전이인자 표시가 붙은 구조는 80개였다.
 
+[최종 작업 확인](results/protein/OMARK_LOOKUP.md)에서 대형 miniprot 투영에 대한 기존 OMArk 조회 방식은 네 종 모두 18시간에 시간 초과됐다. 검증된 HMMER 검색만 사용해 후속 과정을 모두 별도로 계산한 4건은 정상 종료했다. 두 실행의 [BUSCO 상세 표 및 OMAmer 10,402,698개 검색 행](results/protein/projection_comparison.tsv)은 실행 시각을 제외하면 일치했다. 대조군에는 OMArk 최종 분류가 없었다. [단백질 평가 및 검산의 단계별 이력](results/protein/slurm_steps.tsv)은 Excel과 별도로 제공한다.
+
 ## 검증한 출력
 
 [DeltaAI의 본실험](execution/delta/gpu_time.tsv)은 74.7156 GPU시간, 시험을 포함하면 74.8614 GPU시간이다. [작업별 산출물](execution/delta/verified_decoding.tsv)과 [시간 계산 기준](execution/delta/README.md)을 함께 기록했다.
 
-- [종별 표](execution/verified_counts.tsv)의 열은 *Vitis piasezkii*, *Periploca sepium*, *Zoysia japonica*, *Cyperus rotundus* 순이다. `waiting`은 최종 경로에 파일이 없는 상태로 실행 중인 작업도 포함한다. `unverified`는 최종 경로에 파일이 있으나 아직 검증을 마치지 않은 상태다. `NA`는 등록 대상에 없는 조건이다.
+- [예측 수 표](execution/verified_counts.tsv)는 *Vitis piasezkii*, *Periploca sepium*, *Zoysia japonica*, *Cyperus rotundus* 순으로 97/97건의 검증 여부와 예측 수를 기록한다. `NA`는 등록 대상에 없는 조건이다. 실제 점수는 [종별 구조 지표](results/structural.tsv)와 [네 종 평균](results/overview.tsv)에서 확인한다.
 - [전장 예측](manifest/runs.tsv)은 DNA 단독 16건, 장독 단독 1건, 단백질 12건, RNA와 단백질 통합 8건, 외부 예측 보정 60건이다. [외부 주석 20건](execution/external_gff_checked.tsv)과 보정 결과를 각각 점검했다. [GALBA 복구 절차](execution/GALBA_ID_QC.md)와 [연구실 위키](https://github.com/wyim-pgl/wiki/blob/179e00b64b3fff704b2ce42646a15bd645b0777e/projects/transgenic/updates/2026-12-18_galba-join.md)에 네 종의 결과 및 점검 방법을 기록했다.
 - TransGenic DNA 단독은 핵 염색체 47,334개 창의 점수로 해독했다. ANNEVO 보정은 네 종에서 A1(경계 점수 보정) 98,403개, B(합성 채널) 99,169개, Hybrid(두 방식 결합) 101,459개다. *Zoysia*의 장독 단독 결과는 27,767개다.
 - [실행 순서](execution/RUNBOOK.md) · [명령과 환경](execution/README.md) · [DNA 자료 검증](execution/delta/README.md) · [DeltaAI 실행 명세](execution/delta_jobs.tsv)
