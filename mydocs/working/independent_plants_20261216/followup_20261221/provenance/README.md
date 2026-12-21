@@ -15,6 +15,26 @@
 
 검증 중 CCS로 확인한 포도는 [ENA FASTQ 전체](vpi_ena_full.tsv)를 따로 받아 등록 MD5와 압축 파일의 초기 262,144 bytes 해시를 확인했다. FASTQ 네 줄의 구조, 염기와 품질 문자열의 길이, 이름과 순서를 끝까지 검사했다. 1번부터 282,342번까지 이름은 예외 없이 `@SRR33464596.i i/1` 형태였다. 같은 순서대로 한 줄에 한 read의 염기만 쓰고 LF로 구분한 SHA-256이 NCBI SRA의 `vdb-dump -C NAME,READ -f tab`에서 확인한 658,147,300개 염기와 일치했다. 이름에서 장비가 부여한 개별 분자 번호를 복원할 수 없었다. 다른 검증 run은 정규화된 SRA 전체와 [ENA 앞부분](../../execution/ena_fastq_headers.tsv)을 먼저 확인했다. [여섯 파일 목록](ena_files.tsv)과 [이름 및 순서 검사](read_ids.py)는 두 형식의 전체 대조에 사용한다.
 
+### 두 공개 형식을 대조하는 방법
+
+[고정한 파일 목록](ena_files.tsv)은 예측용 4건을 제외한 6건이다. 검증 대상 5건과 중복 확인용 1건의 NCBI 및 ENA 서열 순서를 각각 검사한다. 등록별로 기기 ID를 담은 원본 BAM과 공개 FASTQ, 정규화된 SRA를 구분한다. 파일을 여섯 개 더 확인하더라도 새 생물학적 표본이 늘지는 않는다.
+
+[일부 전송](fetch_ena.py)에서 서버가 연결 중단을 알리는 XML을 압축 파일 안에 반환했다. *Cyperus*의 한 HTTPS 수신본은 바이트 수가 등록값과 같았지만 MD5와 gzip 내부 검사에 실패했다. 해당 위치의 독립 수신본과 비교해 198 bytes의 차이를 확인했다. *Periploca*와 *Zoysia*의 수신 중에도 같은 오류가 확인돼 해당 전송을 중지하고 격리했다. 새 파일에는 전체 크기와 MD5, 기존 앞부분의 SHA-256, gzip 형식과 모든 레코드, 염기 수, 순서별 서열 해시를 모두 확인한다. 범위별 수신은 응답 상태 206과 바이트 범위, 길이와 오류 문자열도 확인한다.
+
+아래 예시는 *Vitis*의 검사를 새 폴더에서 재현한다. 처음 검사한 *Vitis*는 전체 파일을 한 번에 받았다. 아래 명령에서는 범위별 수신을 사용한다. [프로그램](read_ids.py)에서 예상된 순번 형식이 아닌 이름이 발견되면 멈추고 그 이름이 개별 분자 ID인지 조사한다. FASTQ의 경우 파일을 전부 읽으므로 압축 오류와 불완전한 레코드도 확인한다. NCBI SRA Toolkit의 `vdb-dump`를 사용한다. 코드와 명세, 검사가 끝난 같은 등록번호의 SRA 파일을 작업 폴더에 준비한다.
+
+```bash
+set -euo pipefail
+id=SRR33464596
+python3 -B fetch_ena.py "$id" ena_files.tsv
+awk -F '\t' -v id="$id" '$1==id {print $7"  "id".fastq.gz"; print $9"  "id".sra"}' ena_files.tsv > hashes.txt
+sed -n '1p' hashes.txt | md5sum -c -
+sed -n '2p' hashes.txt | sha256sum -c -
+python3 -B read_ids.py "$id" "$id.fastq.gz" ena_files.tsv > ena_order.tsv
+vdb-dump "$id.sra" -C NAME,READ -f tab | python3 -B read_ids.py "$id" - ena_files.tsv > sra_order.tsv
+cmp ena_order.tsv sra_order.tsv
+```
+
 ## 종별 판정
 
 **Vitis piasezkii.** [SRR33464596](https://www.ncbi.nlm.nih.gov/sra/SRR33464596)의 읽기 유형은 CCS(한 분자의 반복 판독을 합친 기록)였다. 헤더에 `ccs 4.0.0`과 `lima 1.10.0`이 남았다. DVIT2027 잎에서 얻은 282,342개를 별도 조립본의 주석에 사용한 연구다. [DVIT2027 출판본](https://pmc.ncbi.nlm.nih.gov/articles/PMC12693563/)과 [데이터 기탁](https://doi.org/10.5281/zenodo.15361017)을 대조했다.

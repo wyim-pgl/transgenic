@@ -1,5 +1,7 @@
 # 근연종의 CDS를 GMAP으로 옮긴 결과
 
+[GMAP 벤치마크 Excel 16개 시트](gmap_benchmark.xlsx) · [종별 비교](results/target_comparison.tsv) · [기증종 자료와 매핑 방법](RUN.md) · [반복서열 후보의 대조](../evidence/README.md)
+
 **네 종 중 포도와 잔디에서는 GMAP이 TransGenic과 Helixer의 DNA 단독 예측보다 높은 CDS 구조 F1을 보였다.** 다른 두 종에서 차이의 방향이 바뀌었다. 주 비교 네 종의 산술평균은 GMAP 0.1502, TransGenic DNA 단독 0.2729, Helixer 0.3059였다. 기증종에서 이미 주석한 CDS(단백질 코딩 서열)를 쓰므로 입력 정보가 서로 다르다. [동일한 타깃의 기존 결과](../../results/overview.tsv) · [종 평균과 95% 구간](results/macro.tsv)
 
 ![근연종의 CDS 매핑률과 정확한 구조 F1](figure/gmap_transfer.png)
@@ -31,6 +33,18 @@
 - Helixer와 GMAP이 모두 맞힌 구조는 12,028개였고 Helixer만 맞힌 구조는 25,849개였다. GMAP만 맞힌 13,852개 중 13,787개가 포도와 잔디에서 나왔다.
 - 참조 유전자별로 정확한 구조가 하나라도 있는지 따로 세면, TransGenic과의 쌍에서 GMAP만 정확히 찾은 유전자는 15,477개다. *Cyperus*에서는 같은 참조 유전자의 서로 다른 isoform(전사체 형태)을 맞힐 수 있어 구조 단위와 유전자 단위가 다르다.
 - [대조 코드](correct_overlap.py)는 채점이 끝난 뒤 각 방법의 정확한 구조 수와 일치한 유전자 수를 원래 채점표와 맞춘다. `correct_*`는 참조 일치 구조, `unmatched_*`는 참조 불일치 구조, `genes_*`는 참조 유전자 수다. 이 관측에서 새 예측을 합성하거나 필터를 선택하지 않았다.
+
+## 단백질과 구조에서 사용한 분모
+
+[구조와 단백질을 함께 본 표](results/target_comparison.tsv)는 기존 아홉 방법의 종별 결과 36개와 기증종 여섯 쌍을 비교한다. [네 종 요약](results/four_species.tsv)의 F1과 정밀도, 재현율 및 단백질 비율은 각 종에 같은 가중치를 준 평균이다. 건수는 합계다. `role=extra`인 두 쌍은 종 평균과 합계에서 모두 제외했다. 기증종 하나를 네 종 전체에 쓴 실험으로 해석하지 않는다.
+
+- 주 비교의 BUSCO 완전성은 45.90%, OMArk 계통 일관성은 73.95%였다. Helixer에서는 각각 90.54%, 84.08%, TransGenic DNA 단독에서는 83.26%, 91.22%였다. 포도에서 GMAP의 완전성은 86.80%였고, 잔디에서는 37.86%였다. 잔디에서 GMAP의 구조 F1이 더 높아도 보존 단백질군의 검출 비율은 별도로 확인해야 한다. [완전성 및 일관성](results/proteomes.tsv)
+- 기증종 여섯 쌍의 한 위치 조건에서 유전자 236,121개 중 199,932개가 타깃에 매핑됐다. GMAP이 CDS를 출력하지 않은 경로가 469개였다. 나머지 199,463개 경로 중 50개는 기존 번역 절차에서 아미노산이 남지 않았다. 이 절차는 내부 종결 기호를 X로 바꾸고 마지막 종결 기호는 제외한다.
+- BUSCO에는 대표 단백질 **199,413개 전체**를 전달했다. 기존 OMArk 데이터베이스는 6 aa(아미노산) 미만을 검색하지 않으므로 [1,536개를 판정 불가로 구분](results/below_index_k.tsv)했다. 판정한 197,877개에서 계통 일관성을 계산했다. 주 비교 네 종만 합하면 전체 149,303개, 판정 148,267개, 판정 불가 1,036개다. [기존 101개 집합의 12개](../../results/protein/below_index_k.tsv)와 별도로 유지한다.
+- [검증한 여섯 작업](results/verified_jobs.tsv)은 BUSCO 6.1.0, embryophyta_odb10 그룹 1,614개와 OMAmer 2.1.2, OMArk 0.5.0을 동일하게 적용했다. 데이터베이스 2.0.3과 OMAmer 버전 차이 경고가 있어 기존 평가와 같은 데이터베이스인지 해시를 대조했다. [Slurm 기록](../slurm.tsv)의 41개 작업에서 본체와 batch 단계는 모두 정상 종료했다. `extern`에만 기록된 메모리 경고를 보존했다. 로그, 파일별 완료 표시와 행 수, 단백질 ID·길이와 해시까지 확인했다.
+- `DNA`는 타깃 서열 단독, `protein`은 표적 속을 제외한 단백질 자료, `ETP`는 단백질과 짧은 RNA 자료, `donor_CDS`는 기증종의 기주석 CDS를 사용한 조건이다. `TG_DN`, `TG_PROT`, `TG_EV`는 각각 TransGenic의 DNA, 단백질, RNA 및 단백질 조건이다. `HEL`, `ANN`, `TIB`, `MP`, `GAL`, `BR3`는 Helixer, ANNEVO, Tiberius, miniprot, GALBA, BRAKER3다. 입력 자료가 다르므로 방법의 차이와 입력의 효과를 구분한다.
+
+[구조 점수와 단백질 판정을 대조하는 코드](compare_methods.py)에서 여섯 쌍의 기증종과 역할, 원래와 새로운 구조 수, 검색 분모 및 상세 출력 해시를 검증한다. [Excel 생성 코드](../assemble_followup.py)를 `--gmap`으로 실행하면 GMAP 전용 파일의 16개 시트를 재생성한다. [기존 32개 시트](../../results/plant_benchmark.xlsx)의 179,633개 셀을 별도로 재검사했다.
 
 ## ALLHiC 대응표와 입력 검증
 

@@ -42,7 +42,7 @@ def build(inputs, target, filters=("candidate_registry",)):
                 for c in row:
                     c.alignment = header if c.row == 1 else body
                     s = str(c.value)
-                    if c.row > 1 and ws.cell(1,c.column).value not in {"slurm_id","protein_id","seqid","strand","complete_busco"}:
+                    if c.row > 1 and ws.cell(1,c.column).value not in {"slurm_id","job","protein_id","seqid","strand","complete_busco"}:
                         if re.fullmatch(r"-?\d{1,14}", s):
                             c.value = int(s)
                             c.number_format = "#,##0"

@@ -4,6 +4,14 @@
 
 **네 종의 DNA 단독 전사체 F1은 Helixer 0.3059, TransGenic 0.2729였다.** 참조와 예측 양쪽에서 CDS(단백질 코딩 영역)와 반복서열이 한 염기도 겹치지 않는 구조만 비교해도 Helixer의 평균 F1이 4.18%p 높았다. 같은 조건에서 네 종 모두 Helixer가 더 높았다. [구간별 짝 비교](repeat/evidence/paired_by_repeat.tsv)
 
+## 2026-12-21 근연종 CDS 투영과 RNA 후속 확인
+
+**같은 속의 기증종을 사용한 두 주 비교에서 GMAP의 전사체 F1은 포도 0.3683, 잔디 0.2115였다.** 다른 속의 두 주 비교에서는 *Periploca* 0.0138, *Cyperus* 0.0072였다. 주 비교 네 종 평균은 0.1502였다. [GMAP 보고서](followup_20261221/gmap/README.md) · [종별·조건별 Excel](followup_20261221/gmap/gmap_benchmark.xlsx) · [그림](followup_20261221/gmap/figure/gmap_transfer.png)
+
+- 같은 종의 타깃 서열 단독과 기증종의 기존 주석을 쓰는 방법은 입력이 다르다. GMAP에서 기증종을 추가로 바꾼 두 경우와 여러 위치를 허용한 결과는 따로 기록했다. [입력과 원본 파일](followup_20261221/gmap/file_manifest.tsv). 기존 예측 97개와 단백질 101개 집합의 점수는 그대로 유지했다.
+- [기존 RNA 정렬과 추가 43개 라이브러리](followup_20261221/evidence/README.md)를 직접 대조했다. Helixer 검토 후보 1,937개 중 686개에 고유 정렬이 겹쳤다. 추가 자료에서만 관측된 후보는 434개였다. 같은 가닥에서 기증종의 GMAP CDS와 겹친 구조는 110개이고 모든 CDS 경계가 일치한 경우는 한 개였다. [후보별 자료](followup_20261221/results/candidates.tsv)
+- Helixer에 가상 필터를 적용하되 두 RNA 자료 중 어느 한 곳에서라도 고유 정렬이 있으면 남길 때, 참조 불일치 2,096개와 정답 47개가 제외됐다. 이 값을 실제 오탐 수로 쓰지 않는다. 원본은 보존했다. [네 방법의 비교](followup_20261221/results/rna_filter_means.tsv)
+
 ## 구조 평가 97개
 
 - [DNA 단독](results/overview.tsv)에서 ANNEVO는 0.4010, Tiberius는 0.3840이었다. [RNA 및 단백질 통합](results/README.md)에서 TransGenic은 0.3536, BRAKER3는 0.3952였다. 단백질 단독 TransGenic은 0.3431이었다. [도구별 그림](results/figure/structural_comparison.png) · [종별 점수](results/structural.tsv) · [평균 차이와 95% 구간](results/macro.tsv)
