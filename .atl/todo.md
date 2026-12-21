@@ -17,7 +17,8 @@
 - [x] [NCBI와 ENA 등록 25건](https://github.com/wyim-pgl/transgenic/blob/47ae0065915d3e5ad5275d1db9aafb7183d7e5cd/mydocs/working/independent_plants_20261216/followup_20261221/provenance/long_run_inventory.tsv)을 다시 비교했다. 전사체 10건의 역할은 그대로다. [포도 FASTQ 전체](https://github.com/wyim-pgl/transgenic/blob/47ae0065915d3e5ad5275d1db9aafb7183d7e5cd/mydocs/working/independent_plants_20261216/followup_20261221/provenance/vpi_ena_full.tsv)의 이름 282,342개는 모두 순번이었다.
 - [ ] ENA 공개 FASTQ 검증·중복 대조 6건의 이름과 염기 순서를 기존 NCBI 자료에 끝까지 대조한다. 검증 5건의 분자 수는 계속 보류한다. 같은 자료의 변환본은 추가 표본으로 세지 않는다.
 - [ ] 공개 장독 파일에서 전송 중 삽입된 XML 오류를 배제한다. 정상 원본 길이와 MD5, 검증용 이름과 전체 염기 순서를 확인한다. GMAP 입력에는 사용하지 않는다.
-- [ ] 같은 기증종을 쓰는 GMAP 주 조건과 보조 비교의 구조·단백질을 검증한다. 직접 지지율, read 관측, 독립 분자 지표의 단위를 분리한다.
+- [x] [GMAP 구조·단백질 평가](https://github.com/wyim-pgl/wiki/blob/63a0a3e094ef30480714812a9bcdec0bf600b41e/projects/transgenic/updates/2026-12-21c_gmap-benchmark.md)와 [Excel 16개 시트](https://github.com/wyim-pgl/transgenic/blob/dacd04c0b10d84b97b1cefec064aca251156e994/mydocs/working/independent_plants_20261216/followup_20261221/gmap/gmap_benchmark.xlsx) 확인. `6346174_0–5` BUSCO 입력 199,413개, OMArk 판정 197,877개, 6 aa 미만 1,536개. 주 비교 4종의 BUSCO 완전성 평균 45.90%, OMArk 일관성 평균 73.95%.
+- [ ] 4개 원본 OMArk 분류 및 공개 장독 파일의 대조를 마친 뒤 추가 분석의 통합표, 최종 검증 해시와 결과 요약을 확인하고 위키 및 프로젝트 기록을 갱신한다.
 - [x] 기존 50% 반복·근거 미관측 10,273개 대조. [96개 종별 가상 필터](https://github.com/wyim-pgl/transgenic/blob/1d5a2935da4d4823b8c0ce35cc3ffc82b36023be/mydocs/working/independent_plants_20261216/followup_20261221/results/rna_filter_species.tsv)와 [24개 평균](https://github.com/wyim-pgl/transgenic/blob/1d5a2935da4d4823b8c0ce35cc3ffc82b36023be/mydocs/working/independent_plants_20261216/followup_20261221/results/rna_filter_means.tsv)을 독립적으로 대조했다. 합집합 고유 정렬 보호 시 Helixer 정답 손실 120→47, 참조 불일치 제외 수 3,617→2,096. 원본 보존.
 
 ## 2026-12-16~19 독립 4종 채점 및 검증 완료
