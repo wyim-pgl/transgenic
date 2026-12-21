@@ -9,6 +9,12 @@
 - [공개 접근 결과](public_sources.tsv)는 2026-12-21에 조회했다. [ENA 파일 목록](https://ena-docs.readthedocs.io/en/latest/retrieval/programmatic-access/file-reports.html)에 제출 BAM 또는 별도 BAM 링크가 없었다. NCBI 공개 위치 조회도 6개 모두 정상화된 SRA 형식만 반환했다. 이전에 확인한 [원본 BAM 5개의 주소](../../original_rna/ncbi_originals.tsv)에 대한 익명 읽기는 모두 HTTP 403이었다. [NCBI의 파일 형식별 요청](https://www.ncbi.nlm.nih.gov/sra/docs/sradownload/)도 별도로 확인했다. `prefetch --type bam --max-size 1`에서 6개 모두 경로를 찾지 못했고 같은 환경에서 `--type sra`는 SRR33464596을 확인한 뒤 1 KiB 상한에서 다운로드를 건너뛰었다.
 - 저자는 별도 보관 원본이 없다고 확인했다. [NCBI Cloud Data Delivery](https://www.ncbi.nlm.nih.gov/sra/docs/data-delivery/) 신청과 유료 저장·전송은 보류했다. 원본을 나중에 확보해도 독립성을 인정하려면 주석 제작과 중복 여부를 확인해야 한다.
 
+## 공개 장독 등록을 재확인한 결과
+
+2026-12-21 PST. 네 종을 각각 대상으로 [NCBI SRA](https://www.ncbi.nlm.nih.gov/sra/)의 `txid<ID>[Organism:exp] AND (PACBIO_SMRT[Platform] OR OXFORD_NANOPORE[Platform])`와 [ENA](https://www.ebi.ac.uk/ena/browser/advanced-search)의 같은 분류군 및 장비를 조회했다. [등록 25건](long_run_inventory.tsv)의 run, experiment, 플랫폼, 자료 종류, read 수와 총 염기 수가 양쪽에서 일치했다. 15건은 게놈 서열이고 전사체 10건은 이미 확인한 검증 5건, 중복 확인 1건과 예측 입력 4건이다. 다른 분류군이나 다른 저장소에 기탁된 자료까지 확인했다는 뜻은 아니다.
+
+검증 중 CCS로 확인한 포도는 [ENA FASTQ 전체](vpi_ena_full.tsv)를 따로 받아 등록 MD5와 압축 파일의 초기 262,144 bytes 해시를 확인했다. FASTQ 네 줄의 구조, 염기와 품질 문자열의 길이, 이름과 순서를 끝까지 검사했다. 1번부터 282,342번까지 이름은 예외 없이 `@SRR33464596.i i/1` 형태였다. 같은 순서대로 한 줄에 한 read의 염기만 쓰고 LF로 구분한 SHA-256이 NCBI SRA의 `vdb-dump -C NAME,READ -f tab`에서 확인한 658,147,300개 염기와 일치했다. 이름에서 장비가 부여한 개별 분자 번호를 복원할 수 없었다. 다른 검증 run은 정규화된 SRA 전체와 [ENA 앞부분](../../execution/ena_fastq_headers.tsv)을 먼저 확인했다. [여섯 파일 목록](ena_files.tsv)과 [이름 및 순서 검사](read_ids.py)는 두 형식의 전체 대조에 사용한다.
+
 ## 종별 판정
 
 **Vitis piasezkii.** [SRR33464596](https://www.ncbi.nlm.nih.gov/sra/SRR33464596)의 읽기 유형은 CCS(한 분자의 반복 판독을 합친 기록)였다. 헤더에 `ccs 4.0.0`과 `lima 1.10.0`이 남았다. DVIT2027 잎에서 얻은 282,342개를 별도 조립본의 주석에 사용한 연구다. [DVIT2027 출판본](https://pmc.ncbi.nlm.nih.gov/articles/PMC12693563/)과 [데이터 기탁](https://doi.org/10.5281/zenodo.15361017)을 대조했다.
