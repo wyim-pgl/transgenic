@@ -1,0 +1,26 @@
+# 공개 장독에서 확인한 정보와 독립 분자 수
+
+2026-12-21 PST. **원본 BAM의 헤더(파일의 생성 정보)는 남아 있었지만 개별 read의 분자 번호는 남아 있지 않았다.** 검증용 5건 70,984,296개와 중복 확인용 1건 8,187,356개를 구분했다. 단순 read 수와 독립된 분자 수를 구분하는 기존 기준을 유지한다.
+
+## 확인한 범위
+
+- [BAM 헤더](bam_headers.tsv)는 원래 제출한 BAM 전체를 받은 결과가 아니다. [검사를 통과한 보관본](../../execution/verified_sra.tsv)의 해시를 대조하고 SRA Toolkit 3.4.1의 `kdbmeta`에서 `BAM_HEADER`를, `vdb-dump`에서 모든 테이블 이름을 확인했다. 6개 모두 SEQUENCE 한 개였다. [검사 명령](read_headers.sh)과 [등록번호 검사](verify_headers.py)를 함께 사용한다.
+- [PacBio BAM 규격](https://pacbiofileformats.readthedocs.io/en/13.1/BAM.html)에 따르면 PU는 movie(장비의 한 번의 관측 실행)이고 zm은 ZMW(한 분자를 관측하는 웰) 번호다. movie만으로 그 안의 서로 다른 분자를 구별할 수 없다. [행별 검사](../../execution/spot_counts.tsv)에서 `NAME`은 모든 검증 자료에서 단순 순번이었다. 원래 분자 ID를 순번으로 대신하지 않았다.
+- [공개 접근 결과](public_sources.tsv)는 2026-12-21에 조회했다. [ENA 파일 목록](https://ena-docs.readthedocs.io/en/latest/retrieval/programmatic-access/file-reports.html)에 제출 BAM 또는 별도 BAM 링크가 없었다. NCBI 공개 위치 조회도 6개 모두 정상화된 SRA 형식만 반환했다. 이전에 확인한 [원본 BAM 5개의 주소](../../original_rna/ncbi_originals.tsv)에 대한 익명 읽기는 모두 HTTP 403이었다. [NCBI의 파일 형식별 요청](https://www.ncbi.nlm.nih.gov/sra/docs/sradownload/)도 별도로 확인했다. `prefetch --type bam --max-size 1`에서 6개 모두 경로를 찾지 못했고 같은 환경에서 `--type sra`는 SRR33464596을 확인한 뒤 1 KiB 상한에서 다운로드를 건너뛰었다.
+- 저자는 별도 보관 원본이 없다고 확인했다. [NCBI Cloud Data Delivery](https://www.ncbi.nlm.nih.gov/sra/docs/data-delivery/) 신청과 유료 저장·전송은 보류했다. 원본을 나중에 확보해도 독립성을 인정하려면 주석 제작과 중복 여부를 확인해야 한다.
+
+## 종별 판정
+
+**Vitis piasezkii.** [SRR33464596](https://www.ncbi.nlm.nih.gov/sra/SRR33464596)의 읽기 유형은 CCS(한 분자의 반복 판독을 합친 기록)였다. 헤더에 `ccs 4.0.0`과 `lima 1.10.0`이 남았다. DVIT2027 잎에서 얻은 282,342개를 별도 조립본의 주석에 사용한 연구다. [DVIT2027 출판본](https://pmc.ncbi.nlm.nih.gov/articles/PMC12693563/)과 [데이터 기탁](https://doi.org/10.5281/zenodo.15361017)을 대조했다.
+
+타깃은 [Baishui-40](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_050230495.1/)이다. [이 조립본의 출판본](https://pmc.ncbi.nlm.nih.gov/articles/PMC12313342/)에는 RNA-seq으로 유전자 모델을 만든 과정과 PRJNA1105926이 기재돼 있다. 이 연구의 15개 추가 short RNA는 참조와 관련된 보조 관측으로 표시했다. 모든 라이브러리를 주석에 사용했는지는 개별적으로 명시돼 있지 않다. DVIT2027 장독과는 프로젝트와 품종이 다르다. [기존 채점 24개 조건과 참조의 read 대조](../evidence/leaf_all.tsv)는 동일한 exon 연결이 관측된 수다. 분자 ID 검증을 대신하지 않는다.
+
+**Periploca sepium.** [SRR38033593](https://www.ncbi.nlm.nih.gov/sra/SRR38033593)은 SUBREAD(같은 분자를 반복해서 읽을 수 있는 기록)다. [장독 프로젝트](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1451429/)와 [타깃 조립 및 주석 프로젝트](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1519087/)는 모두 Ningxia University에서 제출했다. 프로젝트 번호의 차이만으로 제작 자료의 독립성을 확정하지 않았다. 검증 후보를 대표 분자 서열로 변환해 세지 않았다.
+
+**Zoysia japonica.** [참조의 출판본](https://pmc.ncbi.nlm.nih.gov/articles/PMC4833424/)은 2016년 Nagirizaki의 잎·뿌리 RNA와 Zjn_r1.1을 기록했다. [두 검증 자료의 첫 번째 연구](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA774118/)와 [두 번째 연구](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1132803/)에서 복구한 장비 실행명은 각각 `m64087_210109_061940`, `m64168_210208_081246`이었다. 원래 참조보다 뒤의 실행이다. SRR16979014와 SRR16991519는 순서와 서열에 이어 헤더 해시, movie 및 read group 전부 일치했다. 같은 자료로 한 번만 집계한다. 두 연구 모두 SUBREAD다. 예측에 사용한 PRJNA1314844 네 건은 검증에 쓰지 않는다.
+
+**Cyperus rotundus.** [SRR21821661](https://www.ncbi.nlm.nih.gov/sra/SRR21821661)의 원래 BAM은 SUBREAD다. [연구](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA884884/)는 *C. esculentus*와 *C. rotundus*를 함께 다루고 [다른 종의 조립본](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_042257205.1/)도 포함한다. 같은 run에 올린 `Cyperus_esculentus.fasta`를 검증용으로 사용하지 않았다. 타깃은 [Hainan_2024_03](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_052426515.1/)이고 [참조 주석](https://doi.org/10.6084/m9.figshare.29435915.v3)의 원본은 재배포하지 않았다. 위 파일명으로 혼입 여부를 판정하지 않는다.
+
+## 원문 확인
+
+[출처 목록](paper_access.tsv)에 원문 이용 범위와 철회 표시를 기록했다. 읽은 세 논문은 PMC 공개 출판본이다. PMC Article Datasets의 XML·TXT·PDF를 MD5로 확인했다. *Cyperus* 연구의 [연결 논문](https://pubmed.ncbi.nlm.nih.gov/39154894/)은 PMC에 수록되지 않았고 Semantic Scholar에서도 내려받을 수 있는 PDF를 찾지 못했다. OpenAlex 키가 없고 Unpaywall에 사용할 이메일을 별도 제공하지 않았다. 이 논문의 본문과 이용 허가 및 철회 상태에 근거한 판단은 하지 않았다.
