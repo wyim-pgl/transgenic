@@ -65,3 +65,30 @@ def test_first_transcribed_phase_does_not_trim_internal_exons(tmp_path,strand,ex
     (tmp_path/"cds").write_text(f">xx [frame=3] [protein_id=pid]\n{expected}\n")
     result=prepare("Vvi",dict(genome=tmp_path/"fa",cds=tmp_path/"cds",gff=g),tmp_path/"dest")
     assert result["queries"]==1 and result["first_phase_trimmed"]==1
+
+
+@pytest.mark.parametrize("row",[
+    "ctg\ts\tmRNA\t1\t12\t.\t+\t.\tID=t;Parent=B",
+    "ctg\ts\tmRNA\t1\t12\t.\t+\t.\tID=A;Parent=B",
+])
+def test_reject_reused_parent_names(tmp_path,row):
+    from donors import from_gff
+    (tmp_path/"fa").write_text(">ctg\nACGTTTAAATTC\n")
+    (tmp_path/"seq").write_text(">q [protein_id=X]\nACG\n")
+    body=("ctg\ts\tgene\t1\t12\t.\t+\t.\tID=A\nctg\ts\tgene\t1\t12\t.\t+\t.\tID=B\n"
+          "ctg\ts\tmRNA\t1\t12\t.\t+\t.\tID=t;Parent=A\n"+row+"\n"
+          "ctg\ts\tCDS\t1\t3\t.\t+\t0\tParent=t;protein_id=X\n")
+    (tmp_path/"gff").write_text(body)
+    with pytest.raises(ValueError):
+        from_gff(dict(cds=tmp_path/"seq",genome=tmp_path/"fa",gff=tmp_path/"gff"),False)
+
+
+def test_cds_must_fit_transcript_not_just_gene(tmp_path):
+    from donors import from_gff
+    (tmp_path/"fa").write_text(">ctg\nACGTTTAAATTC\n")
+    (tmp_path/"seq").write_text(">q [protein_id=X]\nACG\n")
+    (tmp_path/"gff").write_text("ctg\ts\tgene\t1\t12\t.\t+\t.\tID=A\n"
+         "ctg\ts\tmRNA\t4\t12\t.\t+\t.\tID=t;Parent=A\n"
+         "ctg\ts\tCDS\t1\t3\t.\t+\t0\tParent=t;protein_id=X\n")
+    with pytest.raises(ValueError):
+        from_gff(dict(cds=tmp_path/"seq",genome=tmp_path/"fa",gff=tmp_path/"gff"),False)
