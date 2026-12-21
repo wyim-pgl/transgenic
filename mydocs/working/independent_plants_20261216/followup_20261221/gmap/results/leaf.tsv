@@ -1,0 +1,9 @@
+species	donor	role	n	method	multi	two_plus	fraction	independent_molecules
+Vpi	Vvi	main	1	cds	18355	6574	0.35815853990738217	NA
+Vpi	Vvi	main	1	mapped_exons	19366	6441	0.3325932045853558	NA
+Vpi	Vvi	main	2	cds	19102	6598	0.3454088577112344	NA
+Vpi	Vvi	main	2	mapped_exons	20308	6469	0.31854441599369704	NA
+Vpi	Vvi	main	3	cds	19261	6599	0.342609417994912	NA
+Vpi	Vvi	main	3	mapped_exons	20544	6470	0.314933800623053	NA
+Vpi	Vvi	main	4	cds	19341	6599	0.341192285817693	NA
+Vpi	Vvi	main	4	mapped_exons	20652	6470	0.31328684873135776	NA

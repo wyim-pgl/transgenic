@@ -1,0 +1,7 @@
+species	donor	role	n	proteome_status	internal_stop_tx	incomplete_end_tx	representative_proteins	protein_sha256
+Vpi	Vvi	main	1	ready	3725	7179	24916	cb43957cba237e007ce374827af8368d1aa35b2a4c4bce464eaa52000949fa86
+Pse	Crosea	main	1	ready	5666	14960	16486	69b28faefe30a92268a5705619dc13d76dd38f5cb00e5af7c7cb3284a10f82c1
+Pse	Nol	extra	1	ready	8094	19078	27449	654fb862c7e90a3079f09f2a670976bda308735cefa92daad2e930edef67c1d0
+Zjp	ZmaW	main	1	ready	10020	40211	88576	690ee97e3780a0226f2c0d5f84165d70bd9fedeb029a83d68cbdce8b1c499f05
+Cro	Cros	main	1	ready	5814	17371	19325	855c345fa7e5a68bf0a7e86a3ed32ee4b6e8f6c12fd8a2c3ca9cddfa217c8ede
+Cro	Ces	extra	1	ready	4347	11767	22661	7f0aa93bf3cd23dae899741170e4284641079379f5798adf058e3e5268d567ad
