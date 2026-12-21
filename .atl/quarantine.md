@@ -46,6 +46,10 @@
 | fastp 로그의 정상적인 필터 제외 수를 실패로 간주 | 1.4.0의 정상적인 네 가지 `reads failed due to ...` 행을 개수까지 일치할 때만 분리한 뒤 실제 오류를 찾는다. `e3f2c4f`의 검사를 GB10 28건에서 확인했다. |
 | ENA 다운로드가 HTTP 200이어도 무결성 확인 전에 사용 | 2026-12-21. SRR29758218과 SRR38033593의 SSL 연결이 각각 110,231,743 및 133,679,743 bytes에서 끊겼다. 두 파일은 격리하고 새 전송을 시작했다. [등록된 크기와 MD5](https://github.com/wyim-pgl/transgenic/blob/47ae0065915d3e5ad5275d1db9aafb7183d7e5cd/mydocs/working/independent_plants_20261216/followup_20261221/provenance/ena_files.tsv), 압축 초기 해시, 전체 행과 염기 수 및 순서를 확인한 뒤에만 비교한다. |
 | 단백질 표 행 수만으로 주·보조 기증종과 검증 작업의 대응을 인정 | 2026-12-21. 교차 검토에서 의도적으로 중복하거나 섞은 표를 통과하는 문제를 재현했다. [수정본](https://github.com/wyim-pgl/transgenic/blob/1d5a2935da4d4823b8c0ce35cc3ffc82b36023be/mydocs/working/independent_plants_20261216/followup_20261221/gmap/check_comparison.py)은 6개 기증종의 정확한 집합과 역할, 입력 수, 분류 수 및 작업 해시를 확인한다. 실제 GMAP 채점 전 보완했다. |
+| 공개 파일 다운로드 중간의 연결 종료를 완전한 파일로 오인 | 2026-12-21. GB10의 SRR21821661 첫 전송은 TLS 중단, SRR38033593의 HTTPS 전송 재연결은 403이었다. 이전 조각은 해석에 쓰지 않는다. 동일한 공개 파일의 크기와 MD5, 전체 염기와 순서 대조를 통과해야 한다. |
+| 다운로드한 ENA FASTQ의 바이트 수와 앞부분만 대조 | 2026-12-21. SRR21821661의 첫 전체 HTTPS 전송은 크기와 접두 해시가 같았으나 MD5가 040a9a28b18058883ed889f4796f271f로 기대값 68ba08595741b6e8f750fef1bcb5675b와 달랐고 gzip 무결성 검사도 실패했다. 파일을 격리하고 공식 FTP에서 처음부터 수신한다. 전체 MD5와 FASTQ 구조, NCBI의 순서별 염기 해시를 모두 확인한다. |
+| FTP/HTTPS 수신 중 서버 오류가 파일에 포함돼도 종단 도달을 성공으로 처리 | 2026-12-21. SRR21821661 및 SRR38033593 전송 중 XML `ConnectionClosedException`이 각각 198, 202 bytes 삽입된 사례를 확인했다. 오류본은 격리했다. 구간별 검증, 전체 원본 해시와 서열 순서 확인 전에는 채택하지 않는다. |
+| 연속 접속이 끊어진 ENA 파일에서 크기가 늘어나는 것만 확인 | SRR29758218 다운로드 중 바이트 3,067,817,190부터 202 bytes의 XML이 확인돼 이 전송만 중단하고 격리했다. [범위 확인](https://github.com/wyim-pgl/transgenic/blob/15d50e398a9f8f1ceb7ac5a2dff23f5b6214e492/mydocs/working/independent_plants_20261216/followup_20261221/provenance/fetch_ena.py)과 전체 MD5 및 기존 NCBI 염기 해시를 확인한다. |
 
 ## 2026-12-16 다시 시도하기 전에 확인할 사항
 
