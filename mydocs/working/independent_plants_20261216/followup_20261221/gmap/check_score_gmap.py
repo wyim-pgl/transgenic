@@ -27,3 +27,14 @@ def test_candidate_match_requires_full_chain_not_just_outer_shape():
     outside=("c","+",((70,74),))
     answer=overlaps([query,other,reverse,outside],{query},genome)
     assert answer==["identical","same_strand","opposite_only","none"]
+
+
+def test_native_gene_counts_keep_nonlongest_matches_and_path_multiplicity():
+    from score_gmap import genes_and_longest
+    short=("c","+",((0,6),))
+    long=("c","+",((0,6),(10,20)))
+    other=("c","-",((0,6),))
+    stats=genes_and_longest({"a":{short,long},"b":{other}}, {"p1":{short},"p2":{short}})
+    assert (stats["ref_genes"],stats["exact_genes"],stats["missed_genes"])==(2,1,1)
+    assert (stats["longest_tp"],stats["longest_pred"],stats["longest_ref"])==(0,1,2)
+    assert stats["longest_f1"]==0

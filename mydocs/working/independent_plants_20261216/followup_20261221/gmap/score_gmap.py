@@ -22,6 +22,12 @@ def validate_panel(rows):
         raise ValueError("Mismatched donor, missing case, or repeated path")
 
 
+def genes_and_longest(ref,pred):
+    a,b=sc.longest(ref),sc.longest(pred)
+    counts=sc.metric(len(a & b),len(b),len(a))
+    return dict(**sc.gene_diagnostics(ref,pred),**{"longest_"+k:v for k,v in counts.items()})
+
+
 def overlaps(queries,calls,genome):
     mask = rs.mark(genome, calls)
     return ["identical" if k in calls else ("none","opposite_only","same_strand","same_strand")[rs.support(k,mask)]
@@ -82,6 +88,7 @@ def main(base,work,manifest,sha,out):
         if rs.digest(root/"gmap"/r["replay"])!=r["replay_sha256"]:
             raise ValueError("Independent check changed")
     totals,stats,paired,macro,overlap_rows,peptides,leaves,blocks=[],[],[],[],[],[],[],[]
+    diagnostics=[]
     contrasts=defaultdict(list)
     rng=np.random.default_rng(20261216)
     out.mkdir()
@@ -116,6 +123,10 @@ def main(base,work,manifest,sha,out):
             g,p,counters=sc.read_models(task/"gmap.gff3",genome)
             if set(p)!=calls["cds"] or counters["coding_ids"]!=report["paths"]-report["paths_without_cds"]:
                 raise ValueError(f"Independent CDS parser mismatch: {labels}")
+            diagnostics.append(dict(**labels,**genes_and_longest(genes,g),coding_ids=counters["coding_ids"],
+                                    unique_cds=len(p),extended_stops=counters["extended_stop"],
+                                    phase_missing=counters["unknown_first_phase"],
+                                    phase_disagreements=counters["conflicting_phase"]))
             if n==1:
                 pep=out/"pep"/(sp+"_"+donor+".pep")
                 peptides.append(dict(**labels,**panel.proteome(g,p,genome,pep,prot.CODON_TABLE)))
@@ -157,7 +168,7 @@ def main(base,work,manifest,sha,out):
                           baseline_f1=float(np.mean(bs)),delta=float(np.mean(fs)-np.mean(bs)),low=lo,high=hi))
     for filename,rows,count in [("transfer",totals,24),("structural",stats,432),("paired",paired,432),
                                ("macro",macro,72),("cds_overlap",overlap_rows,47868),
-                               ("peptides",peptides,6),("leaf",leaves,8),("blocks",blocks,None)]:
+                               ("diagnostics",diagnostics,24),("peptides",peptides,6),("leaf",leaves,8),("blocks",blocks,None)]:
         if count is not None and count!=len(rows):
             raise ValueError(f"Missing {filename} rows: {len(rows)}")
         panel.write(out/(filename+".tsv"),rows)
