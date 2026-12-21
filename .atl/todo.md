@@ -12,6 +12,8 @@
 - [x] [6개 기증종 CDS 및 주석 대조](https://github.com/wyim-pgl/transgenic/blob/e3f2c4fb8d65d70a71db778a39e8fefa24a43a5f/mydocs/working/independent_plants_20261216/followup_20261221/gmap/donors.tsv). 위치 표를 직접 대조한 *C. esculentus*는 별도로 표시했다. [Pronghorn 1차 계획](https://github.com/wyim-pgl/transgenic/blob/e3f2c4fb8d65d70a71db778a39e8fefa24a43a5f/mydocs/working/independent_plants_20261216/followup_20261221/gmap/paths_A.tsv) · [추가 8건](https://github.com/wyim-pgl/transgenic/blob/e3f2c4fb8d65d70a71db778a39e8fefa24a43a5f/mydocs/working/independent_plants_20261216/followup_20261221/gmap/paths_B.tsv).
 - [ ] GMAP 6개 기증 자료 × 4개 경로 상한의 출력을 확인한다. 주 평가와 보조 비교를 구분하고, 정답 좌표와 기증종 좌표를 섞지 않는다.
 - [ ] GMAP 경계 또는 출력 번호에 차이가 있는 질의를 독립 재매핑한 후 유전자 구조와 대응표를 대조한다. 6346114에서 포도 4조건의 639개 질의·조건 조합을 확인했다.
+- [x] [NCBI와 ENA 등록 25건](https://github.com/wyim-pgl/transgenic/blob/47ae0065915d3e5ad5275d1db9aafb7183d7e5cd/mydocs/working/independent_plants_20261216/followup_20261221/provenance/long_run_inventory.tsv)을 다시 비교했다. 전사체 10건의 역할은 그대로다. [포도 FASTQ 전체](https://github.com/wyim-pgl/transgenic/blob/47ae0065915d3e5ad5275d1db9aafb7183d7e5cd/mydocs/working/independent_plants_20261216/followup_20261221/provenance/vpi_ena_full.tsv)의 이름 282,342개는 모두 순번이었다.
+- [ ] ENA 공개 FASTQ 검증·중복 대조 6건의 이름과 염기 순서를 기존 NCBI 자료에 끝까지 대조한다. 검증 5건의 분자 수는 계속 보류한다. 같은 자료의 변환본은 추가 표본으로 세지 않는다.
 - [ ] 같은 기증종을 쓰는 GMAP 주 조건과 보조 비교의 구조·단백질을 검증한다. 직접 지지율, read 관측, 독립 분자 지표의 단위를 분리한다.
 - [ ] 기존 50% 반복·근거 미관측 가상 필터의 네 DNA 도구 10,273개 전체에서 원래 BAM과 추가 RNA의 지지를 검토한다. 참조와 독립된 기준으로 재계산한 손익만 별도 기록한다.
 
