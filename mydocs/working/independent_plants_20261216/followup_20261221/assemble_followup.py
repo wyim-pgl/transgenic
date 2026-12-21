@@ -9,7 +9,7 @@ from build_workbook import build
 
 if __name__=="__main__":
     inputs=[folder/"gmap/results"/(k+".tsv") for k in
-            ("four_species","target_comparison","transfer","structural","paired","macro","diagnostics",
+            ("four_species","target_comparison","correct_overlap","transfer","structural","paired","macro","diagnostics",
              "peptides","proteomes","verified_jobs","leaf")]
     inputs.extend(folder/"results"/(k+".tsv") for k in
                   ("evidence_totals","observations","rna_coverage","domain_counts","rna_filter_means","rna_filter_species",

@@ -31,12 +31,17 @@ def summarize(stream, accession, fastq):
     return n,bp,h.hexdigest()
 
 
-if __name__=="__main__":
-    accession,source,manifest=sys.argv[1:]
+def load_manifest(manifest,accession):
     files=Path(manifest)
     if hashlib.sha256(files.read_bytes()).hexdigest()!="d7e419fa3107b0d3ec36de62592374437736c5b60b1943fb4cc2d1fc18a9b438":
         raise ValueError("Different file set")
     row,=[r for r in csv.DictReader(files.read_text().splitlines(),delimiter="\t") if r["accession"]==accession]
+    return row
+
+
+if __name__=="__main__":
+    accession,source,manifest=sys.argv[1:]
+    row=load_manifest(manifest,accession)
     if source=="-":
         result=summarize(sys.stdin.buffer,accession,False)
     else:
