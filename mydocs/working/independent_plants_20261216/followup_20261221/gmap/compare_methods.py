@@ -21,7 +21,12 @@ def select(rows,**keys):
 def row(mode,arm,donor,role,sp,metrics,genes,protein,longest):
     tx=select(metrics,unit="tx")
     n,used,short=(int(protein[k]) for k in TOTALS[-3:])
-    assert n==used+short and used>0
+    complete,single,duplicated,fragmented,missing=(int(protein[k]) for k in
+        ("complete","single","duplicated","fragments","missing"))
+    groups=[int(protein[k]) for k in ("consistent","inconsistent","unknown","contamination")]
+    if (min(*groups,single,duplicated,fragmented,missing,short)<0 or complete!=single+duplicated
+            or complete+fragmented+missing!=1614 or sum(groups)!=used or n!=used+short or used<=0):
+        raise ValueError(f"Invalid protein categories for {sp} {arm}")
     assert int(genes["unique_cds"])==int(tx["pred"])
     assert isclose(int(protein["consistent"])/used,float(protein["omark_consistency"]))
     assert isclose(int(protein["complete"])/1614,float(protein["busco_complete"]))
@@ -71,6 +76,9 @@ def original_rows(base):
 
 
 def compare(base,folder):
+    from score_gmap import SOURCES
+    if not __debug__:
+        raise ValueError("Run with assertions enabled")
     rows=original_rows(base)
     metrics=read(folder/"structural.tsv")
     genes=read(folder/"diagnostics.tsv")
@@ -78,15 +86,25 @@ def compare(base,folder):
     peptides=read(folder/"peptides.tsv")
     macro=read(folder/"macro.tsv")
     jobs=read(folder/"verified_jobs.tsv")
+    keys={(s,"GMAP_"+d) for s,d in SOURCES}
+    if (len(peptides)!=len(SOURCES) or {(p["species"],p["donor"]) for p in peptides}!=SOURCES.keys()
+            or any(len(data)!=len(keys) or {(x["species"],x["arm"]) for x in data}!=keys for data in (quality,jobs))):
+        raise ValueError("Missing, duplicate or unexpected GMAP donor")
+    for records in (peptides,genes,metrics):
+        if any(SOURCES.get((r["species"],r["donor"]))!=r["role"] for r in records):
+            raise ValueError("Inconsistent donor role")
     for p in peptides:
         sp,d=p["species"],p["donor"]
         label="GMAP_"+d
         job=select(jobs,species=sp,arm=label)
         assert p["n"]=="1" and p["protein_sha256"]==job["protein_sha256"]
-        assert p["representative_proteins"]==job["proteins"]
+        q=select(quality,species=sp,arm=label)
+        if (p["representative_proteins"]!=job["proteins"] or q["n_proteins"]!=job["proteins"]
+                or any(q[k]!=job[k] for k in ("omark_assessed","omark_below_k","busco_sha","omark_sha"))):
+            raise ValueError(f"Quality record differs from the verified job for {sp} {d}")
         g=select(genes,species=sp,donor=d,n="1")
         native=[r for r in metrics if (r["species"],r["donor"],r["n"],r["method"])==(sp,d,"1","cds")]
-        record=row("donor_CDS","GMAP",d,p["role"],sp,native,g,select(quality,species=sp,arm=label),g["longest_f1"])
+        record=row("donor_CDS","GMAP",d,p["role"],sp,native,g,q,g["longest_f1"])
         assert all(r["ref_genes"]==record["ref_genes"] and r["tx_ref"]==record["tx_ref"] for r in rows if r["species"]==sp)
         rows.append(record)
     means=averages(rows)
