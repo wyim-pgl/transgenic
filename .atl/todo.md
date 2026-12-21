@@ -1,5 +1,17 @@
 # TransGenic 진행 과제
 
+## 2026-12-21 대형 OMArk 대조와 반복서열 후보 검증
+
+- [ ] 기존 OMArk 0.5.0 그대로 4개 대형 miniprot 집합의 최종 분류를 실행한다. `6344789`의 성공한 OMAmer 검색만 읽기 전용 입력으로 대조한다. 미완료 폴더를 사용하지 않는다.
+- [ ] 유료 전송 보류를 유지하고 공개 원본에서 독립 장독 분자 ID와 주석 제작 이력의 확인 가능성을 종별로 검증한다. 독립 여부를 확인하지 못한 항목은 미확정으로 기록한다.
+- [ ] 검토 후보 5,095개와 Helixer 후보를 추가 자료에 대조한다. 오탐 확정과 원본 삭제는 하지 않는다. 결과와 재현 정보를 위키 및 프로젝트 기록에 반영한다.
+- [ ] GB10에서 4종별 별도 RNA-seq 연구 43건을 검증·정렬한다. 기존과 다른 BioProject, BioSample, 등록과 원본 MD5를 확인했다. 주 채점에 포함하지 않고 후보별 CDS 및 접합부 관측을 대조한다.
+- [ ] 원본 DNA 단독 16개 집합의 414,354개 번역 단백질을 원래 Sylvan의 TEsorter·REXdb-plant로 대조한다. 도메인 유사성, 참조 일치, 발현 관측은 다른 근거다.
+- [ ] GMAP 별도 비교를 추가한다. 근연종 CDS와 해당 근연종 reference.gff3의 유전자 ID 및 버전을 대조하고, 타깃 염색체에 매핑한 gmap.gff3와 별도로 유지한다. 기존 평가와 같은 좌표·가닥 기준으로 비교한다. 타깃 주석은 채점에만 사용한다.
+- [ ] GMAP 6개 기증 자료 × 4개 경로 상한의 출력을 확인한다. 주 평가와 보조 비교를 구분하고, 정답 좌표와 기증종 좌표를 섞지 않는다.
+- [ ] 같은 기증종을 쓰는 GMAP 주 조건과 보조 비교의 구조·단백질을 검증한다. 직접 지지율, read 관측, 독립 분자 지표의 단위를 분리한다.
+- [ ] 기존 50% 반복·근거 미관측 가상 필터의 네 DNA 도구 10,273개 전체에서 원래 BAM과 추가 RNA의 지지를 검토한다. 참조와 독립된 기준으로 재계산한 손익만 별도 기록한다.
+
 ## 2026-12-16~19 독립 4종 채점 및 검증 완료
 
 [종합 결과](https://github.com/wyim-pgl/transgenic/blob/a4927b49e275c3ae2f5072f119234623066b5444/mydocs/working/independent_plants_20261216/STATUS.md) · [32개 시트 Excel](https://github.com/wyim-pgl/transgenic/blob/a4927b49e275c3ae2f5072f119234623066b5444/mydocs/working/independent_plants_20261216/results/plant_benchmark.xlsx) · [5,095개 검토 후보](https://github.com/wyim-pgl/transgenic/blob/a4927b49e275c3ae2f5072f119234623066b5444/mydocs/working/independent_plants_20261216/repeat/evidence/candidate_registry.tsv) · [종료 확인](https://github.com/wyim-pgl/wiki/blob/48cd2a9fba98b4c355925f0a6c4d5266e21e652d/projects/transgenic/updates/2026-12-19c_protein-verification.md)
