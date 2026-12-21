@@ -13,4 +13,38 @@
 
 [원본 단백질](te_inputs.tsv) 414,354개에 [TEsorter와 식물 REXdb](classify_domains.sh)를 적용했다. [분류가 있는 단백질](screen.cls.tsv)은 5,020개였고 [도메인 검출](screen.dom.tsv)은 5,693건이었다. 한 단백질에서 여러 도메인이 나타날 수 있다. 도메인이 검출된 전사체라도 전이인자 유래의 기능성 유전자, 반복서열 및 기존 참조의 주석 차이를 추가로 확인해야 한다.
 
-[추가 RNA 자료 43건](short_runs.tsv)은 [후속 설계](../DESIGN.md)에 따라 별도로 정렬한다. 기존 입력의 정렬, 추가 라이브러리의 정렬, [*Vitis* 잎의 장독 read](leaf_all.tsv), 근연종 [GMAP 투영](../gmap/DESIGN.md)을 구분한다. [원래 분자 식별자](../provenance/README.md)가 없는 자료로 독립 분자 수를 추정하지 않는다. 원래 예측 파일과 채점 결과를 보존한다.
+[추가 RNA 자료 43건](short_runs.tsv)은 [후속 설계](../DESIGN.md)에 따라 별도로 정렬했다. 기존 입력의 정렬, 추가 라이브러리의 정렬, [*Vitis* 잎의 장독 read](leaf_all.tsv), 근연종 [GMAP 투영](../gmap/DESIGN.md)을 구분한다. [원래 분자 식별자](../provenance/README.md)가 없는 자료로 독립 분자 수를 추정하지 않는다. 원래 예측 파일과 채점 결과를 보존한다.
+
+## 추가 RNA 정렬 43건
+
+기존 정렬 또는 추가 정렬에서 고유 RNA read가 겹친 Helixer 후보는 **686/1,937개(35.4%)**였다. 원래 정렬에서 확인한 252개에 추가 자료에서만 찾은 434개가 더해졌다. 종별로는 *Vitis* 357/707, *Periploca* 66/610, *Zoysia* 79/204, *Cyperus* 184/416이었다. 각 종의 시료와 조직, 서열 분석량이 다르다.
+
+추가 자료만으로 고유 정렬이 겹친 Helixer 후보는 633개다. 이 중 199개는 원래 자료에서도 보였다. intron이 있는 1,414개 중 79개는 추가 자료에서 한 개 이상, 18개는 모든 접합부에 가닥과 양 끝이 일치하는 고유 정렬이 있었다. 모든 경계가 서로 다른 read와 다른 라이브러리에서 관측될 수도 있다. [구조별 정렬 수](../results/review_support.tsv)
+
+네 도구의 후보 5,095개를 같은 방식으로 확인했다. 기존 또는 추가 자료에서 고유 정렬이 겹친 수는 TransGenic 260/556, ANNEVO 170/600, Tiberius 495/2,002였다. 반복 비율이 높은 참조 일치 구조 14,460개 중 원래 RNA 조립 및 단백질 투영이 모두 겹치지 않았던 426개를 별도 대조군으로 유지했다. 이 집단에 속한 Helixer 정답 120개 중 73개에서도 고유 RNA 정렬이 보였다.
+
+### 가상 필터의 손익
+
+![후보의 RNA 관측과 Helixer 가상 필터의 손익](figure/rna_evidence.png)
+
+**A** 괄호는 도구별 후보 수다. 원은 원래 고유 정렬만, 사각형은 원래 자료와 추가 자료 중 어느 한 곳에서라도 고유 정렬이 겹친 비율이다. **B** Helixer 전체에서 참조와 불일치한 구조가 줄어든 수를 가로축에, 함께 잃은 참조 일치 구조 수를 세로축에 표시했다. 원본에는 필터를 적용하지 않았다. [그림 입력과 코드](figure/) · [벡터 그림](figure/rna_evidence.svg)
+
+- 기존 가상 필터는 CDS에서 반복서열이 절반 이상이고 조립된 exon 및 단백질 투영과의 중첩이 모두 없는 예측을 가정상 제외한다. 어느 도구에서만 예측했는지와 참조 정답은 결정에 쓰지 않는다. 이 조건의 Helixer 예측은 3,737개로, 검토 후보 1,937개를 포함한다.
+- 원래 조건만 적용하면 참조 불일치 3,617개와 정답 120개가 빠진다. 기존·추가 RNA의 합집합에서 고유 정렬이 보인 구조를 남기면 각각 **2,096개와 47개**가 빠진다. 정확한 구조를 모두 잃는 참조 유전자는 114개에서 45개로 줄어든다. 일차 정렬이면 모두 보호할 때는 불일치 1,915개와 정답 42개가 빠지고 유전자 40개가 정답을 모두 잃는다.
+- 네 종의 전사체 F1 평균은 Helixer 원본 0.3059, 기존 가상 필터 0.3102, 합집합의 고유 정렬을 보호할 때 0.3089, 일차 정렬을 모두 보호할 때 0.3086이다. 정답을 더 남기면 불일치도 더 남는다. 참조 불일치 수는 실제 오탐 수를 뜻하지 않는다. [종별 비교 96행](../results/rna_filter_species.tsv) · [도구별 평균 24행](../results/rna_filter_means.tsv)
+
+### 자료와 재현 방법
+
+[검증한 원본](archives.tsv) 1,029,820,981쌍에서 fastp 처리 후 1,020,291,025쌍이 남았다. HISAT2 정렬에서 1,709,477,509개의 일차 read가 매핑됐다. 분모는 남은 쌍 수의 두 배다. [정렬 43건의 검증표](alignment_receipts.tsv)에는 run, BioSample, 원본 쌍 수와 필터 후 쌍 수, 일차 정렬 수, 정렬 파일과 구조별 표의 SHA-256을 담았다. *Cyperus*의 12개 run은 같은 BioSample이다. *Vitis*의 추가 RNA 중에는 참조와 관련된 자료가 있다. [자료 출처](../provenance/README.md)
+
+1. [정렬 코드](align.sh)와 [완전성 검사](finish_alignment.py)로 입력, 종료 기록, 정렬 통계, 모든 구조 ID를 대조했다. [라이브러리별 표](libraries/)의 `review.tsv`와 `screen.tsv`는 각각 검토 집합과 가상 필터 집합이다. 시료가 같아도 각 run을 따로 집계하고 `unique_samples`에서 BioSample 중복을 제거했다.
+2. `evidence` 폴더에서 아래 명령을 실행하면 [검토 집합 19,555개](../results/review_support.tsv)와 [필터 집합 10,273개](../results/screen_support.tsv)를 다시 만들고 두 집합의 키와 최초 분모를 검증할 수 있다. `unique_runs` 등 접두어가 없는 관측 수는 추가 43건만 합한 값이다. `old_`는 원래 정렬이다.
+3. [가상 채점 코드](protect.py)는 먼저 보호할 구조를 결정하고, 그 뒤에 참조 일치 여부를 읽는다. 원본 1 Mb 구간을 10,000회 짝지어 재표본 추출했다. 표의 `low`와 `high`는 원본 F1에 대한 변화량의 95% 구간이다. `removed_fp`는 참조 불일치, `removed_tp`는 참조 정답, `lost_genes`는 마지막 정답까지 사라진 참조 유전자 수다. `original_`은 원본 정렬만 이용하고 `both_`는 두 자료의 합집합을 사용한다. [처음 결정한 조건](../DESIGN.md)
+
+```bash
+set -euo pipefail
+mkdir recheck
+python3 -B combine.py . recheck 8f44dfb8b08d17914fe2b796380c54fdcdee0ca5ef599168b431b0c22bc391ea
+cmp recheck/review_support.tsv ../results/review_support.tsv
+cmp recheck/screen_support.tsv ../results/screen_support.tsv
+```
