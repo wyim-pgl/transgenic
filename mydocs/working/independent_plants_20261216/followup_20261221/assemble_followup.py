@@ -12,7 +12,7 @@ if __name__=="__main__":
             ("four_species","target_comparison","transfer","structural","paired","macro","diagnostics",
              "peptides","proteomes","verified_jobs","leaf")]
     inputs.extend(folder/"results"/(k+".tsv") for k in
-                  ("evidence_totals","observations","domain_counts","rna_filter_means","rna_filter_species",
+                  ("evidence_totals","observations","rna_coverage","domain_counts","rna_filter_means","rna_filter_species",
                    "review_46","candidates"))
     inputs.extend(folder/k for k in ("evidence/alignment_receipts.tsv","evidence/leaf_all.tsv",
                   "gmap/donors.tsv","gmap/runs.tsv","omark/native_comparison.tsv","provenance/ordered_reads.tsv",
