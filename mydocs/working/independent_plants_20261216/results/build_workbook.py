@@ -28,46 +28,53 @@ inputs += [root.parent / "execution" / f"{k}.tsv" for k in ("verified_counts", "
 header = Alignment(horizontal="center", vertical="center", wrap_text=False)
 body = Alignment(horizontal="left", vertical="top", wrap_text=False)
 target = root / "plant_benchmark.xlsx"
-with TemporaryDirectory(dir=root) as work:
-    tmp = Path(work) / target.name
-    subprocess.run([sys.executable, writer, *inputs, tmp, "--multi"], check=True)
-    wb = load_workbook(tmp)
-    assert wb.sheetnames == [p.stem for p in inputs]
-    for ws in wb:
-        widths = [0] * ws.max_column
-        for row in ws:
-            for c in row:
-                c.alignment = header if c.row == 1 else body
-                s = str(c.value)
-                if c.row > 1 and ws.cell(1,c.column).value not in {"slurm_id","protein_id","seqid","strand","complete_busco"}:
-                    if re.fullmatch(r"-?\d{1,14}", s):
-                        c.value = int(s)
-                        c.number_format = "#,##0"
-                    elif re.fullmatch(r"-?\d+\.\d+(?:e[+-]?\d+)?", s, re.I):
-                        c.value = float(s)
-                        c.number_format = "0.000000"
-                        s = f"{c.value:.6f}"
-                widths[c.column-1] = max(widths[c.column-1], len(s))
-        for j, width in enumerate(widths, 1):
-            ws.column_dimensions[get_column_letter(j)].width = max(13, width * 1.15 + 4)
-        if ws.title == "candidate_registry":
-            ws.auto_filter.ref = ws.dimensions
-        ws.freeze_panes = "C2"
-        ws.sheet_view.showGridLines = False
-    wb.save(tmp)
-    assert wb["candidate_registry"].auto_filter.ref == wb["candidate_registry"].dimensions
-    checked = load_workbook(tmp, read_only=True)
-    n = 0
-    for src in inputs:
-        sheet = checked[src.stem]
-        with src.open() as f:
-            for row, raw in zip(sheet, csv.reader(f,delimiter="\t"), strict=True):
-                for c, text in zip(row, raw, strict=True):
-                    assert not c.alignment.wrap_text and c.font.name == "Arial" and c.data_type != "f"
-                    assert (math.isclose(c.value,float(text),rel_tol=1e-13) if c.data_type == "n" else c.value == text)
-                    assert bool(c.border.top and c.border.top.style) == (c.row == 1)
-                    assert bool(c.border.bottom and c.border.bottom.style) == (c.row in (1,sheet.max_row))
-                    n += 1
-    checked.close()
-    tmp.replace(target)
-    print("Checked workbook",len(inputs),"sheets,",n,"cells")
+
+
+def build(inputs, target, filters=("candidate_registry",)):
+    with TemporaryDirectory(dir=target.parent) as work:
+        tmp = Path(work) / target.name
+        subprocess.run([sys.executable, writer, *inputs, tmp, "--multi"], check=True)
+        wb = load_workbook(tmp)
+        assert wb.sheetnames == [p.stem for p in inputs]
+        for ws in wb:
+            widths = [0] * ws.max_column
+            for row in ws:
+                for c in row:
+                    c.alignment = header if c.row == 1 else body
+                    s = str(c.value)
+                    if c.row > 1 and ws.cell(1,c.column).value not in {"slurm_id","protein_id","seqid","strand","complete_busco"}:
+                        if re.fullmatch(r"-?\d{1,14}", s):
+                            c.value = int(s)
+                            c.number_format = "#,##0"
+                        elif re.fullmatch(r"-?\d+(?:\.\d+)?(?:e[+-]?\d+)?", s, re.I) and ("." in s or "e" in s.lower()):
+                            c.value = float(s)
+                            c.number_format = "0.0000E+00" if ws.cell(1,c.column).value == "min_evalue" else "0.000000"
+                            s = f"{c.value:.6f}"
+                    widths[c.column-1] = max(widths[c.column-1], len(s))
+            for j, width in enumerate(widths, 1):
+                ws.column_dimensions[get_column_letter(j)].width = max(13, width * 1.15 + 4)
+            if ws.title in filters:
+                ws.auto_filter.ref = ws.dimensions
+            ws.freeze_panes = "C2"
+            ws.sheet_view.showGridLines = False
+        wb.save(tmp)
+        assert all(wb[name].auto_filter.ref == wb[name].dimensions for name in filters)
+        checked = load_workbook(tmp, read_only=True)
+        n = 0
+        for src in inputs:
+            sheet = checked[src.stem]
+            with src.open() as f:
+                for row, raw in zip(sheet, csv.reader(f,delimiter="\t"), strict=True):
+                    for c, text in zip(row, raw, strict=True):
+                        assert not c.alignment.wrap_text and c.font.name == "Arial" and c.data_type != "f"
+                        assert (math.isclose(c.value,float(text),rel_tol=1e-13) if c.data_type == "n" else c.value == text)
+                        assert bool(c.border.top and c.border.top.style) == (c.row == 1)
+                        assert bool(c.border.bottom and c.border.bottom.style) == (c.row in (1,sheet.max_row))
+                        n += 1
+        checked.close()
+        tmp.replace(target)
+        print("Checked workbook",len(inputs),"sheets,",n,"cells")
+
+
+if __name__=="__main__":
+    build(inputs, target)
