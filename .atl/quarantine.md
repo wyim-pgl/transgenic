@@ -45,6 +45,7 @@
 | GMAP의 유전자 전체 범위를 출력된 엑손의 양 끝으로 바로 간주하거나, 불일치가 있으면 경로를 삭제 | 2026-12-21. Vpi에서 `D023826.path1`의 경계가 달랐다. `6346114`로 4가지 설정의 질의 639건을 다시 매핑해 원래 출력과 행 단위로 전부 일치했다. [검증 절차](https://github.com/wyim-pgl/transgenic/blob/e3f2c4fb8d65d70a71db778a39e8fefa24a43a5f/mydocs/working/independent_plants_20261216/followup_20261221/gmap/replay.py)를 다른 기증종에도 그대로 적용한다. |
 | fastp 로그의 정상적인 필터 제외 수를 실패로 간주 | 1.4.0의 정상적인 네 가지 `reads failed due to ...` 행을 개수까지 일치할 때만 분리한 뒤 실제 오류를 찾는다. `e3f2c4f`의 검사를 GB10 28건에서 확인했다. |
 | ENA 다운로드가 HTTP 200이어도 무결성 확인 전에 사용 | 2026-12-21. SRR29758218과 SRR38033593의 SSL 연결이 각각 110,231,743 및 133,679,743 bytes에서 끊겼다. 두 파일은 격리하고 새 전송을 시작했다. [등록된 크기와 MD5](https://github.com/wyim-pgl/transgenic/blob/47ae0065915d3e5ad5275d1db9aafb7183d7e5cd/mydocs/working/independent_plants_20261216/followup_20261221/provenance/ena_files.tsv), 압축 초기 해시, 전체 행과 염기 수 및 순서를 확인한 뒤에만 비교한다. |
+| 단백질 표 행 수만으로 주·보조 기증종과 검증 작업의 대응을 인정 | 2026-12-21. 교차 검토에서 의도적으로 중복하거나 섞은 표를 통과하는 문제를 재현했다. [수정본](https://github.com/wyim-pgl/transgenic/blob/1d5a2935da4d4823b8c0ce35cc3ffc82b36023be/mydocs/working/independent_plants_20261216/followup_20261221/gmap/check_comparison.py)은 6개 기증종의 정확한 집합과 역할, 입력 수, 분류 수 및 작업 해시를 확인한다. 실제 GMAP 채점 전 보완했다. |
 
 ## 2026-12-16 다시 시도하기 전에 확인할 사항
 
