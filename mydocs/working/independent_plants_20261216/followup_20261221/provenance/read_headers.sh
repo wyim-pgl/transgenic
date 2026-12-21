@@ -5,6 +5,7 @@ export PATH="$HOME/micromamba/envs/tg_archive/bin:$PATH"
 root=${B:?}/review_20261221
 out=$root/provenance
 test -d "$out"
+here=$(cd "$(dirname "$0")" && pwd)
 cd "$out"
 echo '60534dea1c145a4824b439f65f4864fcc4a3b9eaa15b4b7f20630babf89e7063  verified_sra.tsv' |sha256sum -c -
 printf 'accession\ttables\tread_type\tread_group\tmovie\tprograms\theader_sha256\n' > bam_headers.tsv
@@ -32,6 +33,6 @@ assert readtype in ('CCS','SUBREAD')
 print(run,table,readtype,group['ID'],group['PU'],programs,hashlib.sha256(b).hexdigest(),sep='\t')
 PY
 done
-test "$(wc -l <bam_headers.tsv)" -eq 7
+python3 "$here/verify_headers.py" bam_headers.tsv
 sha256sum bam_headers.tsv
 echo HEADER_AUDIT_COMPLETE

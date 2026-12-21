@@ -7,7 +7,7 @@ mkdir raw
 while read -r target donor accession item filename expected url;do
     out=raw/$donor/$filename
     mkdir -p "raw/$donor"
-    curl -fsSL --retry 3 --max-time 1200 "$url" -o "$out"
+    curl -fsSL --retry 3 --max-time 7200 "$url" -o "$out"
     test -s "$out"
     if [[ "$expected" != NA ]];then echo "$expected  $out" | md5sum -c -;fi
     if [[ "$out" == *.gz ]];then gzip -t "$out";fi
