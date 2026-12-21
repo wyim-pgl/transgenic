@@ -1,5 +1,7 @@
 """Pool observations across libraries without interpreting them as full molecules."""
 from collections import Counter, defaultdict
+import hashlib
+import io
 import csv
 from pathlib import Path
 import sys
@@ -63,21 +65,39 @@ def summarize(rows):
                 runs_with_all_junctions=totals["runs_with_all_junctions"] if n else "NA")
 
 
-def combine(root, destination, secondary=False):
-    panel=read(root/"short_runs.tsv")
+def checked(path,expected):
+    raw=path.read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=expected:
+        raise ValueError(f"Input changed: {path}")
+    return list(csv.DictReader(io.StringIO(raw.decode()),delimiter="\t"))
+
+
+def combine(root, destination, receipt_sha, secondary=False):
+    panel=checked(root/"short_runs.tsv","606b2b99710a41a32354b3e4c9cb3570ed077bcb7a23a10bd832d7fc7c57b27a")
+    receipt=checked(root/"alignment_receipts.tsv",receipt_sha)
+    if [(r["species"],r["run"],r["sample"]) for r in panel]!=[(r["species"],r["run"],r["sample"]) for r in receipt]:
+        raise ValueError("Receipt differs from registered libraries")
     if len(panel)!=43 or len({r["run"] for r in panel})!=43:
         raise ValueError("Missing or repeated validation libraries")
     evidence=[]
     label="screen" if secondary else "review"
+    sha={r["run"]:r[label+"_sha256"] for r in receipt}
+    base=root/("baseline_extra" if secondary else "baseline")
+    manifest=(base/"original_alignment_counts.sha256").read_bytes()
+    anchor=("d0a7a1d186f81bed117325b3d8f9bd253a3834b4f7a9b255ac0a979c8449bbab" if secondary else
+            "1d01ba617ea65c29dc1ad61f667673bed7769a49150a640c2d2c018dd11f6598")
+    if hashlib.sha256(manifest).hexdigest()!=anchor:
+        raise ValueError("Incorrect baseline")
+    checks={f:h for h,f in (l.split() for l in manifest.decode().splitlines())}
     for sp in ("Vpi","Pse","Zjp","Cro"):
-        previous=read(root/("baseline_extra" if secondary else "baseline")/(sp+".tsv"))
+        previous=checked(base/(sp+".tsv"),checks[sp+".tsv"])
         prior={key(r):r for r in previous}
         if len(prior)!=len(previous) or not prior:
             raise ValueError("Empty or duplicate control")
         library=[(r["run"],r["sample"]) for r in panel if r["species"]==sp]
         store=defaultdict(list)
         for acc,sample in library:
-            obs=read(root/"libraries"/acc/(label+".tsv"))
+            obs=checked(root/"libraries"/acc/(label+".tsv"),sha[acc])
             if len(obs)!=len(prior) or {key(r) for r in obs}!=prior.keys():
                 raise ValueError(f"Incomplete {acc}")
             for row in obs:
@@ -100,4 +120,4 @@ def combine(root, destination, secondary=False):
 
 if __name__=="__main__":
     for mode in (False,True):
-        combine(Path(sys.argv[1]),Path(sys.argv[2]),mode)
+        combine(Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3],mode)

@@ -10,6 +10,8 @@ from audit_alignment import reconcile
 
 
 def check_logs(dump, fastp, alignment, n):
+    fastp = re.sub(r"^reads failed due to (?:adapter dimer|too short|too many N|low quality): [0-9]+$",
+                   "",fastp,flags=re.M)
     if re.search(r"(?i)killed|failed|fatal|no space|traceback|error:|segmentation fault", dump+fastp+alignment):
         raise ValueError("Tool reported a failure")
     for tag, value in [("spots read",n),("reads read",2*n),("reads written",2*n)]:

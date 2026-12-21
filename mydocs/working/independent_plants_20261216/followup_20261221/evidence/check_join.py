@@ -26,3 +26,15 @@ def test_unspliced_target_and_missing_or_conflicting_libraries():
     for bad in (dict(unique_fragments="2"),dict(covered_bp="0"),dict(n_junctions="1"),dict(unique_junctions="1")):
         with pytest.raises(ValueError):
             summarize([("s1",item),("s2",dict(item,**bad))])
+
+
+def test_unchanged_ids_cannot_hide_replaced_libraries(tmp_path):
+    from combine import checked
+    from hashlib import sha256
+    f=tmp_path/"observations.tsv"
+    f.write_text("protein_id\tsupport\np1\t4\n")
+    known=sha256(f.read_bytes()).hexdigest()
+    assert checked(f,known)==[{"protein_id":"p1","support":"4"}]
+    f.write_text("protein_id\tsupport\np1\t5\n")
+    with pytest.raises(ValueError):
+        checked(f,known)

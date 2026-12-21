@@ -5,6 +5,7 @@ import sys
 import numpy as np
 
 import mapped
+import replay
 import plant_repeat_support as rs
 from leaf import leaf_reads as leaf
 
@@ -78,6 +79,8 @@ def main(base,work,manifest,sha,out):
     for r in samples:
         verify(root/"gmap"/r["folder"],"results.sha256",r["results_sha256"])
         verify(root/r["source_dir"]/r["donor"],"file.sha256",r["source_sha256"])
+        if rs.digest(root/"gmap"/r["replay"])!=r["replay_sha256"]:
+            raise ValueError("Independent check changed")
     totals,stats,paired,macro,overlap_rows,peptides,leaves,blocks=[],[],[],[],[],[],[],[]
     contrasts=defaultdict(list)
     rng=np.random.default_rng(20261216)
@@ -103,7 +106,12 @@ def main(base,work,manifest,sha,out):
             task=root/"gmap"/r["folder"]
             origin=mapped.source_genes(root/r["source_dir"]/donor,int(r["queries"]))
             labels=dict(species=sp,donor=donor,role=role,n=n)
-            report,calls=mapped.audit(task,origin,{k:len(s) for k,s in genome.items()},n)
+            repeated=replay.verify(task/"gmap.gff3",root/"gmap"/r["replay"])
+            if len(repeated)!=int(r["replayed_queries"]):
+                raise ValueError("Different set of independently repeated queries")
+            report,calls=mapped.audit(task,origin,{k:len(s) for k,s in genome.items()},n,repeated)
+            if report["mapped_queries"]!=int(r["linked_queries"]):
+                raise ValueError("Number of donor-contig links changed")
             totals.append(dict(**labels,**report))
             g,p,counters=sc.read_models(task/"gmap.gff3",genome)
             if set(p)!=calls["cds"] or counters["coding_ids"]!=report["paths"]-report["paths_without_cds"]:

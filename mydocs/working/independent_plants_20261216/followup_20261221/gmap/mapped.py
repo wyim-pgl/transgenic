@@ -21,6 +21,10 @@ def source_genes(folder, expected):
             if row["query"] in manifest:
                 raise ValueError("Duplicate donor query")
             manifest[row["query"]] = row
+    for k in ('gene','source_cds'):
+        values={row[k] for row in manifest.values()}
+        if not values or '' in values or len(values)!=expected:
+            raise ValueError(f'Duplicate or empty donor {k}')
     origins={}
     with (folder/"reference.gff3").open() as stream:
         for line in stream:
@@ -47,7 +51,7 @@ def source_genes(folder, expected):
     return origins
 
 
-def audit(folder, origins, lengths, limit):
+def audit(folder, origins, lengths, limit, replayed=frozenset()):
     log=(folder/"gmap.log").read_text()
     if (re.findall(r"^Processed (\d+) queries",log,re.M)!=[str(len(origins))]
         or f"-f 2 -n {limit} " not in log or "GMAP version 2025-07-31" not in log):
@@ -84,7 +88,7 @@ def audit(folder, origins, lengths, limit):
             if (ch,s)!=(chrom,strand) or not left<=a<b<=right or row.get("Name",query)!=query:
                 raise ValueError(f"Feature inconsistent with path at {i}")
             (cds if kind=="CDS" else exons).append((a,b))
-    if (not transcripts or len(transcripts)!=len(genes)
+    if (not transcripts or genes.keys() & transcripts.keys() or len(transcripts)!=len(genes)
         or {v[0] for v in transcripts.values()}!=genes.keys()):
         raise ValueError("Missing transcripts")
     if (len(set(failed))!=len(failed) or set(failed)!=origins.keys()-mapped.keys()
@@ -100,9 +104,15 @@ def audit(folder, origins, lengths, limit):
     if actual!=expected:
         raise ValueError("Source position or target set differs in allele table")
     calls=dict(cds=set(),mapped_exons=set())
-    n_empty=0
+    n_empty=disagreements=0
+    if not replayed <= mapped.keys():
+        raise ValueError('Unregistered replay query')
     for parent,exons,cds in transcripts.values():
-        ch,s,_,_,_=genes[parent]
+        ch,s,left,right,q=genes[parent]
+        if exons and (min(x for x,_ in exons)!=left or max(y for _,y in exons)!=right):
+            if q not in replayed:
+                raise ValueError(f"Unverified parent span discrepancy: {q}")
+            disagreements+=1
         if (not exons or len(set(exons))!=len(exons) or len(set(cds))!=len(cds)
             or any(not any(x<=a<b<=y for x,y in exons) for a,b in cds)):
             raise ValueError(f"Invalid exon/CDS relationship for {parent}")
@@ -114,4 +124,5 @@ def audit(folder, origins, lengths, limit):
     return dict(queries=len(origins),unmapped=len(failed),mapped_queries=len(mapped),paths=len(genes),
         multi_path=sum(len(v)>1 for v in mapped.values()), multi_contig=sum(len(set(v))>1 for v in mapped.values()),
         contig_links=sum(len(set(v)) for v in mapped.values()), paths_without_cds=n_empty,
+        span_disagreements=disagreements,replayed_queries=len(replayed),
         unique_cds=len(calls["cds"]),unique_exon_paths=len(calls["mapped_exons"])), calls
