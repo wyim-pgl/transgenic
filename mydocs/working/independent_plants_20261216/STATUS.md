@@ -11,9 +11,11 @@
 
 ## 반복서열과 과잉 예측
 
+**2026-12-21 추가 확인.** [원래 RNA 정렬](followup_20261221/evidence/README.md)에서 Helixer 후보 1,937개 중 331개에 read가 겹쳤다. 아래의 관측 기준은 조립된 RNA와 단백질 투영에 한정된다.
+
 - Helixer는 TransGenic보다 21,966개를 더 예측했다. 정확한 구조가 6,891개, 참조 불일치가 15,075개 더 많았다. CDS의 절반 이상이 반복서열인 범주의 순차이는 5,290개였다. [원래 예측의 구성](repeat/README.md)
-- [네 도구의 예측을 대조](repeat/evidence/README.md)해 Helixer만 예측하고, CDS 반복 비율이 50% 이상이고, 참조 코딩 유전자 범위 밖이며, 짧은 RNA와 단백질 투영이 어느 가닥에도 겹치지 않는 1,937개를 구분했다. [*Vitis* 잎의 후속 장독 대조](repeat/evidence/leaf/README.md)에서 이 종의 후보 707개 중 25개에 장독이 겹쳤다.
-- 원본은 보존했다. Helixer에서 반복 비율만으로 제외하면 평균 F1이 0.2992로 내려갔다. 짧은 RNA나 단백질 근거가 있는 구조는 남겨 두면 불일치 3,617개와 정확한 구조 120개가 빠지고 평균 F1은 0.3102가 된다. [필터 후 손익](repeat/evidence/filter_means.tsv) · [종별 그림](repeat/evidence/figure/filter_effect.png)
+- [네 도구의 예측을 대조](repeat/evidence/README.md)해 Helixer만 예측하고, CDS 반복 비율이 50% 이상이고, 참조 코딩 유전자 범위 밖이며, StringTie로 조립한 exon과 단백질 투영이 어느 가닥에도 겹치지 않는 1,937개를 구분했다. [*Vitis* 잎의 후속 장독 대조](repeat/evidence/leaf/README.md)에서 이 종의 후보 707개 중 25개에 장독이 겹쳤다.
+- 원본은 보존했다. Helixer에서 반복 비율만으로 제외하면 평균 F1이 0.2992로 내려갔다. 조립한 exon이나 이종 단백질 투영이 겹친 구조를 남겨 두면 불일치 3,617개와 정확한 구조 120개가 빠지고 평균 F1은 0.3102가 된다. [필터 후 손익](repeat/evidence/filter_means.tsv) · [종별 그림](repeat/evidence/figure/filter_effect.png)
 
 ## 반복서열 후보의 단백질 근거
 

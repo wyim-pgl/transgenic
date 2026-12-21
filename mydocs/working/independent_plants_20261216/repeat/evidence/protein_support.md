@@ -6,7 +6,7 @@
 
 ![반복서열 비율과 구조 정확도, 완전한 BUSCO 그룹, OMArk 미분류 및 보정 뒤 중첩](comparison/repeat_evidence.png)
 
-**A** [CDS 반복 비율별 F1 차이](paired_by_repeat.tsv)는 두 방법의 종별 차이를 같은 가중치로 평균했다. 선은 1 Mb 구간을 짝지어 10,000회 복원 추출한 95% 구간이다. **B** 한 방법에서만 완전한 BUSCO를 검출한 종·그룹 수다. 완전한 검출이 여러 개인 경우를 아래에 구분했다. **C** DNA 단독 네 도구 중 Helixer만 예측했고 참조 코딩 유전자 범위 밖이며 짧은 RNA와 외부 단백질 투영이 겹치지 않는 구조에서 OMArk가 `Unknown`으로 분류한 비율이다. **D** Helixer 원본 전체, 원본의 참조 일치 구조, C에서 반복 비율 50% 이상인 후보의 보정 후 중첩이다. 다른 중첩에는 가닥이 같은 경우와 반대 가닥에만 겹치는 경우가 모두 들어간다. [그림 코드](comparison/repeat_evidence.py) · [벡터 그림](comparison/repeat_evidence.svg)
+**A** [CDS 반복 비율별 F1 차이](paired_by_repeat.tsv)는 두 방법의 종별 차이를 같은 가중치로 평균했다. 선은 1 Mb 구간을 짝지어 10,000회 복원 추출한 95% 구간이다. **B** 한 방법에서만 완전한 BUSCO를 검출한 종·그룹 수다. 완전한 검출이 여러 개인 경우를 아래에 구분했다. **C** DNA 단독 네 도구 중 Helixer만 예측했고 참조 코딩 유전자 범위 밖이며 조립된 RNA exon과 외부 단백질 투영이 겹치지 않는 구조에서 OMArk가 `Unknown`으로 분류한 비율이다. **D** Helixer 원본 전체, 원본의 참조 일치 구조, C에서 반복 비율 50% 이상인 후보의 보정 후 중첩이다. 다른 중첩에는 가닥이 같은 경우와 반대 가닥에만 겹치는 경우가 모두 들어간다. [그림 코드](comparison/repeat_evidence.py) · [벡터 그림](comparison/repeat_evidence.svg)
 
 ## 완전한 BUSCO가 늘어난 위치
 
@@ -16,7 +16,7 @@
 
 ## Helixer에만 있던 후보
 
-네 도구 중 Helixer만 예측한 전체 구조는 51,253개였다. 이 중 참조 코딩 유전자 범위 밖이고 양쪽 가닥에서 짧은 RNA exon과 miniprot의 단백질 투영이 모두 겹치지 않은 것은 4,205개였다. 반복 비율로 나누면 0%에서 1,623개, 0% 초과 50% 미만에서 645개, 50% 이상에서 1,937개였다. 세 범주의 OMArk 미분류는 각각 1,263개(77.8%), 402개(62.3%), 1,087개(56.1%)였다. 이 부분의 비율은 네 종의 수를 합한 뒤 계산했다.
+네 도구 중 Helixer만 예측한 전체 구조는 51,253개였다. 이 중 참조 코딩 유전자 범위 밖이고 양쪽 가닥에서 StringTie로 조립한 exon과 miniprot의 단백질 투영이 모두 겹치지 않은 것은 4,205개였다. 반복 비율로 나누면 0%에서 1,623개, 0% 초과 50% 미만에서 645개, 50% 이상에서 1,937개였다. 세 범주의 OMArk 미분류는 각각 1,263개(77.8%), 402개(62.3%), 1,087개(56.1%)였다. 이 부분의 비율은 네 종의 수를 합한 뒤 계산했다.
 
 - CDS가 1 kb 미만인 경우로 좁혀도 같은 순서로 1,246/1,588개, 386/603개, 1,021/1,773개가 미분류였다. 종별로는 차이가 있었다. *Zoysia*의 전체 길이에서 미분류율은 반복 비율 0%에서 75.1%, 50% 이상에서 85.3%였다.
 - 반복 비율 50% 이상인 1,937개 후보에서 OMArk의 계통 일치 731개는 `Consistent_Full` 119개, `Consistent_Partial` 255개, `Consistent_Fragment` 357개였다. 계통 불일치가 119개이고 미분류는 1,087개였다. 2개 단백질이 완전한 BUSCO 검출에 참여했지만 이 후보들에만 의존한 그룹은 없었다. *Vitis*의 `p6747`은 한 그룹의 세 검출 중 하나였고 *Periploca*의 `p4857`은 다른 그룹의 두 검출 중 하나였다. Hybrid에서도 두 그룹 모두 완전하게 검출됐다.
@@ -29,7 +29,7 @@ OMArk의 일치는 계통상 예상되는 단백질군과의 관계를 나타낸
 
 ## 표를 읽는 방법
 
-1. [단백질 집계](protein_support.tsv)의 `pred`는 모든 예측이고 `exact`는 참조와 모든 CDS 구간이 일치하는 예측이다. `zero`와 `positive_lt50`은 반복 비율 0%와 0% 초과 50% 미만을 가리킨다. 나머지는 `exact_ge50`과 `unmatched_ge50`의 합이다. `outside`는 참조 코딩 유전자 범위 밖, `unobserved`는 짧은 RNA와 외부 단백질의 중첩 없음, `unique_of_four`는 원래 네 DNA 도구 중 한 도구에서만 예측한 구조다. `unique_outside_unobserved_*`는 이 세 조건을 모두 만족한 뒤 반복 비율로 나눈 범주다. 상위 범주와 부분집합을 더하지 않는다. 길이 구분은 `lt1kb`와 `ge1kb`다.
+1. [단백질 집계](protein_support.tsv)의 `pred`는 모든 예측이고 `exact`는 참조와 모든 CDS 구간이 일치하는 예측이다. `zero`와 `positive_lt50`은 반복 비율 0%와 0% 초과 50% 미만을 가리킨다. 나머지는 `exact_ge50`과 `unmatched_ge50`의 합이다. `outside`는 참조 코딩 유전자 범위 밖, `unobserved`는 조립된 exon과 외부 단백질 투영이 모두 겹치지 않는 경우([일차 정렬 별도 확인](../../followup_20261221/evidence/README.md)), `unique_of_four`는 원래 네 DNA 도구 중 한 도구에서만 예측한 구조다. `unique_outside_unobserved_*`는 이 세 조건을 모두 만족한 뒤 반복 비율로 나눈 범주다. 상위 범주와 부분집합을 더하지 않는다. 길이 구분은 `lt1kb`와 `ge1kb`다.
 2. [BUSCO 집계](busco_sources.tsv)의 `not_complete_in`이 `NA`이면 해당 도구에서 완전한 전체 그룹, 도구명이면 그 도구에서는 완전하지 않은 그룹만 센다. `all_zero`, `some_repeat_below50`, `mixed_ge50`, `all_ge50`은 서로 겹치지 않는다. `mixed_ge50`은 한 그룹에서 반복 비율 50% 미만과 이상이 함께 검출된 경우다. 마지막 두 열은 `all_ge50` 중 검출 단백질 모두가 더 좁은 조건을 만족한 수다. 단독 예측은 원래 네 도구에서만 정의한다.
 3. [보정과의 교차표](candidate_retention.tsv)는 입력 도구의 `unique_outside_unobserved_ge50`만 대상으로 한다. 단백질 분류는 보정 전 단백질의 판정이다. `complete_hit_proteins`는 완전한 BUSCO 그룹 검출에 참여한 서로 다른 단백질 수다. 분모는 단백질이고 BUSCO의 그룹 수와 다르다.
 4. [검토 명세](candidate_registry.tsv)에는 네 도구 원본 중 `unique_outside_unobserved_ge50`인 5,095개가 있다. `species`, `arm`, `protein_id` 세 열을 묶어 식별한다. `protein_id`는 각 단백질 FASTA 안에서만 고유하다. `seqid`에서 `start1`과 `end1`은 1부터 세어 양 끝을 포함한 예측 CDS의 전체 범위다. 두 값의 차이에는 intron(인트론)도 들어간다. `cds_bp`와 `repeat_bp`는 CDS에서 겹친 염기를 한 번만 센다. `complete_busco`에는 완전한 검출에 참여한 그룹 ID를 기록했다. 해당 그룹이 없으면 `NA`다.
