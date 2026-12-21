@@ -10,3 +10,15 @@ def test_injected_error_is_rejected_despite_correct_length():
     error=b"<Error><Code>ConnectionClosedException</Code></Error>"
     assert not valid(f"HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 0-{len(error)-1}/100\r\n".encode(),
                      error,0,len(error)-1,100)
+
+def test_ena_ftp_requires_size_restart_offset_and_valid_data():
+    from fetch_ena import valid
+    first=b"213 20\r\n150 Opening BINARY mode data connection for foo (20 bytes).\r\n"
+    later=first.replace(b"150 ",b"350 Restart position accepted (10).\r\n150 ")
+    assert valid(first,b"abcd",0,3,20,ftp=True)
+    assert valid(later,b"abcd",10,13,20,ftp=True)
+    assert not valid(later,b"abcd",9,12,20,ftp=True)
+    assert not valid(first,b"abcd",10,13,20,ftp=True)
+    assert not valid(later,b"abcd",10,13,21,ftp=True)
+    assert not valid(later,b"abc",10,13,20,ftp=True)
+    assert not valid(first,b"<Error><Code>",0,12,20,ftp=True)
