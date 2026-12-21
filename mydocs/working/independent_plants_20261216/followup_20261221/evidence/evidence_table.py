@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import sys
 
-from combine import read,write
+from combine import checked,read,write
 
 
 def model(r):
@@ -73,9 +73,10 @@ def run(folder):
     registry=read(source/"../../repeat/evidence/candidate_registry.tsv")
     limits={(r["species"],r["arm"]):int(r["proteins"]) for r in read(source/"te_inputs.tsv")}
     te=load_domains(read(source/"screen.cls.tsv"),read(source/"screen.dom.tsv"),limits)
-    gm=projections(read(folder/"cds_overlap.tsv"))
-    rows=read(folder/"review_support.tsv")
-    screen=read(folder/"screen_support.tsv")
+    gm=projections(checked(source.parent/"gmap/results/cds_overlap.tsv",
+                           "a311978f403b39e967f936425da2c7baaee2f25660245d33466d2aabf35431c3"))
+    rows=checked(folder/"review_support.tsv","787543a4165adba13d5902f26f82080a450491ab1043df81e12b6e9ae9c51ab9")
+    screen=checked(folder/"screen_support.tsv","d2464126fc866134c657ac9eea6ce37a463d37d9ae372276701679377838a556")
     extra={model(r):r for r in screen}
     assert len(registry)==5095 and len(te)==5020 and len(limits)==16
     assert len(rows)==len(gm)==19555 and set(gm)=={model(r) for r in rows}

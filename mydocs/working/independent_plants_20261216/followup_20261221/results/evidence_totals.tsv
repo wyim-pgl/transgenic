@@ -1,0 +1,14 @@
+arm	group	n	te_hits	old_any	old_unique	extra_any	extra_unique	extra_only_unique	combined_unique	multi	old_splice	extra_splice	all_junctions_pooled	gm_cds_exact	gm_exons_exact	gm_cds_same_or_exact	te_without_unique_rna
+HEL	candidate	1937	33	331	252	742	633	434	686	1414	17	79	18	1	1	110	22
+HEL	exact_unobserved	120	1	46	39	76	70	34	73	26	1	12	7	22	22	42	1
+HEL	exact_observed	3589	15	2890	2858	3337	3320	494	3352	1667	1157	1382	1249	2112	2072	3091	2
+TG_DN	candidate	556	25	165	122	288	241	138	260	442	11	44	7	0	0	30	14
+TG_DN	exact_unobserved	50	1	18	15	35	34	19	34	16	0	5	4	6	6	18	1
+TG_DN	exact_observed	3216	13	2626	2607	3013	3004	417	3024	1531	1080	1270	1164	1990	1950	2879	2
+ANN	candidate	600	100	76	55	197	160	115	170	451	5	26	7	1	1	29	69
+ANN	exact_unobserved	105	2	36	28	61	57	30	58	31	1	15	9	15	15	30	1
+ANN	exact_observed	3594	23	2911	2877	3345	3326	479	3356	1775	1244	1467	1324	2109	2072	3112	5
+TIB	candidate	2002	167	236	178	536	455	317	495	856	12	35	9	1	0	61	139
+TIB	exact_unobserved	151	1	49	43	92	86	45	88	41	1	19	12	16	16	35	0
+TIB	exact_observed	3635	10	2956	2921	3393	3374	484	3405	1777	1236	1468	1328	2105	2065	3115	2
+HEL	full_without_hybrid_overlap	46	2	8	6	13	12	6	12	38	0	1	0	0	0	10	2

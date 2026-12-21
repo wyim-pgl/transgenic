@@ -13,7 +13,7 @@ if __name__=="__main__":
              "peptides","proteomes","verified_jobs","leaf")]
     inputs.extend(folder/"results"/(k+".tsv") for k in
                   ("evidence_totals","observations","rna_coverage","domain_counts","rna_filter_means","rna_filter_species",
-                   "review_46","candidates"))
+                   "review_46","candidates","exact_candidate_sources"))
     inputs.extend(folder/k for k in ("evidence/alignment_receipts.tsv","evidence/leaf_all.tsv",
                   "gmap/donors.tsv","gmap/runs.tsv","omark/native_comparison.tsv","provenance/ordered_reads.tsv",
                   "slurm.tsv"))

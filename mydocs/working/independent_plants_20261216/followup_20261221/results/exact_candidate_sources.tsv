@@ -1,0 +1,4 @@
+species	arm	protein_id	donor	query	donor_gene	donor_CDS	source_chrom	source_gene_start1	source_gene_end1	source_strand	source_CDS_bp	target_chrom	target_CDS_1based_closed	target_strand	target_CDS_bp	gmap_direction	gmap_mRNA_coverage_pct	gmap_mRNA_identity_pct
+Vpi	ANN	p5695	Vvi	D024157	gene-LOC132253832	XP_059593060.1	NC_081809.1	15230280	15231017	-	738	CM114617.1	14354022-14354759	-	738	indeterminate	100.0	99.1
+Vpi	TIB	p14993	Vvi	D024468	gene-LOC132254440	XP_059596033.1	NC_081814.1	1823457	1829893	+	2193	CM114622.1	3310599-3310646,3311874-3312767	+	942	sense	100.0	98.5
+Zjp	HEL	p26667	ZmaW	D064849	Zmw_sc03107.1.g00020.1.es.mkhc	Zmw_sc03107.1.g00020.1.es.mkhc	Zmw_sc03107.1	15497	16229	+	597	Zjn_chr17	5337991-5338614	+	624	indeterminate	100.0	94.4

@@ -55,3 +55,14 @@ python3 -B combine.py . recheck 8f44dfb8b08d17914fe2b796380c54fdcdee0ca5ef599168
 cmp recheck/review_support.tsv ../results/review_support.tsv
 cmp recheck/screen_support.tsv ../results/screen_support.tsv
 ```
+
+### 근연종 CDS, RNA와 전이인자 도메인의 교차 대조
+
+주 비교의 기증종과 GMAP 한 위치 조건을 사용했다. **Helixer 후보 중 110/1,937개에서 GMAP의 CDS가 같은 가닥으로 겹쳤고, 한 구조에서만 전체 CDS 경계가 일치했다.** 110개 중 49개에는 원래 또는 추가 RNA에서 고유 정렬도 있었다. 기증종과 타깃 간에 구조가 달라질 수 있고, 기증 유전자 자체가 반복서열일 수도 있다. GMAP 불일치와 일치는 각각 오탐과 정답을 확정하는 기준이 될 수 없다. [종·도구별 관측](../results/observations.tsv) · [대조군별 합계](../results/evidence_totals.tsv)
+
+- **모든 CDS 경계가 일치한 세 후보.** Helixer의 잔디 후보 `p26667`은 `Zjn_chr17`의 5,337,991–5,338,614 구간이다. 624 bp 중 544 bp가 반복서열이다. 기증종 *Z. matrella*의 `Zmw_sc03107.1.g00020.1.es.mkhc`를 매핑하면 같은 단일 구간이 나온다. GFF3의 가닥은 같지만 GMAP의 방향 판정은 `indeterminate`였고 이 위치에 원래 및 추가 RNA 일차 정렬은 없었다. ANNEVO의 포도 후보 `p5695`에서는 Gypsy 도메인이 검출됐다. Tiberius의 포도 후보 `p14993`에서는 추가 RNA 라이브러리 14개에 고유 정렬이 있었다. TransGenic DNA 단독 후보에는 이 조건의 완전 일치가 없었다.
+- [기증 유전자별 대응](../results/exact_candidate_sources.tsv)은 `reference.gff3`와 기증종 원래 ID, `gmap.gff3`의 모든 CDS, `Allele.ctg.table`의 타깃 염색체를 다시 대조한 자료다. 표의 위치는 1부터 시작하며 양 끝을 포함한다. 매핑 일치율과 coverage(질의에서 정렬된 비율)는 GMAP mRNA 행의 값이다. 예를 들어 Tiberius와 일치한 942 bp는 2,193 bp 질의가 정렬된 전체 경로 중 GMAP이 CDS로 표시한 구간이다.
+- **도메인 검출.** Helixer 후보 33개, TransGenic DNA 단독 25개, ANNEVO 100개, Tiberius 167개에서 전이인자 단백질과 유사한 도메인이 관측됐다. Helixer의 33개 중 11개에는 고유 RNA 정렬이 있었다. 나머지 22개도 관측한 자료에서 고유 정렬이 확인되지 않은 경우다. 전이인자 활성과 단백질 코딩 기능을 구별하려면 다른 근거가 필요하다. [도구별 전체 입력과 검출](../results/domain_counts.tsv)
+- **보정 후 겹침이 사라진 사례.** 원래 Helixer 후보 중 OMArk가 `Consistent_Full`로 분류하고 두 가지 보정을 적용한 결과에 중첩이 없는 [46개](../results/review_46.tsv)를 확인했다. 12개에서 고유 RNA 정렬이, 10개에서 같은 가닥의 GMAP 중첩이 있었다. 이 두 집합은 중복될 수 있다. 38개 다중 구간 구조 중 한 개에서 추가 RNA가 접합부를 지지했다. GMAP의 모든 CDS 경계가 일치한 사례는 없었다.
+
+[후보별 5,095행](../results/candidates.tsv)의 `gm_cds`는 원래 CDS, `gm_exons`는 exon 전체를 코딩 범위로 사용한 비교다. `identical`은 염색체·가닥·전체 구간 일치, `same_strand`는 같은 가닥의 다른 구조와 중첩, `opposite_only`는 반대 가닥에서만 중첩, `none`은 어느 가닥에도 중첩이 없는 경우다. [결합 코드](evidence_table.py)는 세 표의 해시와 후보별 키를 확인한다. 위 명령으로 `recheck`를 만든 뒤 `python3 -B evidence_table.py recheck`로 결합 표를 재현할 수 있다.

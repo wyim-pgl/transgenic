@@ -25,3 +25,21 @@ def test_other_locations_and_other_strands_do_not_count_as_exact():
         projections(data+data[:1])
     with pytest.raises(ValueError):
         projections(data[:1])
+
+
+def test_pinned_join_preserves_every_candidate_and_exact_control(tmp_path):
+    from pathlib import Path
+    from shutil import copyfile
+    from evidence_table import run
+
+    src=Path(__file__).resolve().parent.parent/"results"
+    for table in ("review_support.tsv","screen_support.tsv"):
+        copyfile(src/table,tmp_path/table)
+    run(tmp_path)
+    for name in ("candidates","evidence_totals","observations","review_46","domain_counts"):
+        file=name+".tsv"
+        assert (tmp_path/file).read_bytes()==(src/file).read_bytes()
+    with (tmp_path/"review_support.tsv").open("ab") as f:
+        f.write(b"\n")
+    with pytest.raises(ValueError,match="Input changed"):
+        run(tmp_path)
