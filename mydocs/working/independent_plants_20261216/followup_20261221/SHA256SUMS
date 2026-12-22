@@ -1,5 +1,5 @@
 12fe9671d1dc1cfdc81efeb50f8f20793930326f500aa38d9f04b5fcd99f36cd  ./DESIGN.md
-08fcb5cffc943f57d2317d6ee24e29e512a3b76794ebf6f695edd9cddf5820b4  ./README.md
+726c2397fef5e41fbd10c1e28b97b3dff7bdfc8989dfd49dbc58272013e2a029  ./README.md
 2f5c362828f9a7d3e7e79e3473af7d87f0c87a049a3409e21f206450445c7aa7  ./assemble_followup.py
 fbdc51fd3bad9b05242aa6f16459efa474520faac8395a6b1855664a63a3644f  ./check_workbook.py
 e73a8ee85959f2b7dd77e6821967c6912f2bcaf005851171115d2f194a1c0626  ./evidence/README.md
@@ -201,7 +201,7 @@ a3ca898ee91d993f7f42367c8ab4f821599fd16a9db6b320b83dfb372c41a2f9  ./gmap/results
 6dd8a075a49ad1cceaf0735122a60744c9a0ab834da873ad66d102e09345a1ee  ./gmap/runs.tsv
 e5d14e959b619fd512c480fe3da7a027226ad3947ea1e71de2b06beabe3599a9  ./gmap/score_gmap.py
 e9e20780ebecdc5521c24ce46b39e352a5b86ae59dc442ef06ab19da7364832d  ./gmap/sources.tsv
-395eae417c952b77ee875380d37eb2a8fe80256f1f5acc8661a82f7394d9e930  ./omark/README.md
+d6e3c27c0f02a2cb5b347047cd73456a43266b1ef676da51a1c248a46b7c18e6  ./omark/README.md
 8d27d239c5710c2c52533f31565b20c5a52188aae7ae4052dc96e5fbd1fa17c6  ./omark/accepted_fasta.tsv
 5aeded5dd2af0a7a3a7f550eced4e03a2f3ec44a7e28f26663fdc2f25eb91a93  ./omark/assignment_order.tsv
 5ab4382b52d2fa50be317f042f5f1438a32a6142b7ddf6c43dab956ff247a291  ./omark/audit_final_fasta.sbatch
