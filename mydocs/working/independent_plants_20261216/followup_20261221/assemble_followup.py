@@ -21,6 +21,7 @@ if __name__=="__main__":
                   ("evidence_totals","observations","rna_coverage","domain_counts","rna_filter_means","rna_filter_species",
                    "review_46","candidates","exact_candidate_sources"))
     inputs.extend(folder/k for k in ("evidence/alignment_receipts.tsv","evidence/leaf_all.tsv",
-                  "omark/native_comparison.tsv","provenance/ordered_reads.tsv",
+                  "omark/native_jobs.tsv","omark/native_comparison.tsv","omark/class_counts.tsv",
+                  "provenance/ordered_reads.tsv",
                   "slurm.tsv"))
     build(inputs,folder/"followup.xlsx",("target_comparison","paired","below_index_k","file_manifest","observations","candidates","review_46","slurm"))
