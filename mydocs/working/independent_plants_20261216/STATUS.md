@@ -4,6 +4,12 @@
 
 **네 종의 DNA 단독 전사체 F1은 Helixer 0.3059, TransGenic 0.2729였다.** 참조와 예측 양쪽에서 CDS(단백질 코딩 영역)와 반복서열이 한 염기도 겹치지 않는 구조만 비교해도 Helixer의 평균 F1이 4.18%p 높았다. 같은 조건에서 네 종 모두 Helixer가 더 높았다. [구간별 짝 비교](repeat/evidence/paired_by_repeat.tsv)
 
+## 2026-12-22 원래 OMArk의 최종 분류 대조
+
+**네 종의 miniprot 단백질 10,402,698개와 보존 유전자군 50,534건에서 최종 판정 차이는 0건이었다.** [원래 OMArk를 다시 실행한 결과](followup_20261221/omark/README.md)에서 두 가지 ID 조회 방식의 개별 판정과 분류 합계를 모두 확인했다. 기존 점수는 유지했다. [6개 공개 장독 파일](followup_20261221/provenance/ordered_reads.tsv)의 서열과 순서는 등록별로 일치했으며 개별 분자 번호는 남아 있지 않았다.
+
+[후속 결과와 재현 자료](followup_20261221/README.md) · [추가 분석 통합표](followup_20261221/followup.xlsx)
+
 ## 2026-12-21 근연종 CDS 투영과 RNA 후속 확인
 
 **같은 속의 기증종을 사용한 두 주 비교에서 GMAP의 전사체 F1은 포도 0.3683, 잔디 0.2115였다.** 다른 속의 두 주 비교에서는 *Periploca* 0.0138, *Cyperus* 0.0072였다. 주 비교 네 종 평균은 0.1502였다. [GMAP 보고서](followup_20261221/gmap/README.md) · [종별·조건별 Excel](followup_20261221/gmap/gmap_benchmark.xlsx) · [그림](followup_20261221/gmap/figure/gmap_transfer.png)
@@ -38,7 +44,7 @@
 - [네 종의 평균](results/protein/protein_means.tsv)에서 Helixer와 TransGenic DNA 단독의 BUSCO 완전성은 각각 90.54%, 83.26%였다. OMArk 계통 일관성은 각각 84.08%, 91.22%였다. [보정 전후 단백질 비교](results/protein/helixer_quality.md)
 - [공식 단백질과의 대조](results/zoysia/README.md)에서 *Zoysia* 염색체 CDS 49,103개는 전부 일치했다. 같은 유전자의 공식 단백질에서도 완전한 BUSCO는 574/1,614개였다. 반복 비율 50% 이상인 Helixer 참조 일치 2,719개 중 공식 전이인자 표시가 붙은 구조는 80개였다.
 
-[최종 작업 확인](results/protein/OMARK_LOOKUP.md)에서 대형 miniprot 투영에 대한 기존 OMArk 조회 방식은 네 종 모두 18시간에 시간 초과됐다. 검증된 HMMER 검색만 사용해 후속 과정을 모두 별도로 계산한 4건은 정상 종료했다. 두 실행의 [BUSCO 상세 표 및 OMAmer 10,402,698개 검색 행](results/protein/projection_comparison.tsv)은 실행 시각을 제외하면 일치했다. 대조군에는 OMArk 최종 분류가 없었다. [단백질 평가 및 검산의 단계별 이력](results/protein/slurm_steps.tsv)은 Excel과 별도로 제공한다.
+[최종 작업 확인](results/protein/OMARK_LOOKUP.md)에서 대형 miniprot 투영에 대한 기존 OMArk 조회 방식은 네 종 모두 18시간에 시간 초과됐다. 검증된 HMMER 검색만 사용해 후속 과정을 모두 별도로 계산한 4건은 정상 종료했다. 두 실행의 [BUSCO 상세 표 및 OMAmer 10,402,698개 검색 행](results/protein/projection_comparison.tsv)은 실행 시각을 제외하면 일치했다. 시간 초과된 대조군에는 최종 분류가 없었다. 12월 22일에는 정상 완료한 검색 결과를 공통 입력으로 사용해 [원래 OMArk의 분류를 별도 검증](followup_20261221/omark/native_comparison.tsv)했다. [단백질 평가 및 검산의 단계별 이력](results/protein/slurm_steps.tsv)은 Excel과 별도로 제공한다.
 
 ## 검증한 출력
 
