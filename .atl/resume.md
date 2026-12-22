@@ -1,6 +1,6 @@
 # Resume — 식물 4종 구조·단백질 채점 완료
 
-- **2026-12-21 14:47 PST.** [GMAP](https://github.com/wyim-pgl/wiki/blob/63a0a3e094ef30480714812a9bcdec0bf600b41e/projects/transgenic/updates/2026-12-21c_gmap-benchmark.md) 검증과 독립 재계산을 마쳤다. ENA 공개 변환본 대조는 2/6건이다. 기존 OMArk 4건은 원래 분류 코드로 실행 중이다. [당일 작업](../mydocs/orders/20261221.md). [진행 현황](../notes/b6_wp5_prep_20261022/PROGRESS.md#independent-20261216) · [남은 작업](todo.md) · [주의 사항](quarantine.md)
+- **2026-12-21 20:16 PST.** [GMAP](https://github.com/wyim-pgl/wiki/blob/63a0a3e094ef30480714812a9bcdec0bf600b41e/projects/transgenic/updates/2026-12-21c_gmap-benchmark.md) 검증 완료. 공개 장독 4/6건에서 서열과 순서가 일치했다. 원본 OMArk 분류 4건은 11시간 31분째 실행 중이다. [당일 작업](../mydocs/orders/20261221.md). [진행 현황](../notes/b6_wp5_prep_20261022/PROGRESS.md#independent-20261216) · [남은 작업](todo.md) · [주의 사항](quarantine.md)
 
 - **2026-12-16 13:43 PST.** [위치 필터 비교 완료](https://github.com/wyim-pgl/wiki/blob/48179ddbe211ea2f32a817bf3be9818cd349bbe3/projects/transgenic/updates/2026-12-16d_ep4-location-filter.md). 기존 두 염색체의 정확 유전자 287개 순증가, 융합 36개 증가. 이 실험의 실행 작업은 모두 끝났다. 기존 Ep4 유지. [후속 과제](todo.md)와 [재시도 전 확인 사항](quarantine.md)을 먼저 읽는다. [진행 기록](../notes/b6_wp5_prep_20261022/PROGRESS.md#ep4-long-20261216)
 
