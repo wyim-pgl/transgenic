@@ -10,6 +10,8 @@ from plant_trust import refine, write_models
 
 
 def apply(assembly, donor, voters, output):
+    if output.suffix.lower() == ".gz":
+        raise ValueError("Choose an uncompressed GFF3 output")
     if output.exists():
         raise FileExistsError(output)
     if len(voters) != 4 or len({digest(p) for p in [donor, *voters]}) != 5:
@@ -22,10 +24,11 @@ def apply(assembly, donor, voters, output):
     models = []
     for path in [donor, *voters]:
         genes, phases, stats = sc.read_models(path, genome)
-        if (not phases or stats["conflicting_phase"] or stats["unknown_first_phase"]
-                or len(genes) != len(phases) or stats["coding_ids"] != len(phases)
-                or any(len(group) != 1 for group in genes.values())):
-            raise ValueError(f"Expected one phased CDS model per gene: {path}")
+        if not phases or stats["conflicting_phase"] or stats["unknown_first_phase"]:
+            raise ValueError(f"Missing or inconsistent CDS models: {path}")
+        if path == donor and (len(genes) != len(phases) or stats["coding_ids"] != len(phases)
+                              or any(len(group) != 1 for group in genes.values())):
+            raise ValueError(f"Expected one distinct phased CDS model per Helixer gene: {path}")
         models.append(phases)
     primary, dn, a1, ont, hybrid = models
     agreed = dn.keys() & a1.keys() & ont.keys() & hybrid.keys()
@@ -34,7 +37,9 @@ def apply(assembly, donor, voters, output):
         raise ValueError("Patch changed the number of transcripts")
     with TemporaryDirectory(dir=output.parent) as folder:
         path = Path(folder) / "Patch_HEL.gff3"
-        write_models(path, {k:primary[k] if k in primary else dn[k] for k in selected}, genome)
+        # A fragmented assembly can include contigs without any Helixer genes.
+        annotated = {ch:genome[ch] for ch, _, _ in primary}
+        write_models(path, {k:primary[k] if k in primary else dn[k] for k in selected}, annotated)
         output.hardlink_to(path)
     return counts
 

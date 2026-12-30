@@ -54,7 +54,16 @@ def frozen(root, table, folder, sp):
     return row, genome, paths
 
 
-def support(sp, genome, paths, followup, dest):
+def read_dirs(root, sp, manifest):
+    expected = {name:h for h, name in (line.split() for line in manifest.read_text().splitlines())}
+    for sample in LIBRARIES[sp]:
+        for file in ("supp_reads.txt.gz", "intervals_all.tsv.gz"):
+            name = f"{sample}/{file}"
+            checked(root / name, expected[name])
+    return [root / name for name in LIBRARIES[sp]]
+
+
+def support(sp, genome, paths, followup, dest, table):
     # Pin the original read-level scorer and verify every baseline against the audit.
     checked(followup / "compute_lr_chain_support.py",
             "4de5cc362746ab67ba2e0ee34034a1dae5783b42ab913800c0d805b60362ed0f")
@@ -64,9 +73,9 @@ def support(sp, genome, paths, followup, dest):
     from compute_lr_chain_support import stream_regimes_exact
     audit = panel.read_tsv(checked(followup / "lr_support/lr_chain_support_by_arm.tsv",
         "33b9c199054a8bcb6cec11240335056b23353f9174811ee133e11f7e604aa221"))
-    dirs = [followup / "lr" / x for x in LIBRARIES[sp]]
-    if not all((d/"supp_reads.txt.gz").is_file() for d in dirs):
-        raise ValueError("Missing supplementary read exclusion list")
+    manifest = checked(table / "trust_20261230/reads.sha256",
+        "ff51314bc617644ce161073ea770f1d9c0e82fcbba526eeca1c00102c53068f8")
+    dirs = read_dirs(followup / "lr", sp, manifest)
     regime = "CCS_95_90_30" if sp == "Vpi" else "CLR_85_80_20"
     ident, frac, mq = (.95, .9, 30) if sp == "Vpi" else (.85, .8, 20)
     cfg = dict(min_id=ident, min_frac=frac, min_mapq=mq, no_supp=True)
@@ -235,7 +244,7 @@ if __name__ == "__main__":
     sp = args.species
     row, genome, paths = frozen(args.root, args.table, args.predictions, sp)
     if args.reads:
-        support(sp, genome, paths, args.reads, args.dest)
+        support(sp, genome, paths, args.reads, args.dest, args.table)
     else:
         reference = checked(args.root/"ref"/(sp+".nuclear.gff3"), row["nuclear_gff_sha256"])
         score(sp, genome, paths, reference, args.table, args.dest)

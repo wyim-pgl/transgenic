@@ -106,7 +106,7 @@ def test_apply_helixer_inputs_and_duplicate_detection(tmp_path):
     new = key((0, 57), (90, 150))
     genome = {"a":"A"*300}
     fa = tmp_path/"input.fa"
-    fa.write_text(">a\n"+genome["a"]+"\n")
+    fa.write_text(">a\n"+genome["a"]+"\n>unannotated\nAAA\n")
     donor = tmp_path/"donor.gff3"
     write_models(donor, {old:0}, genome)
     voters = [tmp_path/f"v{i}.gff3" for i in range(4)]
@@ -120,3 +120,37 @@ def test_apply_helixer_inputs_and_duplicate_detection(tmp_path):
     assert apply(fa, donor, voters, output)["changes"] == 1
     from plant_score import read_models
     assert read_models(output, genome)[1] == {new:0}
+
+
+def test_repeated_voter_cds_is_one_vote_and_gzip_is_not_mislabeled(tmp_path):
+    from patch_helixer import apply
+    genome = {"a":"A"*200}
+    fa = tmp_path/"x.fa"
+    fa.write_text(">a\n"+genome["a"]+"\n")
+    old, new = key((1, 61), (91, 151)), key((1, 58), (91, 151))
+    donor = tmp_path/"donor.gff3"
+    write_models(donor, {old:0}, genome)
+    votes = [tmp_path/f"v{i}.gff3" for i in range(4)]
+    for path in votes:
+        write_models(path, {new:0}, genome)
+    with pytest.raises(ValueError, match="compressed"):
+        apply(fa, donor, votes, tmp_path/"out.gff3.gz")
+    text = votes[0].read_text()
+    votes[0].write_text(text+text.split("\n", 1)[1].replace(".g1", ".g2"))
+    assert apply(fa, donor, votes, tmp_path/"out.gff3")["changes"] == 1
+
+
+def test_reject_modified_supplementary_read_list(tmp_path):
+    from plant_trust_eval import read_dirs
+    from independent_inputs import digest
+    path = tmp_path/"Vpi_nouf"
+    path.mkdir()
+    manifest = tmp_path/"reads.sha256"
+    files = [path/name for name in ("supp_reads.txt.gz", "intervals_all.tsv.gz")]
+    for f in files:
+        f.write_bytes(b"test")
+    manifest.write_text("".join(f"{digest(f)}  Vpi_nouf/{f.name}\n" for f in files))
+    assert read_dirs(tmp_path, "Vpi", manifest) == [path]
+    files[0].write_bytes(b"changed")
+    with pytest.raises(ValueError, match="Changed file"):
+        read_dirs(tmp_path, "Vpi", manifest)
