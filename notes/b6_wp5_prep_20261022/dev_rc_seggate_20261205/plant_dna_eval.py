@@ -114,9 +114,16 @@ def registered(predictions, species):
             for r in rows if r["species"] == species}
 
 
+def recovery_sets(pool):
+    """Diagnostic transcript unions allow conflicting isoforms. No reference-based selection."""
+    prev, current = pool["WG_previous"], pool["WG_15"]
+    return dict(corroborated=current | (prev & (pool["WG_05"] | pool["Ep4_15"])),
+                union_WG=current | prev, union_all=set().union(*pool.values()))
+
+
 def evaluate(root, table, archive, predictions, dest):
     rng = np.random.default_rng(20261230)
-    scores, contrasts, sources = [], [], []
+    scores, contrasts, sources, recovery = [], [], [], []
     groups = defaultdict(list)
     for sp, chroms in PILOT.items():
         _, genome, gold, models = panel_models(root,table,sp)
@@ -153,6 +160,15 @@ def evaluate(root, table, archive, predictions, dest):
                 old = published[names.get(arm,arm)]
                 if int(old["pred_tx"])!=r["pred"] or abs(float(old["tx_f1"])-r["f1"])>.000051:
                     raise ValueError(f"Previous pilot mismatch: {sp}/{arm}")
+        truth = set().union(*gold.values())
+        ref_index = sc.span_index(gold)
+        pool = {arm:set().union(*groups.values()) for arm,groups in models.items() if arm!="HEL"}
+        for name, union in recovery_sets(pool).items():
+            extra = union - pool["WG_15"]
+            new = len(extra & truth)
+            fusion = sum(sc.contacts(ref_index,*key)>=2 for key in extra)
+            recovery.append(dict(species=sp, arm=name, added=len(extra), added_tp=new, added_fused=fusion,
+                                 **sc.metric(len(union & truth),len(union),len(truth))))
         scores.extend(metrics)
         contrasts.extend(pairs)
         for key, values in draws.items():
@@ -163,6 +179,7 @@ def evaluate(root, table, archive, predictions, dest):
         contrasts.append(dict(species="macro",arm=arm,baseline=base,delta=np.mean([r["delta"] for r in rows]),
             low=low, high=high, repaired=sum(r["repaired"] for r in rows),
             damaged=sum(r["damaged"] for r in rows), independent_chain_support="NA"))
+    panel.write(dest/"recovery.tsv",recovery)
     panel.write(dest/"pilot.tsv",scores)
     panel.write(dest/"comparison.tsv",contrasts)
     panel.write(dest/"previous.tsv",sources)

@@ -117,3 +117,14 @@ def test_manifest_rejects_changed_scores(tmp_path):
     (tmp_path/"de_novo/rn_2.npz").write_bytes(b"wrong")
     with pytest.raises(ValueError, match="training"):
         training_files(tmp_path,[{"rn":2}])
+
+
+def test_recovery_requires_another_prediction():
+    from plant_dna_eval import recovery_sets
+    existing = {"original"}
+    pool = dict(WG_15=existing, WG_previous={"weak","shared","unsupported"},
+                WG_05={"weak","other"}, Ep4_15={"shared"})
+    result = recovery_sets(pool)
+    assert result["corroborated"] == {"original","weak","shared"}
+    assert result["union_WG"] == {"original","weak","shared","unsupported"}
+    assert existing == {"original"}
