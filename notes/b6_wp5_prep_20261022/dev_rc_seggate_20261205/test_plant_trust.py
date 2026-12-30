@@ -1,0 +1,65 @@
+"""Structural controls for the frozen plant refinement experiment."""
+import pytest
+
+from plant_trust import refine, write_models
+
+
+def key(*blocks, strand="+", chrom="a"):
+    return chrom, strand, blocks
+
+
+def test_lock_addition_and_bridge_across_bins():
+    a, b = key((19900, 20100)), key((40000, 40200))
+    across = key((19900, 20100), (40000, 40200))
+    other = key((19900, 20100), strand="-")
+    unlinked = key((19900, 20100), chrom="b")
+    locked, gated, audit = refine({a, b}, {across, other, unlinked, a})
+    assert locked == gated == {a, b, other, unlinked}
+    assert audit["bridges"] == 1
+
+
+def test_chain_change_and_locked_ends():
+    old = key((0, 60), (90, 150), strand="-")
+    better = key((0, 57), (90, 150), strand="-")
+    locked, gated, _ = refine({old}, {better})
+    assert locked == {old} and gated == {better}
+    for keep in [key((3, 60), (90, 153), strand="-"),
+                 key((147, 156), (160, 220), strand="-")]:
+        assert refine({old}, {keep})[1] == {old}
+    assert refine({old}, {better, old})[1] == {old}
+
+
+def test_split_requires_disjoint_alternatives():
+    left, right = key((1, 61)), key((91, 151))
+    fused = key((1, 61), (91, 151))
+    assert refine({fused}, {left, right})[:2] == ({fused}, {left, right})
+    assert refine({fused}, {left, key((50, 151))})[1] == {fused}
+    assert refine({left}, {key((1, 55))})[1] == {left}
+    assert refine({left}, {key((1, 30), (65, 86))})[1] == {left}
+    with pytest.raises(ValueError):
+        refine(set(), {left})
+
+
+def test_negative_phase_and_roundtrip(tmp_path):
+    model = key((0, 5), (10, 15), strand="-")
+    path = tmp_path / "test.gff3"
+    write_models(path, {model: 1}, {"a": "A"*16})
+    assert [x.split("\t")[7] for x in path.read_text().splitlines()
+            if "\tCDS\t" in x] == ["2", "1"]
+    with pytest.raises(FileExistsError):
+        write_models(path, {model: 1}, {"a": "A"*16})
+
+
+def test_tiles_only_use_interior_closer_models_and_protect_consensus():
+    from plant_trust import tile_choices
+    from types import SimpleNamespace
+    old, new = key((0, 60), (90, 150)), key((0, 57), (90, 150))
+    def call(k, tile, center, inside=True):
+        return SimpleNamespace(chrom=k[0], strand=k[1], cds_sig=k[2],
+                               dist_center=center, is_interior=inside, source_tile=tile)
+    cases = [call(old, 1, 120), call(new, 2, 70)]
+    assert tile_choices({old}, cases)[0] == {new}
+    assert tile_choices({old}, cases + [call(old, 3, 160)])[0] == {old}
+    assert tile_choices({old}, [cases[0], call(new, 2, 70, False)])[0] == {old}
+    with pytest.raises(ValueError):
+        tile_choices({old}, [cases[1]])
