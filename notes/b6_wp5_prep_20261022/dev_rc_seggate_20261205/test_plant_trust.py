@@ -58,8 +58,32 @@ def test_tiles_only_use_interior_closer_models_and_protect_consensus():
         return SimpleNamespace(chrom=k[0], strand=k[1], cds_sig=k[2],
                                dist_center=center, is_interior=inside, source_tile=tile)
     cases = [call(old, 1, 120), call(new, 2, 70)]
-    assert tile_choices({old}, cases)[0] == {new}
-    assert tile_choices({old}, cases + [call(old, 3, 160)])[0] == {old}
-    assert tile_choices({old}, [cases[0], call(new, 2, 70, False)])[0] == {old}
+    assert tile_choices({old}, cases)[0][0] == {new}
+    assert tile_choices({old}, cases + [call(old, 3, 160)])[0][0] == {old}
+    assert tile_choices({old}, [cases[0], call(new, 2, 70, False)])[0][0] == {old}
     with pytest.raises(ValueError):
         tile_choices({old}, [cases[1]])
+
+
+def test_distinguish_internal_splice_from_ends_and_strand():
+    from plant_trust_eval import splice_errors, gains
+    from plant_repeat_support import mark
+    old = key((0, 60), (90, 150))
+    new = key((0, 57), (90, 150))
+    ends = key((3, 60), (90, 153))
+    opposite = key((0, 57), (90, 150), strand="-")
+    truth = {old}
+    counts = splice_errors(truth, {old, new, ends, opposite, key((0, 150))},
+                           mark({"a":"A"*200}, truth))
+    assert counts == (1, 1)
+    assert gains({old, ends}, {ends, new, opposite}) == (1, 2)
+
+
+def test_within_donor_disallows_new_loci_extensions_and_splits():
+    p = key((1, 61), (91, 151))
+    internal = key((1, 58), (91, 151))
+    outside = key((0, 57), (91, 151))
+    new = key((500, 600))
+    assert refine({p}, {new, internal}, within=True)[1] == {internal}
+    assert refine({p}, {new, outside}, within=True)[1] == {p}
+    assert refine({p}, {key((1, 61)), key((91, 151))}, within=True)[1] == {p}

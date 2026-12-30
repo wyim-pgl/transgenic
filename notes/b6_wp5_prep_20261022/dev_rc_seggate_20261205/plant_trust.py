@@ -25,7 +25,7 @@ def bins(key):
         yield chrom, strand, i
 
 
-def refine(primary, proposals, centers=None, protected=()):
+def refine(primary, proposals, centers=None, protected=(), within=False):
     """Keep the donor by default. No partial exon grafts or cross-locus replacements."""
     if not primary:
         raise ValueError("Empty donor")
@@ -41,7 +41,7 @@ def refine(primary, proposals, centers=None, protected=()):
         hits = {p for i in bins(key) for p in index[i]
                 if p[2][0][0] < b and p[2][-1][1] > a}
         if not hits:
-            if centers is None:
+            if centers is None and not within:
                 locked.add(key)
                 audit["additions"] += 1
         elif len(hits) > 1:
@@ -53,6 +53,9 @@ def refine(primary, proposals, centers=None, protected=()):
     gated = locked.copy()
     for p, group in choices.items():
         if p in proposals or p in protected:
+            continue
+        if within and (len(group) != 1 or group[0][2][0][0] < p[2][0][0]
+                       or group[0][2][-1][1] > p[2][-1][1]):
             continue
         group.sort()
         if any(x[2][-1][1] > y[2][0][0] for x, y in zip(group, group[1:])):
@@ -113,8 +116,8 @@ def tile_choices(primary, calls):
     if not primary <= centers.keys():
         raise ValueError("Missing primary structure in raw windows")
     protected = {k for k in primary if len(windows[k]) > 1}
-    _, result, audit = refine(primary, interior - primary, centers, protected)
-    return result, audit
+    return [refine(primary, interior - primary, centers, protected, within)[1:]
+            for within in (False, True)]
 
 
 def raw_calls(sp, genome, row, table, incoming):
@@ -165,14 +168,17 @@ def predict(root, panel_dir, incoming, sp, dest):
         multi = {k for k,g in parents.items() if len(genes[g]) > 1}
         candidates = set.intersection(*(set(shared[a][1]) for a in voters))
         locked, gated, audit = refine(set(original), candidates, protected=multi)
-        for mode, selected in (("Lock", locked), ("Gate", gated)):
+        modes = [("Lock", locked, dict(audit, changes=0, splits=0)), ("Gate", gated, audit)]
+        if name in ("HEL", "DNA"):
+            _, patch, counts = refine(set(original), candidates, protected=multi, within=True)
+            modes.append(("Patch", patch, counts))
+        for mode, selected, counts in modes:
             arm = mode+"_"+name
             out = dest / (arm+".gff3")
             phases = {k: original[k] if k in original else shared[voters[0]][1][k] for k in selected}
             write_models(out, phases, genome, parents)
             reports.append(dict(species=sp, arm=arm, donor=donor, pred=len(selected),
-                                sha256=digest(out), **dict(audit, changes=0, splits=0)
-                                if mode == "Lock" else audit))
+                                sha256=digest(out), **counts))
             print("FROZEN", sp, arm, len(selected), flush=True)
         for a in voters:
             if a.startswith(("Hybrid_", "A1_", "B_lr_ont_")):
@@ -180,11 +186,11 @@ def predict(root, panel_dir, incoming, sp, dest):
 
     dn = shared["TG_DN"][1]
     calls = raw_calls(sp, genome, row, panel_dir / "execution/delta/verified_decoding.tsv", incoming)
-    selected, audit = tile_choices(set(dn), calls)
-    out = dest / "Tile_DN.gff3"
-    write_models(out, {k:dn.get(k, 0) for k in selected}, genome)
-    reports.append(dict(species=sp, arm="Tile_DN", donor="TG_DN", pred=len(selected),
-                        sha256=digest(out), **audit))
+    for arm, (selected, audit) in zip(("Tile_DN", "Patch_DN"), tile_choices(set(dn), calls), strict=True):
+        out = dest / (arm+".gff3")
+        write_models(out, {k:dn.get(k, 0) for k in selected}, genome)
+        reports.append(dict(species=sp, arm=arm, donor="TG_DN", pred=len(selected),
+                            sha256=digest(out), **audit))
     panel.write(dest / "frozen.tsv", reports)
     print("DONE", sp, len(reports), flush=True)
 
