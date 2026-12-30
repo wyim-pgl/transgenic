@@ -2,7 +2,8 @@
 
 ## 2026-12-30 Helixer 비교
 
-- [ ] [작업 기록](../mydocs/orders/20261230.md). 기존 4종에서 donor 보호와 잘못된 연결 억제를 시험하고 Helixer와 비교한다.
+- [x] [식물 4종 비교](../mydocs/working/independent_plants_20261216/trust_20261230/README.md). Patch_HEL은 Helixer보다 정확한 전사체 2,487개가 늘었다. [진행 기록](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-30-식물-4종의-donor-보정).
+- [ ] 새 종의 동일 조건 예측과 참조 주석을 확보하면 고정한 Patch_HEL을 검증한다. Ep4 단독은 창별 점수와 대안 후보가 함께 있는 입력에서 재검토한다. 독립 분자 판정은 아래 원자료 조건을 유지한다.
 
 ## 2026-12-21~22 GMAP·원본 OMArk 및 공개 RNA 대조 완료
 

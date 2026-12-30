@@ -1,4 +1,8 @@
 # TransGenic quarantine — 반복하지 않을 접근과 재검토 조건
+## 2026-12-30 donor와 창 재병합
+
+- [4종 실험](../mydocs/working/independent_plants_20261216/trust_20261230/README.md)에서 Tile_DN은 fusion을 203개 줄였으나 정확한 전사체도 145개 잃었다. 창 중심 거리만으로 기본 병합을 대체하지 않는다. 후보별 splice 점수와 복수 chain이 확보되면 함께 비교한다.
+- 같은 Ep4의 네 출력이 일치해도 ANN, TIB, BR3에 Gate를 일괄 적용하면 원래 입력의 F1이 낮아졌다. 새 근거가 있는 경우에만 별도 검증한다. Patch_HEL은 HEL을 입력으로 사용하며 4종 결과 확인 후 추가했으므로 새 자료에서 검증해야 한다.
 
 ## 2026-12-16 Step 0 확인 및 독립 종 비교
 

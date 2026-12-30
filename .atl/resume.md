@@ -1,4 +1,6 @@
-# Resume — 네 종 GMAP 및 원본 OMArk 대조 완료
+# Resume — 식물 4종 donor 보정 완료
+
+- **2026-12-30 PST.** [Helixer 보정 결과](../mydocs/working/independent_plants_20261216/trust_20261230/README.md) · [실행 방법](../mydocs/working/independent_plants_20261216/trust_20261230/RUN.md) · [진행 기록](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-30-식물-4종의-donor-보정) · [다음 검증](todo.md). 4종 모두 Patch_HEL의 F1이 올랐고 fusion이 줄었다. 실험 브랜치의 선택적 후처리로 유지한다. Ep4 단독의 기본 설정은 그대로다.
 
 - **2026-12-22 15:31 PST.** [최종 보고서](https://github.com/wyim-pgl/transgenic/blob/100e637e1abe28cd8d0f819fea92b28e3f07a3a2/mydocs/working/independent_plants_20261216/followup_20261221/README.md) · [추가 분석 33시트](https://github.com/wyim-pgl/transgenic/blob/100e637e1abe28cd8d0f819fea92b28e3f07a3a2/mydocs/working/independent_plants_20261216/followup_20261221/followup.xlsx) · [위키](https://github.com/wyim-pgl/wiki/blob/4b09d6cddbd15d3c485a67344686154051d76df0/projects/transgenic/updates/2026-12-22_original-omark-and-reads.md). GMAP 24개 조건과 단백질 비교 6건, 원래 OMArk 4건과 공개 장독 6개 대조 완료. 대기·실행 중인 관련 작업 없음. 독립 분자 판정은 식별 정보와 주석 제작 이력 확인 전까지 NA다. [당일 작업](../mydocs/orders/20261222.md). [진행 현황](../notes/b6_wp5_prep_20261022/PROGRESS.md#independent-20261216) · [남은 작업](todo.md) · [주의 사항](quarantine.md)
 
