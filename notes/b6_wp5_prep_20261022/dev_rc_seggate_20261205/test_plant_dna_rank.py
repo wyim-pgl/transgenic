@@ -34,3 +34,17 @@ def test_agreement_and_fusion_compete_by_strand():
 
 def test_oracle_removes_all_false_calls_and_counts_once():
     assert upper_bound({"a","b","c"}, {"b","c","x"}) == (2, .8)
+
+
+def test_pairing_rejects_partial_subset_and_links_gains():
+    from plant_dna_eval import compare
+    a = ("c", "+", ((0,9),))
+    b = ("c", "+", ((9,21),))
+    gold = {"a":{a},"b":{b}}
+    models = {"HEL":{"a":{a}}, "WG_15":gold}
+    scores, pairs, _ = compare("demo", {"c":"N"*30}, gold, models)
+    assert [s["tp"] for s in scores] == [1,2]
+    assert pairs[0]["repaired"] == 1 and pairs[0]["damaged"] == 0
+    assert pairs[0]["low"] == pytest.approx(1/3)
+    with pytest.raises(ValueError):
+        compare("demo", {"c":"N"*30}, gold, {"HEL":{"a":{a}}, "WG_15":{}})
