@@ -14,7 +14,7 @@ from independent_inputs import digest
 import plant_panel as panel
 from plant_repeat import checked
 import plant_score as sc
-from plant_trust import ASSEMBLIES, write_models
+from plant_trust import ASSEMBLIES, refine, write_models
 from run_ep4_ranking import read_panel
 
 PILOT = {"Vpi": ("CM114629.1",), "Pse": ("CM198424.1",),
@@ -61,6 +61,12 @@ def choose(votes, cost):
     for pool in pools.values():
         selected.extend(rank.best_disjoint(pool, [c.gene[0] for c in pool]))
     return {c.key for c in selected}
+
+
+def consensus(primary, wg, ep4):
+    """Transfer the frozen donor rule using only DNA-based TransGenic inputs."""
+    support = wg & ep4
+    return (refine(primary, support)[1], refine(primary, support, within=True)[1])
 
 
 def upper_bound(gold, union):

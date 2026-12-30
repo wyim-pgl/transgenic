@@ -7,7 +7,7 @@ import numpy as np
 
 from independent_inputs import digest
 import plant_panel as panel
-from plant_dna_rank import COSTS, PILOT, upper_bound
+from plant_dna_rank import COSTS, PILOT, consensus, upper_bound
 from plant_repeat import checked
 from plant_repeat_support import mark
 import plant_score as sc
@@ -138,6 +138,9 @@ def evaluate(root, table, archive, predictions, dest):
                         or any(seq[i:i+3] in sc.STOPS for i in range(3,len(seq)-3,3))):
                     raise ValueError(f"Broken ORF: {key}")
             models[arm] = genes
+        voted = consensus(*(set().union(*models[a].values()) for a in ("WG_previous", "WG_15", "Ep4_15")))
+        for name, keys in zip(("DNA_gate","DNA_patch"), voted, strict=True):
+            models[name] = {k:{k} for k in keys}
         metrics, pairs, draws = compare(sp,subset,gold,models,rng)
         published = {r["arm"]:r for r in panel.read_tsv(cached/"comparison.tsv")}
         for r in metrics:

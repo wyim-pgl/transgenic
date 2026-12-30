@@ -48,3 +48,24 @@ def test_pairing_rejects_partial_subset_and_links_gains():
     assert pairs[0]["low"] == pytest.approx(1/3)
     with pytest.raises(ValueError):
         compare("demo", {"c":"N"*30}, gold, {"HEL":{"a":{a}}, "WG_15":{}})
+
+
+def test_consensus_requires_both_scores_and_protects_two_loci():
+    from plant_dna_rank import consensus
+    left = ("c","+",((0,60),))
+    right = ("c","+",((90,150),))
+    bridge = ("c","+",((0,60),(90,150)))
+    extra = ("c","+",((200,260),))
+    original = {left,right}
+    assert consensus(original,{bridge,extra},{bridge}) == (original,original)
+    assert consensus(original,{extra},{extra}) == (original|{extra},original)
+
+
+def test_disjoint_evaluation_and_fully_empty_windows():
+    from dna_windows import check_windows, summarize
+    row = dict(rn=1,species="s",chromosome="c",start=0,fin=9,sequence="ATGAAATAA",locus_id="x")
+    check_windows([row], [dict(row,rn=2,start=9,fin=18)])
+    with pytest.raises(ValueError):
+        check_windows([row], [dict(row,rn=2,start=8,fin=17)])
+    e = summarize([set()],[{("+",((0,9),))}])
+    assert e["false_windows"]==1 and e["empty"]==1 and e["tp"]==0
