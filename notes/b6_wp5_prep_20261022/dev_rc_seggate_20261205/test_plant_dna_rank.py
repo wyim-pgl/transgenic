@@ -69,3 +69,27 @@ def test_disjoint_evaluation_and_fully_empty_windows():
         check_windows([row], [dict(row,rn=2,start=8,fin=17)])
     e = summarize([set()],[{("+",((0,9),))}])
     assert e["false_windows"]==1 and e["empty"]==1 and e["tp"]==0
+
+
+def test_prediction_register_cannot_mix_species_or_drop_arm(tmp_path):
+    from plant_dna_eval import registered
+    from plant_dna_rank import PILOT
+    import plant_panel as panel
+    from independent_inputs import digest
+    rows = []
+    for sp in PILOT:
+        for name in ("Ep4","WG"):
+            for cost in ("05","15","25"):
+                arm = name+"_"+cost
+                path = tmp_path/f"{sp}.{arm}.gff3"
+                path.write_text(arm+" "+sp)
+                rows.append(dict(species=sp, arm=arm, sha256=digest(path)))
+    file = tmp_path/"predictions.tsv"
+    panel.write(file, rows)
+    assert len(registered(tmp_path, "Vpi")) == 6
+    (tmp_path/"Vpi.WG_15.gff3").write_text("other")
+    with pytest.raises(ValueError):
+        registered(tmp_path, "Vpi")
+    file.write_text("\n".join(file.read_text().splitlines()[:-1]))
+    with pytest.raises(ValueError):
+        registered(tmp_path, "Cro")

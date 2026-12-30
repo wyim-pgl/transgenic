@@ -11,8 +11,8 @@ from plant_dna_rank import COSTS, PILOT, consensus, upper_bound
 from plant_repeat import checked
 from plant_repeat_support import mark
 import plant_score as sc
-from plant_trust import inputs, raw_calls, refine, S4
-from plant_trust_eval import chains, splice_errors
+from plant_trust import inputs, raw_calls, refine, S4, write_models
+from plant_trust_eval import chains, splice_errors, support, LIBRARIES
 
 
 def compare(sp, genome, gold, models, rng=None):
@@ -105,11 +105,16 @@ def transfer(base, table, dest):
     panel.write(dest/"step0_inputs.tsv", sources)
 
 
-def evaluate(root, table, archive, predictions, dest):
+def registered(predictions, species):
     rows = panel.read_tsv(predictions/"predictions.tsv")
     required = {(sp,f"{a}_{int(cost*100):02d}") for sp in PILOT for a in ("WG","Ep4") for cost in COSTS}
     if len(rows) != len(required) or {(r["species"],r["arm"]) for r in rows} != required:
         raise ValueError("Unregistered or incomplete score panel")
+    return {r["arm"]:(checked(predictions/f"{species}.{r['arm']}.gff3",r["sha256"]),r)
+            for r in rows if r["species"] == species}
+
+
+def evaluate(root, table, archive, predictions, dest):
     rng = np.random.default_rng(20261230)
     scores, contrasts, sources = [], [], []
     groups = defaultdict(list)
@@ -124,11 +129,7 @@ def evaluate(root, table, archive, predictions, dest):
             path = cached/f"pred.{name}.gff3"
             models[arm] = sc.read_models(path,subset)[0]
             sources.append(dict(species=sp,arm=arm,sha256=digest(path)))
-        for row in rows:
-            if row["species"] != sp:
-                continue
-            arm = row["arm"]
-            path = checked(predictions/f"{sp}.{arm}.gff3",row["sha256"])
+        for arm,(path,row) in registered(predictions,sp).items():
             genes, phases, stats = sc.read_models(path,subset)
             if len(phases)!=int(row["calls"]) or stats["coding_ids"]!=len(phases):
                 raise ValueError("Predictions changed")
@@ -140,7 +141,10 @@ def evaluate(root, table, archive, predictions, dest):
             models[arm] = genes
         voted = consensus(*(set().union(*models[a].values()) for a in ("WG_previous", "WG_15", "Ep4_15")))
         for name, keys in zip(("DNA_gate","DNA_patch"), voted, strict=True):
-            models[name] = {k:{k} for k in keys}
+            path = dest/f"{sp}.{name}.gff3"
+            write_models(path, {k:0 for k in keys}, subset)
+            models[name] = sc.read_models(path,subset)[0]
+            sources.append(dict(species=sp,arm=name,sha256=digest(path)))
         metrics, pairs, draws = compare(sp,subset,gold,models,rng)
         published = {r["arm"]:r for r in panel.read_tsv(cached/"comparison.tsv")}
         for r in metrics:
@@ -164,15 +168,40 @@ def evaluate(root, table, archive, predictions, dest):
     panel.write(dest/"previous.tsv",sources)
 
 
+def read_support(sp, root, table, archive, predictions, dest, followup):
+    _, genome, paths = inputs(root,table,sp,("HEL","TG_DN"))
+    subset = {c:genome[c] for c in PILOT[sp]}
+    for a in ("HEL","TG_DN"):
+        phases = sc.read_models(paths[a],genome)[1]
+        path = dest/f"{sp}.pilot_{a}.gff3"
+        write_models(path,{k:v for k,v in phases.items() if k[0] in subset},subset)
+        paths["pilot_"+a] = path
+    paths.update({a:p for a,(p,_) in registered(predictions,sp).items()})
+    for r in panel.read_tsv(dest/"previous.tsv"):
+        if r["species"]!=sp or r["arm"] not in ("DNA_gate","DNA_patch","WG_previous"):
+            continue
+        a = r["arm"]
+        path = (archive/f"{sp}_de_novo/pred.wg_s100_tile.gff3" if a=="WG_previous"
+                else dest/f"{sp}.{a}.gff3")
+        paths[a] = checked(path,r["sha256"])
+    support(sp,genome,paths,followup,dest,table)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for k in ("root","table","base","dest"):
         p.add_argument(k,type=Path)
     p.add_argument("--predictions",type=Path)
+    p.add_argument("--reads", type=Path)
+    p.add_argument("--species", choices=LIBRARIES)
     args = p.parse_args()
-    if args.predictions:
-        evaluate(args.root,args.table,args.base/"whole_chrom_stitch_20261227/independent_eval_20261228",
-                 args.predictions,args.dest)
+    archive = args.base/"whole_chrom_stitch_20261227/independent_eval_20261228"
+    if args.reads or args.species:
+        if not (args.predictions and args.reads and args.species):
+            p.error("read support requires --predictions, --reads, and --species")
+        read_support(args.species,args.root,args.table,archive,args.predictions,args.dest,args.reads)
+    elif args.predictions:
+        evaluate(args.root,args.table,archive,args.predictions,args.dest)
     else:
         transfer(args.base,args.table,args.dest)
         oracle(args.root,args.table,args.base/"independent_20261216/incoming",args.dest)
