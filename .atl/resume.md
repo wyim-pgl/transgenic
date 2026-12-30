@@ -1,4 +1,6 @@
-# Resume — 식물 4종 donor 보정 완료
+# Resume — DNA 단독 후보 검증 완료
+
+- **2026-12-30 PST.** [DNA 단독 결과](../mydocs/working/independent_plants_20261216/dna_rank_20261230/README.md) · [재현 절차](../mydocs/working/independent_plants_20261216/dna_rank_20261230/RUN.md) · [진행 기록](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-30-dna-단독-후보-평가) · [다음 단계](todo.md). 4종 6개 염색체의 F1은 Helixer보다 평균 0.73%p 높고 정확한 구조는 312개 적었다. 기존 기본 설정을 유지한다.
 
 - **2026-12-30 PST.** [Helixer 보정 결과](../mydocs/working/independent_plants_20261216/trust_20261230/README.md) · [실행 방법](../mydocs/working/independent_plants_20261216/trust_20261230/RUN.md) · [진행 기록](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-30-식물-4종의-donor-보정) · [다음 검증](todo.md). 4종 모두 Patch_HEL의 F1이 올랐고 fusion이 줄었다. 실험 브랜치의 선택적 후처리로 유지한다. Ep4 단독의 기본 설정은 그대로다.
 

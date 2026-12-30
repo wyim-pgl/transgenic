@@ -1,0 +1,9 @@
+species	correct_only_in	total	multi_ends	multi_chain	single_overlap	single_absent	multi_absent
+Vpi	HEL	151	15	52	19	23	42
+Vpi	WG_15	104	2	87	8	4	3
+Pse	HEL	203	26	57	19	35	66
+Pse	WG_15	111	3	102	4	2	0
+Zjp	HEL	63	3	25	13	8	14
+Zjp	WG_15	39	4	19	12	3	1
+Cro	HEL	310	41	106	30	59	74
+Cro	WG_15	161	2	143	7	5	4

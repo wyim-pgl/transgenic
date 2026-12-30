@@ -1355,3 +1355,8 @@ User instruction (10-22): start WP5 preparation items 1 (input/scoring inventory
 
 - [실험과 수치](../../mydocs/working/independent_plants_20261216/trust_20261230/README.md) · [당일 기록](../../mydocs/orders/20261230.md). 계획 `a43d92f`, 원안 `47ab6f5`, 범위 내 교체 `222ed6f`, 단독 명령과 짝 비교 `75703b7`, 검토 반영 `22783e8`. pgl-gpu CPU로 돌렸다. 새 Slurm 작업은 없다. 전체 시험 1,073개 통과와 7개 건너뜀을 확인했다.
 - Patch_HEL은 117,663개 예측에서 정확한 CDS 2,487개 순증, 내부 연결 오류 3,257개 감소, fusion 133개 감소다. 원래 4종에서 후보 선택까지 한 탐색 결과다. 다음은 새 종 검증이다. 독립 분자 판정은 계속 NA다.
+
+## 2026-12-30 DNA 단독 후보 평가
+
+- [결과](../../mydocs/working/independent_plants_20261216/dna_rank_20261230/README.md) · [입력과 검산](../../mydocs/working/independent_plants_20261216/dna_rank_20261230/RUN.md) · [완료한 계획](../../mydocs/plans/archives/dna_rank_20261230.md). 계획 `e57f467`, 학습과 예측 `9a1c6dd`, 평가 `7c53772`, 전이와 창 비교 `751c1fb`, 장독 `9111376`, 재표집 `490f762`과 `5d139a9`, 후보 복구 진단 `81446c8`과 `761a1f7`. pgl-gpu CPU만 썼고 Slurm 제출은 없다.
+- 24개 예측을 쓰고 다시 읽었다. 6개 염색체는 87,432,096 bp이며 평균 차이 +0.73%p의 95% 구간이 0을 포함한다. WG_15가 놓친 HEL 정답 727개 중 321개는 같은 가닥 CDS가 겹치지 않았다. 판정은 탐색으로 유지한다. 다음은 후보 복구와 동일 추론 조건의 전장 확대다.

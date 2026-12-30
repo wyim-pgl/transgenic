@@ -2,7 +2,8 @@
 
 ## 2026-12-30 Helixer 비교
 
-- [ ] 코딩 구간의 DNA 단독 후보를 별도 훈련 자료로 재채점하고 6개 염색체에서 Helixer와 비교한다. 원래 4종 전체와 구분한다.
+- [x] [DNA 단독 후보 평가](../mydocs/working/independent_plants_20261216/dna_rank_20261230/README.md). 6개 염색체, 원래 104개 염색체의 후보 상한, 9종의 검증 창과 Arabidopsis 보정 대조를 끝냈다. [진행 기록](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-30-dna-단독-후보-평가).
+- [ ] 남은 98개 염색체에 같은 WG 추론 점수를 확보한 뒤 전체를 평가한다. 내부 연결 개선을 유지하며 놓친 좌위의 대안을 재생성한다. DeltaAI의 기존 Ep4 점수 접근과 WG 추가 계산은 구분한다.
 
 - [x] [식물 4종 비교](../mydocs/working/independent_plants_20261216/trust_20261230/README.md). Patch_HEL은 Helixer보다 정확한 전사체 2,487개가 늘었다. [진행 기록](../notes/b6_wp5_prep_20261022/PROGRESS.md#2026-12-30-식물-4종의-donor-보정).
 - [ ] 새 종의 동일 조건 예측과 참조 주석을 확보하면 고정한 Patch_HEL을 검증한다. Ep4 단독은 창별 점수와 대안 후보가 함께 있는 입력에서 재검토한다. 독립 분자 판정은 아래 원자료 조건을 유지한다.
