@@ -145,6 +145,84 @@ def score(sp, genome, paths, reference, table, dest):
     panel.write(dest/(sp+".pairs.tsv"), comparisons)
 
 
+def block_matrix(rows, index, score):
+    if [(r["chrom"], int(r["block"])) for r in rows] != list(index):
+        raise ValueError("Unpaired or missing blocks")
+    columns = ("tp", "pred", "ref")
+    counts = np.array([[int(r[k]) for k in columns] for r in rows], dtype=np.int64)
+    if counts.sum(axis=0).tolist() != [int(score[k]) for k in columns]:
+        raise ValueError("Block totals mismatch")
+    return counts
+
+
+def summarize(table, dest):
+    """Replay the panel bootstrap using its exact chromosome order and RNG sequence."""
+    rng = np.random.default_rng(20261216)
+    original = panel.read_tsv(checked(table/"results/blocks.tsv",
+        "6948ed2ff6281d73bc419d764cbaca991af99b8b3a71dbb1484059f79b8d4746"))
+    scores = panel.read_tsv(dest/"scores.tsv")
+    pairs = panel.read_tsv(dest/"pairs.tsv")
+    by_arm = {(r["species"], r["arm"]):r for r in scores}
+    if len(scores) != len(by_arm) or set(by_arm) != {(s,a) for s in SPECIES for a in (*BASE,*MODES)}:
+        raise ValueError("Incomplete panel")
+    blocks = defaultdict(list)
+    for r in panel.read_tsv(dest/"blocks.tsv"):
+        blocks[r["species"], r["arm"]].append(r)
+    frozen = panel.read_tsv(dest/"frozen.tsv")
+    if (len(frozen) != len(SPECIES)*len(MODES) or
+            {(r["species"],r["arm"]) for r in frozen} != {(s,a) for s in SPECIES for a in MODES}):
+        raise ValueError("Incomplete prediction manifest")
+    for r in frozen:
+        sp, arm = r["species"], r["arm"]
+        pred = by_arm[sp,arm]["pred"]
+        if pred != r["pred"] or (arm.startswith("Patch_") and pred != by_arm[sp,MODES[arm]]["pred"]):
+            raise ValueError("Prediction count changed")
+    results, grouped = [], defaultdict(list)
+    for sp in SPECIES:
+        order = {(r["chrom"],int(r["start0"])//sc.MB): i for i,r in enumerate(
+            x for x in original if x["species"]==sp and x["arm"]=="HEL")}
+        w = sc.weights(order, rng=rng)
+        draws = {}
+        for arm in (*BASE,*MODES):
+            counts = block_matrix(blocks[sp,arm], order, by_arm[sp,arm])
+            if arm in BASE:
+                old = [[int(r[k]) for k in ("tp","pred","ref")] for r in original
+                       if r["species"]==sp and r["arm"]==arm]
+                if not np.array_equal(old, counts):
+                    raise ValueError(f"Different original counts: {sp}/{arm}")
+            draws[arm] = sc.replicates(counts, w)
+        for r in pairs:
+            if r["species"] != sp:
+                continue
+            arm, base = r["arm"], r["baseline"]
+            x, y = by_arm[sp,arm], by_arm[sp,base]
+            for unit, k in (("tx","tp"), ("gene","exact_genes")):
+                if int(x[k])-int(y[k]) != int(r[unit+"_gain"])-int(r[unit+"_loss"]):
+                    raise ValueError("Unbalanced gain/loss")
+            delta = float(x["f1"]) - float(y["f1"])
+            diffs = draws[arm] - draws[base]
+            low, high = panel.interval(diffs)
+            results.append(dict(**r, delta=delta, low=low, high=high))
+            grouped[arm,base].append((sp, delta, diffs))
+    for (arm,base), values in grouped.items():
+        species, delta, diffs = zip(*values)
+        if species != SPECIES:
+            raise ValueError("Incomplete contrast")
+        low, high = panel.interval(np.mean(diffs, axis=0))
+        sums = {k:sum(int(r[k]) for r in pairs if (r["arm"],r["baseline"]) == (arm,base))
+                for k in ("tx_gain","tx_loss","gene_gain","gene_loss")}
+        results.append(dict(species="macro", arm=arm, baseline=base, **sums,
+                            delta=np.mean(delta), low=low, high=high))
+    summary = []
+    for arm in (*BASE,*MODES):
+        rows = [by_arm[sp,arm] for sp in SPECIES]
+        summary.append(dict(arm=arm, **{
+            k: (np.mean([float(x[k]) for x in rows]) if k in ("precision","recall","f1","ic_f1")
+                else sum(int(x[k]) for x in rows)) for k in rows[0] if k not in ("species","arm")}))
+    panel.write(dest/"contrasts.tsv", results)
+    panel.write(dest/"summary.tsv", summary)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)

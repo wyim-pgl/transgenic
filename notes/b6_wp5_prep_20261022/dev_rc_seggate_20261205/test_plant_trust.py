@@ -87,3 +87,36 @@ def test_within_donor_disallows_new_loci_extensions_and_splits():
     assert refine({p}, {new, internal}, within=True)[1] == {internal}
     assert refine({p}, {new, outside}, within=True)[1] == {p}
     assert refine({p}, {key((1, 61)), key((91, 151))}, within=True)[1] == {p}
+
+
+def test_block_totals_and_order_are_checked():
+    from plant_trust_eval import block_matrix
+    rows = [dict(chrom="a", block="0", tp="1", pred="2", ref="3")]
+    metric = dict(tp="1", pred="2", ref="3")
+    assert block_matrix(rows, [("a", 0)], metric).tolist() == [[1, 2, 3]]
+    with pytest.raises(ValueError):
+        block_matrix(rows, [("b", 0)], metric)
+    with pytest.raises(ValueError):
+        block_matrix(rows, [("a", 0)], dict(metric, tp="0"))
+
+
+def test_apply_helixer_inputs_and_duplicate_detection(tmp_path):
+    from patch_helixer import apply
+    old = key((0, 60), (90, 150))
+    new = key((0, 57), (90, 150))
+    genome = {"a":"A"*300}
+    fa = tmp_path/"input.fa"
+    fa.write_text(">a\n"+genome["a"]+"\n")
+    donor = tmp_path/"donor.gff3"
+    write_models(donor, {old:0}, genome)
+    voters = [tmp_path/f"v{i}.gff3" for i in range(4)]
+    for p in voters:
+        write_models(p, {new:0}, genome)
+    output = tmp_path/"Patch_HEL.gff3"
+    with pytest.raises(ValueError):
+        apply(fa, donor, [voters[0]]*4, output)
+    with pytest.raises(ValueError):
+        apply(fa, donor, voters[:-1], output)
+    assert apply(fa, donor, voters, output)["changes"] == 1
+    from plant_score import read_models
+    assert read_models(output, genome)[1] == {new:0}
