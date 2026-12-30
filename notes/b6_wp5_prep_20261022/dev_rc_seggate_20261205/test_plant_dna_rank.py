@@ -95,10 +95,25 @@ def test_prediction_register_cannot_mix_species_or_drop_arm(tmp_path):
         registered(tmp_path, "Cro")
 
 
-def test_window_pairing_preserves_species_and_tier():
+def test_window_pairing_resamples_disjoint_species_separately():
     from dna_windows import paired
-    rows = [dict(species="s",window_len=30720), dict(species="s",window_len=61440)]
+    rows = [dict(species=s,chromosome="c",start=0,fin=9) for s in ("sp1","sp2")]
     result = paired(rows, [{"a"},{"b"}], [{"a"},{"b"}], [{"a"},set()])
     assert result["delta"] == pytest.approx(1/3)
     assert result["low"] == result["high"] == result["delta"]
     assert result["gained"] == 1 and result["lost"] == 0
+
+
+def test_transitive_overlap_is_one_bootstrap_unit():
+    from dna_windows import groups
+    rows = [dict(species="s",chromosome="c",window_len=b-a,start=a,fin=b)
+            for a,b in [(18,29),(0,10),(9,19),(29,50)]]
+    assert groups(rows) == [[1,2,0],[3]]
+
+
+def test_manifest_rejects_changed_scores(tmp_path):
+    from plant_dna_rank import training_files
+    (tmp_path/"de_novo").mkdir()
+    (tmp_path/"de_novo/rn_2.npz").write_bytes(b"wrong")
+    with pytest.raises(ValueError, match="training"):
+        training_files(tmp_path,[{"rn":2}])

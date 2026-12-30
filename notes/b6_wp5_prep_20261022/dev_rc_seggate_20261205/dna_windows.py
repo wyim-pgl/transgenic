@@ -9,7 +9,7 @@ import numpy as np
 
 from independent_inputs import digest
 import plant_panel as panel
-from plant_dna_rank import candidates, choose, train, COSTS, S4, rb
+from plant_dna_rank import candidates, choose, train, COSTS, S4, rb, WG, rank
 from plant_repeat import checked
 import plant_score as sc
 
@@ -45,15 +45,33 @@ def summarize(gold, pred):
                 **sc.metric(n,sum(map(len,pred)),sum(map(len,gold))))
 
 
+def groups(rows):
+    """Merge transitive overlaps within each species and chromosome."""
+    by_chrom = defaultdict(list)
+    for i,r in enumerate(rows):
+        by_chrom[r["species"],r["chromosome"]].append((r["start"],r["fin"],i))
+    result = []
+    for intervals in by_chrom.values():
+        end = -1
+        for a,b,i in sorted(intervals):
+            if a >= end:
+                result.append([])
+            result[-1].append(i)
+            end = max(end,b)
+    return result
+
+
 def paired(rows, gold, selected, baseline):
-    # Use identical resampled windows, preserving species and window-length composition.
-    index = {((r["species"],r["window_len"]),i):i for i,r in enumerate(rows)}
+    # Resample connected regions together, stratified by species.
+    regions = groups(rows)
+    index = {(rows[g[0]]["species"],i):i for i,g in enumerate(regions)}
     weights = sc.weights(index, rng=np.random.default_rng(20261230))
     def draws(calls):
         values = [(len(r & p),len(p),len(r)) for r,p in zip(gold,calls,strict=True)]
-        return sc.replicates(np.asarray(values),weights)
+        counts = np.asarray(values)
+        return sc.replicates(np.array([counts[g].sum(axis=0) for g in regions]),weights)
     low, high = panel.interval(draws(selected)-draws(baseline))
-    return dict(delta=summarize(gold,selected)["f1"]-summarize(gold,baseline)["f1"],
+    return dict(regions=len(regions),delta=summarize(gold,selected)["f1"]-summarize(gold,baseline)["f1"],
                 low=low,high=high,
                 gained=sum(len((s-b)&g) for g,s,b in zip(gold,selected,baseline)),
                 lost=sum(len((b-s)&g) for g,s,b in zip(gold,selected,baseline)))
@@ -61,6 +79,12 @@ def paired(rows, gold, selected, baseline):
 
 def run(base, dest):
     dest.mkdir(exist_ok=False)
+    wg = base/"whole_chrom_stitch_20261227"
+    checked(wg/"wg_head_run/epoch_3.pt",WG)
+    archive = Path(__file__).resolve().parents[3]/"mydocs/working/independent_plants_20261216/dna_rank_20261230"
+    pinned = panel.read_tsv(checked(archive/"window_inputs.tsv",
+        "d6f49a3c8573fa9ec2f4375a5908b699128ab4c868d1bfc69e3c5af8ee795dc7"))
+    hashes = {(r["panel"],int(r["rn"])):r["sha256"] for r in pinned}
     training = base/"ep4_kbest_20261214"
     table = base/"step4_eval_bundles"
     disjoint = json.loads((training/"input/panel.json").read_text())["disjoint_from"]
@@ -71,6 +95,11 @@ def run(base, dest):
         for tag,(bundle,fa,hel,sha,n) in SETS.items():
             cache = base/"whole_chrom_stitch_20261227"/(tag+"_wg_eval_de_novo/cache/epoch_3/s100/de_novo")
             labels = checked(table/bundle,disjoint[Path(bundle).name])
+            parent = base/"dev_rc_seggate_20261205/out/ep4_3727029_20261209"/(tag+"_ens_cache")
+            meta = json.loads((parent/"meta.json").read_text())
+            rank.check_encoders(meta)
+            if meta["bundle_jsonl_sha256"] != digest(labels) or meta["n_rows"] != n:
+                raise ValueError("Archived Ep4 panel changed")
             rows = [json.loads(line) for line in labels.open()]
             check_windows(rows,fit_rows)
             genome = S4.read_fasta(table/fa)
@@ -79,7 +108,7 @@ def run(base, dest):
             tasks = []
             for r in rows:
                 path = cache/f'rn_{r["rn"]}.npz'
-                sha_tile = digest(path)
+                sha_tile = hashes[tag,r["rn"]]
                 inputs.append(dict(panel=tag,rn=r["rn"],sha256=sha_tile))
                 tasks.append((r["sequence"],path,sha_tile,None))
             pred = defaultdict(list)

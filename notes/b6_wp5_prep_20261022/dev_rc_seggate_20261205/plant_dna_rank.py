@@ -4,6 +4,7 @@ from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 import json
+import hashlib
 from pathlib import Path
 
 import numpy as np
@@ -90,13 +91,22 @@ def candidates(task):
     return [(c.key, c.features + extra(seq, probs, *c.key)) for c in pool]
 
 
+def training_files(cache, rows):
+    paths = [f'de_novo/rn_{r["rn"]}.npz' for r in rows]
+    hashes = {p:digest(cache/p) for p in sorted(paths)}
+    manifest = "".join(f"{h}  {p}\n" for p,h in hashes.items())
+    if hashlib.sha256(manifest.encode()).hexdigest() != "d0c88b770a4e3216d02a52cbc7b0e5afe4be7b9a0a6b9a6000449243f0976cac":
+        raise ValueError("Changed training scores")
+    return [(cache/p,hashes[p]) for p in paths]
+
+
 def train(base, executor, dest):
     from sklearn.ensemble import HistGradientBoostingClassifier
     cache = base/"train_predictions/ensemble"
     rows = read_panel(base/"input/train.jsonl", cache, "train")
     if len({row["species"] for row in rows}) != 9:
         raise ValueError("Wrong species panel")
-    jobs = [(r["sequence"], cache/"de_novo"/f'rn_{r["rn"]}.npz', None, None) for r in rows]
+    jobs = [(r["sequence"],p,h,None) for r,(p,h) in zip(rows,training_files(cache,rows),strict=True)]
     x, y = [], []
     for i,(row,pool) in enumerate(zip(rows, executor.map(candidates, jobs, chunksize=4), strict=True)):
         gold = S4.gsf_cds_structures(row["gff"], rb)[1]
