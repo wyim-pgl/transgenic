@@ -9,7 +9,7 @@ from independent_inputs import digest
 import plant_panel as panel
 from plant_dna_rank import COSTS, PILOT, consensus, upper_bound
 from plant_repeat import checked
-from plant_repeat_support import mark
+from plant_repeat_support import mark, touches
 import plant_score as sc
 from plant_trust import inputs, raw_calls, refine, S4, write_models
 from plant_trust_eval import chains, splice_errors, support, LIBRARIES
@@ -114,6 +114,23 @@ def registered(predictions, species):
             for r in rows if r["species"] == species}
 
 
+def missed_by_type(missing, calls, genome):
+    """Classify reference structures found by one method and missed by the other."""
+    mask = mark(genome,calls)
+    ic = chains(calls)
+    counts = dict(multi_ends=0, multi_chain=0, single_overlap=0, single_absent=0, multi_absent=0)
+    for ch, st, blocks in missing:
+        gaps = sc.introns(blocks)
+        hit = touches(mask.get((ch,st)),blocks)
+        if not gaps:
+            counts["single_overlap" if hit else "single_absent"] += 1
+        elif (ch,st,gaps) in ic:
+            counts["multi_ends"] += 1
+        else:
+            counts["multi_chain" if hit else "multi_absent"] += 1
+    return counts
+
+
 def recovery_sets(pool):
     """Diagnostic transcript unions allow conflicting isoforms. No reference-based selection."""
     prev, current = pool["WG_previous"], pool["WG_15"]
@@ -123,7 +140,7 @@ def recovery_sets(pool):
 
 def evaluate(root, table, archive, predictions, dest):
     rng = np.random.default_rng(20261230)
-    scores, contrasts, sources, recovery = [], [], [], []
+    scores, contrasts, sources, recovery, misses = [], [], [], [], []
     groups = defaultdict(list)
     for sp, chroms in PILOT.items():
         _, genome, gold, models = panel_models(root,table,sp)
@@ -163,6 +180,11 @@ def evaluate(root, table, archive, predictions, dest):
         truth = set().union(*gold.values())
         ref_index = sc.span_index(gold)
         pool = {arm:set().union(*groups.values()) for arm,groups in models.items() if arm!="HEL"}
+        hel = set().union(*models["HEL"].values())
+        for name, found, other in (("HEL",hel,pool["WG_15"]), ("WG_15",pool["WG_15"],hel)):
+            unique = (found - other) & truth
+            misses.append(dict(species=sp, correct_only_in=name, total=len(unique),
+                               **missed_by_type(unique,other,subset)))
         for name, union in recovery_sets(pool).items():
             extra = union - pool["WG_15"]
             new = len(extra & truth)
@@ -179,6 +201,7 @@ def evaluate(root, table, archive, predictions, dest):
         contrasts.append(dict(species="macro",arm=arm,baseline=base,delta=np.mean([r["delta"] for r in rows]),
             low=low, high=high, repaired=sum(r["repaired"] for r in rows),
             damaged=sum(r["damaged"] for r in rows), independent_chain_support="NA"))
+    panel.write(dest/"misses.tsv",misses)
     panel.write(dest/"recovery.tsv",recovery)
     panel.write(dest/"pilot.tsv",scores)
     panel.write(dest/"comparison.tsv",contrasts)

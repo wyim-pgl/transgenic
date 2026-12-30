@@ -128,3 +128,15 @@ def test_recovery_requires_another_prediction():
     assert result["corroborated"] == {"original","weak","shared"}
     assert result["union_WG"] == {"original","weak","shared","unsupported"}
     assert existing == {"original"}
+
+
+def test_error_categories_are_disjoint():
+    from plant_dna_eval import missed_by_type
+    a = ("c","+",((0,6),(12,21)))
+    b = ("c","+",((30,39),))
+    c = ("c","-",((40,50),(60,68)))
+    d = ("c","+",((70,79),))
+    calls = {("c","+",((3,6),(12,21))),("c","+",((30,42),)),
+             ("c","-",((40,53),(60,68))),("c","-",((70,79),))}
+    assert missed_by_type({a,b,c,d}, calls, {"c":"A"*90}) == {
+        "multi_ends":1,"multi_chain":1,"single_overlap":1,"single_absent":1,"multi_absent":0}
