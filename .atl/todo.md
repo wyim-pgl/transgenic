@@ -1,5 +1,9 @@
 # TransGenic 진행 과제
 
+## 2026-12-30 Helixer 비교
+
+- [ ] [작업 기록](../mydocs/orders/20261230.md). 기존 4종에서 donor 보호와 잘못된 연결 억제를 시험하고 Helixer와 비교한다.
+
 ## 2026-12-21~22 GMAP·원본 OMArk 및 공개 RNA 대조 완료
 
 - [x] [기존 OMArk 4/4건의 최종 대조](https://github.com/wyim-pgl/transgenic/blob/100e637e1abe28cd8d0f819fea92b28e3f07a3a2/mydocs/working/independent_plants_20261216/followup_20261221/omark/README.md) 완료. 단백질 10,402,698개와 종별 보존 유전자군 50,534건의 ID별 판정 차이 0건. 36개 파일 쌍 중 32개는 바이트까지 같고 4개는 기록 순서만 다르다.
