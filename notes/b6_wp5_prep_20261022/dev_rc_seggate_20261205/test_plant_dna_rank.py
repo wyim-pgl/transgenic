@@ -93,3 +93,12 @@ def test_prediction_register_cannot_mix_species_or_drop_arm(tmp_path):
     file.write_text("\n".join(file.read_text().splitlines()[:-1]))
     with pytest.raises(ValueError):
         registered(tmp_path, "Cro")
+
+
+def test_window_pairing_preserves_species_and_tier():
+    from dna_windows import paired
+    rows = [dict(species="s",window_len=30720), dict(species="s",window_len=61440)]
+    result = paired(rows, [{"a"},{"b"}], [{"a"},{"b"}], [{"a"},set()])
+    assert result["delta"] == pytest.approx(1/3)
+    assert result["low"] == result["high"] == result["delta"]
+    assert result["gained"] == 1 and result["lost"] == 0

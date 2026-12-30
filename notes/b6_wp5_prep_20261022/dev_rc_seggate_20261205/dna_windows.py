@@ -45,13 +45,27 @@ def summarize(gold, pred):
                 **sc.metric(n,sum(map(len,pred)),sum(map(len,gold))))
 
 
+def paired(rows, gold, selected, baseline):
+    # Use identical resampled windows, preserving species and window-length composition.
+    index = {((r["species"],r["window_len"]),i):i for i,r in enumerate(rows)}
+    weights = sc.weights(index, rng=np.random.default_rng(20261230))
+    def draws(calls):
+        values = [(len(r & p),len(p),len(r)) for r,p in zip(gold,calls,strict=True)]
+        return sc.replicates(np.asarray(values),weights)
+    low, high = panel.interval(draws(selected)-draws(baseline))
+    return dict(delta=summarize(gold,selected)["f1"]-summarize(gold,baseline)["f1"],
+                low=low,high=high,
+                gained=sum(len((s-b)&g) for g,s,b in zip(gold,selected,baseline)),
+                lost=sum(len((b-s)&g) for g,s,b in zip(gold,selected,baseline)))
+
+
 def run(base, dest):
     dest.mkdir(exist_ok=False)
     training = base/"ep4_kbest_20261214"
     table = base/"step4_eval_bundles"
     disjoint = json.loads((training/"input/panel.json").read_text())["disjoint_from"]
     fit_rows = [json.loads(line) for line in (training/"input/train.jsonl").open()]
-    scores, inputs = [], []
+    scores, inputs, contrasts, counts = [], [], [], []
     with ProcessPoolExecutor(max_workers=4) as pool:
         model = train(training,pool,dest)
         for tag,(bundle,fa,hel,sha,n) in SETS.items():
@@ -82,6 +96,12 @@ def run(base, dest):
             for chrom,st,blocks in sc.read_models(checked(table/hel,sha),genome)[1]:
                 baseline[chrom].add((st,blocks))
             pred["HEL"] = [baseline[r["locus_id"]] for r in rows]
+            for arm,sets in pred.items():
+                if arm != "HEL":
+                    contrasts.append(dict(panel=tag,arm=arm,**paired(rows,gold,sets,pred["HEL"])))
+                for r,g,s in zip(rows,gold,sets,strict=True):
+                    counts.append(dict(panel=tag,arm=arm,rn=r["rn"],species=r["species"],
+                                       length=r["window_len"],tp=len(g&s),pred=len(s),ref=len(g)))
             for length in (0,30720,61440,129024):
                 ids = [i for i,r in enumerate(rows) if not length or r["window_len"]==length]
                 for arm,sets in pred.items():
@@ -91,6 +111,8 @@ def run(base, dest):
                         print(scores[-1],flush=True)
     panel.write(dest/"window_scores.tsv",scores)
     panel.write(dest/"window_inputs.tsv",inputs)
+    panel.write(dest/"window_paired.tsv",contrasts)
+    panel.write(dest/"window_counts.tsv",counts)
 
 
 if __name__ == "__main__":
